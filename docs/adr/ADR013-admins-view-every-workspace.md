@@ -21,8 +21,9 @@ pages. **The view is read-only.**
   tenant (everyone reads that anyway, and an admin may change it).
 - **UI:** "Administration → Workspaces" in the sidebar, for admins only, lists the workspaces. Opening one shows its
   pages under `/admin/workspaces/{tenantId}/...`: the normal pages, without any edit, generate, publish, share or
-  invite action, below a "Viewing … read-only" bar that has the workspace's Library, Tests and Attempts tabs. The
-  sidebar, and with it the admin's own navigation (`/library`, `/tests`, `/attempts`), never changes. The admin's own
+  invite action, below a "Viewing … read-only" bar that has the workspace's Library, Tests, Attempts and Users
+  tabs. Users lists its people and open invitations (`GET /api/tenant/users`, `/api/tenant/invitations`), for a
+  personal workspace too. The sidebar, and with it the admin's own navigation (`/library`, `/tests`, `/attempts`), never changes. The admin's own
   and the shared library open the normal Library page. The UI clears cached workspace data on the way in and out.
 - **Users are told.** The in-app text says "Only you and KnowGauge admins can see them", and the privacy page says
   administrators can view a library, read-only.

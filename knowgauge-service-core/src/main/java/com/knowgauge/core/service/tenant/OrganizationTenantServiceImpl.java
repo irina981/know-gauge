@@ -52,13 +52,21 @@ public class OrganizationTenantServiceImpl implements OrganizationTenantService 
 
 	@Override
 	public List<User> users() {
-		long tenantId = requireOrganization();
+		long tenantId = requireReadable();
 		return userRepository.findByTenantId(tenantId).stream().sorted(BY_NAME).toList();
 	}
 
 	@Override
 	public List<TenantInvitation> invitations() {
-		return tenantProvisioning.listInvitations(requireOrganization());
+		return tenantProvisioning.listInvitations(requireReadable());
+	}
+
+	/**
+	 * The tenant whose users and invitations are read: the own organization, or any workspace an admin views
+	 * (ADR013), a personal one included.
+	 */
+	private long requireReadable() {
+		return tenantView.isViewingOtherTenant() ? executionContext.tenantId() : requireOrganization();
 	}
 
 	@Override

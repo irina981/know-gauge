@@ -30,14 +30,14 @@ import jakarta.validation.Valid;
 public interface TenantApi {
 
 	@GetMapping("/api/tenant/users")
-	@Operation(summary = "List the workspace's users", description = "The users of the current organization workspace with their roles, by name.")
+	@Operation(summary = "List the workspace's users", description = "The users of the current organization workspace with their roles, by name. An ADMIN reads those of any workspace with X-KG-Tenant (ADR013).")
 	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Users returned"),
 			@ApiResponse(responseCode = "401", description = "Not signed in"),
 			@ApiResponse(responseCode = "403", description = "Not a TENANT_ADMIN, or not an organization workspace") })
 	ResponseEntity<List<TenantUserDto>> tenantUsers();
 
 	@GetMapping("/api/tenant/invitations")
-	@Operation(summary = "List the workspace's invitations", description = "Oldest first, with the role each gives and whether it was delivered and accepted.")
+	@Operation(summary = "List the workspace's invitations", description = "Oldest first, with the role each gives and whether it was delivered and accepted. An ADMIN reads those of any workspace with X-KG-Tenant (ADR013).")
 	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Invitations returned"),
 			@ApiResponse(responseCode = "403", description = "Not a TENANT_ADMIN, or not an organization workspace") })
 	ResponseEntity<List<TenantInvitationDto>> tenantInvitations();
