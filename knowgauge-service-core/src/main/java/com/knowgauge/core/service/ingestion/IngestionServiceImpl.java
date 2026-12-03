@@ -2,12 +2,15 @@ package com.knowgauge.core.service.ingestion;
 
 import java.io.InputStream;
 import java.util.List;
+import java.util.Locale;
 
 import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
 
 import com.knowgauge.core.context.ExecutionContext;
 import com.knowgauge.core.exception.DocumentIngestionConflictException;
+import com.knowgauge.core.exception.PageLimitReachedException;
+import com.knowgauge.core.exception.TokenLimitReachedException;
 import com.knowgauge.core.model.Document;
 import com.knowgauge.core.model.DocumentChunk;
 import com.knowgauge.core.model.enums.DocumentStatus;
@@ -17,6 +20,9 @@ import com.knowgauge.core.service.chunking.ChunkingPolicy;
 import com.knowgauge.core.service.chunking.ChunkingService;
 import com.knowgauge.core.service.content.ContentScope;
 import com.knowgauge.core.service.content.DocumentService;
+import com.knowgauge.core.service.settings.TenantSettingsService;
+import com.knowgauge.core.service.usage.TokenUsageRecorder;
+import com.knowgauge.core.service.usage.UsageService;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -35,11 +41,18 @@ public class IngestionServiceImpl implements IngestionService {
 	private final ChunkingPolicy chunkingPolicy;
 	private final ExecutionContext executionContext;
 	private final ContentScope contentScope;
+	private final UsageService usageService;
+	private final TokenUsageRecorder tokenUsage;
+	private final TenantSettingsService tenantSettings;
 
 	public IngestionServiceImpl(List<DocumentParser> pageExtractionServices,
 			ChunkingService chunkingService, DocumentService documentService,
 			IngestionTransactionalServiceImpl ingestionTransactionalService, EmbeddingService embeddingService, IngestionVectorTransactionalServiceImpl ingestionVectorTransactionalService, ChunkingPolicy chunkingPolicy,
-			ExecutionContext executionContext, ContentScope contentScope) {
+			ExecutionContext executionContext, ContentScope contentScope, UsageService usageService,
+			TokenUsageRecorder tokenUsage, TenantSettingsService tenantSettings) {
+		this.tenantSettings = tenantSettings;
+		this.usageService = usageService;
+		this.tokenUsage = tokenUsage;
 		this.pageExtractionServices = pageExtractionServices;
 		this.chunkingService = chunkingService;
 		this.embeddingService = embeddingService;
@@ -91,6 +104,15 @@ public class IngestionServiceImpl implements IngestionService {
 		}
 		log.info("       Ingesting document {} - Status updated from {} to {}", documentId, document.getStatus(), DocumentStatus.INGESTING);
 
+		// The monthly token limit (ADR019). FAILED rather than left UPLOADED, so the scheduled job does not pick the
+		// same documents again and again; ingesting it later works.
+		try {
+			usageService.requireTokensLeft();
+		} catch (TokenLimitReachedException ex) {
+			ingestionTransactionalService.markFailed(documentId, ex.getMessage());
+			throw ex;
+		}
+
 		try {
 			List<String> pages;
 			// 3) Load document content from storage
@@ -100,6 +122,7 @@ public class IngestionServiceImpl implements IngestionService {
 				pages = pageExtractionService.extractPages(in);
 				log.info("   Ingesting document {} - Content extracted to {} pages.", documentId, pages.size());
 			}
+			requireAllowedPages(tenantId, pages.size());
 
 			// 5) Split each page into chunks
 			List<DocumentChunk> chunks = chunkingService.chunkDocument(tenantId, topicId, documentId, documentVersion, pages, chunkingPolicy);
@@ -112,7 +135,10 @@ public class IngestionServiceImpl implements IngestionService {
 			// 7) Generate embeddings for chunks
 			log.info("   EmbeddingService impl = {}", embeddingService.getClass().getName());
 			log.info("   Embedding model name = {}", embeddingService.modelName());
-			List<float[]> vectors = embeddingService.embed(chunks.stream().map(chunk -> chunk.getChunkText()).toList());
+			EmbeddingService.Embedded embedded = embeddingService
+					.embed(chunks.stream().map(chunk -> chunk.getChunkText()).toList());
+			tokenUsage.recordEmbedding(embeddingModel, embedded.tokens(), documentId, document.getCreatedBy());
+			List<float[]> vectors = embedded.vectors();
 			log.info("   Ingesting document {} - {} chunks embedded", documentId, chunks.size());
 			
 			// 8) Persist generated embeddings
@@ -123,6 +149,9 @@ public class IngestionServiceImpl implements IngestionService {
 			ingestionTransactionalService.markIngested(documentId);
 			log.info("      Ingesting document {} - Marked as {}", documentId, DocumentStatus.INGESTED);
 
+		} catch (PageLimitReachedException ex) {
+			ingestionTransactionalService.markFailed(documentId, ex.getMessage());
+			throw ex;
 		} catch (Exception ex) {
 			// 10) Mark document as FAILED with error message persisted
 			ingestionTransactionalService.markFailed(documentId,
@@ -132,6 +161,16 @@ public class IngestionServiceImpl implements IngestionService {
 		
 		log.info("*** Ingestion ended for document: {}", documentId);
 		
+	}
+
+	/** Before anything is stored or embedded. */
+	private void requireAllowedPages(Long tenantId, int pages) {
+		Integer limit = tenantSettings.limits(tenantId).pagesPerDocument();
+		if (limit != null && pages > limit) {
+			throw new PageLimitReachedException(String.format(Locale.ROOT,
+					"This document has %,d pages, and documents may have at most %,d. Split it into smaller files.", pages,
+					limit));
+		}
 	}
 
 	private DocumentParser getPageExtractionService(String contentType) {

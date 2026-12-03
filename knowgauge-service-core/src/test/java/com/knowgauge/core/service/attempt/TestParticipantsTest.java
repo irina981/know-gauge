@@ -46,7 +46,7 @@ class TestParticipantsTest {
 	}
 
 	private void limit(Integer participantsPerTest) {
-		when(settings.limits(TENANT)).thenReturn(new TenantLimits(null, null, null, participantsPerTest));
+		when(settings.limits(TENANT)).thenReturn(new TenantLimits(null, null, null, participantsPerTest, null, null));
 	}
 
 	@Test

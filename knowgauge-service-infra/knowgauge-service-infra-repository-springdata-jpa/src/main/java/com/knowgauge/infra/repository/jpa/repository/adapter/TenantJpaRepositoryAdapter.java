@@ -35,9 +35,9 @@ public class TenantJpaRepositoryAdapter implements TenantRepository {
 	private static final String INVITATIONS = "(select count(wi) from TenantInvitationEntity wi where wi.tenantId = t.id)";
 	/** Total size of the tenant's documents in bytes. */
 	private static final String STORAGE = "(select coalesce(sum(ds.fileSizeBytes), 0L) from DocumentEntity ds where ds.tenantId = t.id)";
-	/** LLM tokens (input + output) of the tenant's calls in the usage period. */
-	private static final String TOKENS = "(select coalesce(sum(coalesce(r.inputTokens, 0) + coalesce(r.outputTokens, 0)), 0L)"
-			+ " from GenerationRunEntity r where r.tenantId = t.id and r.createdAt >= :usageFrom and r.createdAt < :usageTo)";
+	/** AI tokens (input + output) of the tenant's calls in the usage period. */
+	private static final String TOKENS = "(select coalesce(sum(tu.inputTokens + tu.outputTokens), 0L)"
+			+ " from TokenUsageEntity tu where tu.tenantId = t.id and tu.occurredAt >= :usageFrom and tu.occurredAt < :usageTo)";
 	private static final String SELECT = "select new com.knowgauge.core.model.TenantSummary(t.id, t.name, t.type,"
 			+ " t.ownerUserId, u.displayName, u.email, t.createdAt, " + TOPICS + ", " + DOCUMENTS + ", " + INVITATIONS + ", " + STORAGE + ", " + TOKENS + ")";
 

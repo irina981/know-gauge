@@ -12,6 +12,7 @@ import com.knowgauge.core.context.TenantViewProvider;
 import com.knowgauge.core.exception.TenantAccessDeniedException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.UserUsage;
 import com.knowgauge.core.model.TenantInvitation;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.SettingType;
@@ -19,6 +20,7 @@ import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.UserRepository;
 import com.knowgauge.core.service.settings.TenantSettingsService;
+import com.knowgauge.core.service.usage.UsageService;
 import com.knowgauge.core.service.settings.TenantSettingsService.TenantSettingValue;
 
 import lombok.extern.slf4j.Slf4j;
@@ -38,10 +40,12 @@ public class OrganizationTenantServiceImpl implements OrganizationTenantService 
 	private final UserRepository userRepository;
 	private final TenantSettingsService tenantSettings;
 	private final TenantProvisioningService tenantProvisioning;
+	private final UsageService usageService;
 
 	public OrganizationTenantServiceImpl(ExecutionContext executionContext, TenantViewProvider tenantView,
 			TenantRepository tenantRepository, UserRepository userRepository, TenantSettingsService tenantSettings,
-			TenantProvisioningService tenantProvisioning) {
+			TenantProvisioningService tenantProvisioning, UsageService usageService) {
+		this.usageService = usageService;
 		this.executionContext = executionContext;
 		this.tenantView = tenantView;
 		this.tenantRepository = tenantRepository;
@@ -54,6 +58,11 @@ public class OrganizationTenantServiceImpl implements OrganizationTenantService 
 	public List<User> users() {
 		long tenantId = requireReadable();
 		return userRepository.findByTenantId(tenantId).stream().sorted(BY_NAME).toList();
+	}
+
+	@Override
+	public Map<Long, UserUsage> usageByUser() {
+		return usageService.currentMonthByUser(requireReadable());
 	}
 
 	@Override

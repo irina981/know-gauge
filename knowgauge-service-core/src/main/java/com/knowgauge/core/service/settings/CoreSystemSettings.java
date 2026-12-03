@@ -46,8 +46,9 @@ public class CoreSystemSettings implements SettingsContributor {
 				// The workspace limits (TenantLimits). Like every setting, their type and owners are in setting_configs /
 				// setting_config_owners (ADR014); for now they also have a TENANT owner. 0: no limit.
 				new SettingDefinition(TenantLimits.MONTHLY_TOKENS, SYSTEM_LIMITS, "AI tokens per workspace and month",
-						"Input and output tokens of question writing and checking, per calendar month (UTC). At the limit"
-								+ " new tests and regenerations are refused until next month. 0: no limit.",
+						"Tokens of question writing, checking and document processing, per calendar month (UTC). At the"
+								+ " limit new tests, regenerations and document processing are refused until next month."
+								+ " 0: no limit.",
 						SettingDefinition.Type.INTEGER, List.of(), 0L, null, false,
 						() -> text(limits.getMonthlyTokenLimit()),
 						value -> limits.setMonthlyTokenLimit(value == null ? null : Long.valueOf(value))),
@@ -71,6 +72,17 @@ public class CoreSystemSettings implements SettingsContributor {
 						SettingDefinition.Type.INTEGER, List.of(), 0L, null, false,
 						() -> text(limits.getParticipantsPerTest()),
 						value -> limits.setParticipantsPerTest(value == null ? null : Integer.valueOf(value))),
+				new SettingDefinition(TenantLimits.QUESTIONS_PER_TEST, SYSTEM_LIMITS, "Questions per test",
+						"The most questions one new test may ask for. 0: no limit.",
+						SettingDefinition.Type.INTEGER, List.of(), 0L, 1000L, false,
+						() -> text(limits.getQuestionsPerTest()),
+						value -> limits.setQuestionsPerTest(value == null ? null : Integer.valueOf(value))),
+				new SettingDefinition(TenantLimits.PAGES_PER_DOCUMENT, SYSTEM_LIMITS, "Pages per document",
+						"The most pages a PDF may have. A longer one is kept but not processed, so no tests can be made"
+								+ " from it. 0: no limit.",
+						SettingDefinition.Type.INTEGER, List.of(), 0L, 100_000L, false,
+						() -> text(limits.getPagesPerDocument()),
+						value -> limits.setPagesPerDocument(value == null ? null : Integer.valueOf(value))),
 				new SettingDefinition(ConfigKeys.GENERATION_MODEL, "AI models",
 						"Question writing model",
 						"The OpenAI model that writes new questions. The list shows the OpenAI chat models of the price"

@@ -2,8 +2,16 @@ package com.knowgauge.core.service.usage;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -13,7 +21,11 @@ import lombok.extern.slf4j.Slf4j;
 
 import com.knowgauge.core.context.ExecutionContext;
 import com.knowgauge.core.exception.TokenLimitReachedException;
+import com.knowgauge.core.model.TokenPrice;
+import com.knowgauge.core.model.TokenUsageTotal;
 import com.knowgauge.core.model.UsageSummary;
+import com.knowgauge.core.model.UserActivity;
+import com.knowgauge.core.model.UserUsage;
 import com.knowgauge.core.port.repository.TokenPriceRepository;
 import com.knowgauge.core.port.repository.UsageRepository;
 import com.knowgauge.core.service.settings.TenantSettingsService;
@@ -53,13 +65,13 @@ public class UsageServiceImpl implements UsageService {
 			return;
 		}
 		Instant[] month = currentMonthRange();
-		long used = usageRepository.tokensByModel(tenantId, month[0], month[1]).stream()
+		long used = usageRepository.tokens(tenantId, month[0], month[1]).stream()
 				.mapToLong(u -> u.inputTokens() + u.outputTokens()).sum();
 		if (used >= limit.get()) {
 			log.info("Tenant {} reached its monthly token limit: {} of {} tokens used", tenantId, used, limit.get());
 			throw new TokenLimitReachedException(String.format(Locale.ROOT,
-					"Your workspace used its %,d AI tokens for this month (%,d used). New tests and regenerations are"
-							+ " possible again on the first day of next month (UTC).",
+					"Your workspace used its %,d AI tokens for this month (%,d used). New tests, regenerations and document"
+							+ " processing are possible again on the first day of next month (UTC).",
 					limit.get(), used));
 		}
 	}
@@ -77,12 +89,39 @@ public class UsageServiceImpl implements UsageService {
 		Instant from = month[0];
 		Instant to = month[1];
 		Long tenantId = executionContext.tenantId();
-		TokenPricing.Cost cost = TokenPricing.cost(usageRepository.tokensByModel(tenantId, from, to),
+		TokenPricing.Cost cost = TokenPricing.total(usageRepository.tokens(tenantId, from, to),
 				tokenPriceRepository.findAll());
+		OptionalLong userId = executionContext.userId();
+		UserUsage mine = userId.isEmpty() ? null
+				: currentMonthByUser(tenantId).getOrDefault(userId.getAsLong(), UserUsage.none(userId.getAsLong()));
 		TenantLimits limits = tenantSettings.limits(tenantId);
 		return usageRepository.summarize(tenantId, from, to).toBuilder().llmCostUsd(cost.costUsd())
 				.unpricedModels(cost.unpricedModels()).llmTokenLimit(limits.monthlyTokens())
-				.storageLimitBytes(limits.storageBytes())
+				.storageLimitBytes(limits.storageBytes()).mine(mine)
 				.build();
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Map<Long, UserUsage> currentMonthByUser(Long tenantId) {
+		Instant[] month = currentMonthRange();
+		List<TokenPrice> prices = tokenPriceRepository.findAll();
+		Map<Long, List<TokenUsageTotal>> tokens = usageRepository.tokens(tenantId, month[0], month[1]).stream()
+				.filter(t -> t.userId() != null).collect(Collectors.groupingBy(TokenUsageTotal::userId));
+		Map<Long, UserActivity> activity = usageRepository.activityByUser(tenantId, month[0], month[1]).stream()
+				.filter(a -> a.userId() != null).collect(Collectors.toMap(UserActivity::userId, Function.identity()));
+		Set<Long> userIds = new HashSet<>(tokens.keySet());
+		userIds.addAll(activity.keySet());
+		Map<Long, UserUsage> usage = new HashMap<>();
+		for (Long userId : userIds) {
+			List<TokenUsageTotal> used = tokens.getOrDefault(userId, List.of());
+			UserActivity did = activity.getOrDefault(userId, new UserActivity(userId, 0, 0, 0));
+			TokenPricing.Cost cost = TokenPricing.total(used, prices);
+			usage.put(userId, new UserUsage(userId, did.tests(), did.questions(), did.submittedAttempts(),
+					used.stream().mapToLong(TokenUsageTotal::inputTokens).sum(),
+					used.stream().mapToLong(TokenUsageTotal::outputTokens).sum(), cost.costUsd(),
+					cost.unpricedModels()));
+		}
+		return usage;
 	}
 }

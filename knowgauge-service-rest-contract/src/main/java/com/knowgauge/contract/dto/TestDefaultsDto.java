@@ -9,5 +9,6 @@ public record TestDefaultsDto(
 		@Schema(description = "SINGLE_CORRECT or MULTIPLE_CORRECT", example = "SINGLE_CORRECT") String answerCardinality,
 		@Schema(description = "Coverage strategy", example = "BALANCED_PER_DOC_CHUNKS") String coverageMode,
 		@Schema(description = "Language of the questions", example = "EN") String language,
-		@Schema(description = "Model that writes the questions", example = "gpt-4.1-mini") String generationModel) {
+		@Schema(description = "Model that writes the questions", example = "gpt-4.1-mini") String generationModel,
+		@Schema(description = "The most questions a new test may ask for; null for no limit", example = "20") Integer maxQuestionCount) {
 }

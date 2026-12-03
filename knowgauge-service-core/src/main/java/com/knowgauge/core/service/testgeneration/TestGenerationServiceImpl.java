@@ -113,6 +113,19 @@ public class TestGenerationServiceImpl implements TestGenerationService {
 		return defaultsOnly;
 	}
 
+	@Override
+	public Integer maxQuestionCount() {
+		return tenantSettings.limits(executionContext.tenantId()).questionsPerTest();
+	}
+
+	private void requireAllowedQuestions(Test testDraft) {
+		Integer limit = maxQuestionCount();
+		if (limit != null && testDraft.getQuestionCount() != null && testDraft.getQuestionCount() > limit) {
+			throw new IllegalArgumentException("A test may have at most " + limit + " questions in your workspace; "
+					+ testDraft.getQuestionCount() + " were asked for.");
+		}
+	}
+
 	private Test doGenerate(Test testDraft) {
 		// Monthly AI token allowance (system setting): refuse before anything is persisted or sent to the LLM.
 		usageService.requireTokensLeft();
@@ -121,6 +134,7 @@ public class TestGenerationServiceImpl implements TestGenerationService {
 		// The workspace's own configuration values (ADR014) win over the system values.
 		Map<String, String> own = tenantSettings.ownValues(tenantId);
 		applyDefaults(testDraft, own);
+		requireAllowedQuestions(testDraft);
 		testDraft.setTenantId(tenantId);
 		// Sources may be the own tenant's content or the library's; the test itself is always in the own tenant.
 		List<Long> sourceTenantIds = contentScope.readableTenantIds(tenantId);

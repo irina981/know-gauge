@@ -5,8 +5,10 @@ import org.mapstruct.ReportingPolicy;
 
 import com.knowgauge.contract.dto.UsageSummaryDto;
 import com.knowgauge.contract.dto.UserPreferencesDto;
+import com.knowgauge.contract.dto.UserUsageDto;
 import com.knowgauge.core.model.UsageSummary;
 import com.knowgauge.core.model.UserPreferences;
+import com.knowgauge.core.model.UserUsage;
 import com.knowgauge.core.model.enums.ThemePreference;
 import com.knowgauge.restapi.util.EnumParser;
 
@@ -18,6 +20,8 @@ public interface AccountMapper {
 	UserPreferences toDomain(UserPreferencesDto dto);
 
 	UsageSummaryDto toDto(UsageSummary usage);
+
+	UserUsageDto toDto(UserUsage usage);
 
 	default ThemePreference toTheme(String value) {
 		return EnumParser.parse(ThemePreference.class, value);

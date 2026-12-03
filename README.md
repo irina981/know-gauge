@@ -173,7 +173,7 @@ java -jar knowgauge-service-rest-api/target/knowgauge-service-rest-api-1.0.0-SNA
 The application uses one PostgreSQL database with two schemas: `knowgauge` for the domain and `vectors` (pgvector) for
 embeddings. Each has its own datasource and Flyway history. Keycloak keeps its tables in a third schema, `keycloak`.
 
-**Schema `knowgauge` - migrations V1, V2:**
+**Schema `knowgauge` - migrations V1 to V3:**
 - **topics**: Hierarchical topic structure (supports unlimited depth via parent_id, tenant-scoped)
 - **documents**: Uploaded documents with metadata and status tracking (UPLOADED, INGESTING, INGESTED, FAILED)
 - **document_sections**: Optional document structure for better chunking with page ranges
@@ -191,6 +191,7 @@ embeddings. Each has its own datasource and Flyway history. Keycloak keeps its t
 - **attempts**: User test attempts with scoring (status: STARTED, SUBMITTED, SCORED)
 - **attempt_answers**: Individual user answers to questions (linked to the exact question version answered)
 - **attempt_answer_chosen_options**: Multi-select answer choices per question
+- **token_usage**: Tokens of every AI call, kept when its test or document is deleted; limits and usage sum it
 - **generation_runs**: One row per LLM call (generation, regeneration, verification) with model, prompt as sent, request params, tokens and raw response
 
 Review of flagged questions (accept fix / regenerate / manual replace) and the history trail are described in

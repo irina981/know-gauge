@@ -22,6 +22,7 @@ import com.knowgauge.core.model.ChunkEmbedding;
 import com.knowgauge.core.model.enums.TestCoverageMode;
 import com.knowgauge.core.port.embedding.EmbeddingService;
 import com.knowgauge.core.port.vectorstore.VectorStore;
+import com.knowgauge.core.service.usage.TokenUsageRecorder;
 
 /** FOCUSED coverage. Vectors are 2D, so each chunk sits at an exact cosine distance from the query (1, 0). */
 class RetrievingServiceImplTest {
@@ -40,9 +41,9 @@ class RetrievingServiceImplTest {
 		vectorStore = mock(VectorStore.class);
 		embeddingService = mock(EmbeddingService.class);
 		when(embeddingService.modelName()).thenReturn("text-embedding-3-small");
-		when(embeddingService.embed("on-call rotation")).thenReturn(QUERY);
+		when(embeddingService.embed("on-call rotation")).thenReturn(new EmbeddingService.Embedded(List.of(QUERY), 3));
 		properties = new FocusedRetrievalProperties(); // max distance 0.65, gap 0.20
-		service = new RetrievingServiceImpl(vectorStore, embeddingService, properties);
+		service = new RetrievingServiceImpl(vectorStore, embeddingService, properties, mock(TokenUsageRecorder.class));
 	}
 
 	@Test

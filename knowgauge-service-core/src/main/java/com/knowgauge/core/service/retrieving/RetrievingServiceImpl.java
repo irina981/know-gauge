@@ -16,6 +16,7 @@ import com.knowgauge.core.model.DocChunkCount;
 import com.knowgauge.core.model.enums.TestCoverageMode;
 import com.knowgauge.core.port.embedding.EmbeddingService;
 import com.knowgauge.core.port.vectorstore.VectorStore;
+import com.knowgauge.core.service.usage.TokenUsageRecorder;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -25,9 +26,11 @@ public class RetrievingServiceImpl implements RetrievingService {
 	private final VectorStore vectorStore;
 	private final EmbeddingService embeddingService;
 	private final FocusedRetrievalProperties focused;
+	private final TokenUsageRecorder tokenUsage;
 
 	public RetrievingServiceImpl(VectorStore vectorStore, EmbeddingService embeddingService,
-			FocusedRetrievalProperties focused) {
+			FocusedRetrievalProperties focused, TokenUsageRecorder tokenUsage) {
+		this.tokenUsage = tokenUsage;
 		this.vectorStore = vectorStore;
 		this.embeddingService = embeddingService;
 		this.focused = focused;
@@ -183,7 +186,9 @@ public class RetrievingServiceImpl implements RetrievingService {
 			throw new IllegalArgumentException("FOCUSED coverage needs a focus text to search for.");
 		}
 		String embeddingModel = embeddingService.modelName();
-		float[] queryEmbedding = embeddingService.embed(focusQuery);
+		EmbeddingService.Embedded embedded = embeddingService.embed(focusQuery);
+		tokenUsage.recordEmbedding(embeddingModel, embedded.tokens(), null, null);
+		float[] queryEmbedding = embedded.vector();
 		int wanted = limit;
 
 		// A few extra rows make up for duplicates; the distance cut-off below decides the rest.

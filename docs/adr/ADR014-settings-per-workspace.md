@@ -26,9 +26,9 @@ Settings have **levels**. A value is resolved the same way for every workspace (
 - **Settings with a `SYSTEM` owner are on the System settings page**, one vertical tab per type (Configuration,
   Limits), grouped in sections (all limits under System limits: the page shows system values only). **Settings with
   a `TENANT` owner may have a value per workspace**, configuration and limits alike:
-  - the workspace limits: AI tokens per month, storage, tests generating at once per user, and participants per
-    test (`V8__participants_per_test_limit.sql`);
-  - the test generation configuration (`V10__workspace_configuration.sql`): the question writing and answer
+  - the workspace limits: AI tokens per month, storage, tests generating at once per user, participants per test,
+    questions per test, and pages per document (`V3__more_limits.sql`);
+  - the test generation configuration: the question writing and answer
     checking models, questions per LLM call, and the default question count and difficulty of new tests.
     `TestGenerationServiceImpl` takes them from `TenantSettingsService.ownValues` before the system values (a
     request's own choice still wins); the workspace's checking model travels with the test in its generation

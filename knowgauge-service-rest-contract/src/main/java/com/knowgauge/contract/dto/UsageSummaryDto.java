@@ -17,10 +17,11 @@ public record UsageSummaryDto(
 		@Schema(description = "Tests created this month") long tests,
 		@Schema(description = "Questions the AI wrote this month: new tests and regenerations") long questions,
 		@Schema(description = "Attempts participants submitted this month") long submittedAttempts,
-		@Schema(description = "LLM input tokens of question writing and checking this month") long llmInputTokens,
-		@Schema(description = "LLM output tokens of question writing and checking this month") long llmOutputTokens,
+		@Schema(description = "Input tokens of the tenant's AI calls this month, embeddings included") long llmInputTokens,
+		@Schema(description = "Output tokens of the tenant's AI calls this month") long llmOutputTokens,
 		@Schema(description = "What this month's LLM tokens cost in US dollars, with the token prices an admin set; models in unpricedModels not included") BigDecimal llmCostUsd,
 		@Schema(description = "Models used this month that have no token price yet") List<String> unpricedModels,
 		@Schema(description = "LLM tokens (input + output) the tenant may use per month; null for no limit") Long llmTokenLimit,
-		@Schema(description = "Bytes of documents the tenant may keep; null for no limit. An upload over it is refused") Long storageLimitBytes) {
+		@Schema(description = "Bytes of documents the tenant may keep; null for no limit. An upload over it is refused") Long storageLimitBytes,
+		@Schema(description = "The current user's own part; null when nobody is signed in") UserUsageDto mine) {
 }

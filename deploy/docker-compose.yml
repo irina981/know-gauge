@@ -197,11 +197,13 @@ services:
 
       OPENAI_API_KEY: ${OPENAI_API_KEY:?Set OPENAI_API_KEY in deploy/.env}
 
-      # AI tokens each workspace may use per month (default 1000000; an admin can override it on System settings)
-      KG_TENANT_MONTHLY_TOKEN_LIMIT: ${KG_TENANT_MONTHLY_TOKEN_LIMIT:-1000000}
-      KG_TENANT_STORAGE_LIMIT_MB: ${KG_TENANT_STORAGE_LIMIT_MB:-500}
+      # AI tokens each workspace may use per month (default 250000; an admin can override it on System settings)
+      KG_TENANT_MONTHLY_TOKEN_LIMIT: ${KG_TENANT_MONTHLY_TOKEN_LIMIT:-250000}
+      KG_TENANT_STORAGE_LIMIT_MB: ${KG_TENANT_STORAGE_LIMIT_MB:-100}
       KG_CONCURRENT_GENERATIONS_PER_USER: ${KG_CONCURRENT_GENERATIONS_PER_USER:-1}
       KG_TENANT_PARTICIPANTS_PER_TEST: ${KG_TENANT_PARTICIPANTS_PER_TEST:-100}
+      KG_TENANT_QUESTIONS_PER_TEST: ${KG_TENANT_QUESTIONS_PER_TEST:-20}
+      KG_TENANT_PAGES_PER_DOCUMENT: ${KG_TENANT_PAGES_PER_DOCUMENT:-150}
 
       # Only used in security mode fixed (no sign-in); application-prod.properties needs a value.
       KG_TENANT_ID: ${KG_TENANT_ID:-1}

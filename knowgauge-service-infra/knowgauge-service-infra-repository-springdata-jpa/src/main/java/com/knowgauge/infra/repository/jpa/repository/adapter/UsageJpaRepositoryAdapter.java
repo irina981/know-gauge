@@ -1,12 +1,18 @@
 package com.knowgauge.infra.repository.jpa.repository.adapter;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import org.springframework.stereotype.Repository;
 
-import com.knowgauge.core.model.ModelTokenUsage;
+import com.knowgauge.core.model.TokenUsageTotal;
 import com.knowgauge.core.model.UsageSummary;
+import com.knowgauge.core.model.UserActivity;
 import com.knowgauge.core.port.repository.UsageRepository;
 
 import jakarta.persistence.EntityManager;
@@ -37,9 +43,9 @@ public class UsageJpaRepositoryAdapter implements UsageRepository {
 		long attempts = count("SELECT COUNT(a) FROM AttemptEntity a WHERE a.tenantId = :tenantId"
 				+ " AND a.submittedAt >= :from AND a.submittedAt < :to", tenantId, from, to);
 		Object[] tokens = (Object[]) em.createQuery("""
-				SELECT COALESCE(SUM(r.inputTokens), 0), COALESCE(SUM(r.outputTokens), 0)
-				FROM GenerationRunEntity r
-				WHERE r.tenantId = :tenantId AND r.createdAt >= :from AND r.createdAt < :to""")
+				SELECT COALESCE(SUM(u.inputTokens), 0), COALESCE(SUM(u.outputTokens), 0)
+				FROM TokenUsageEntity u
+				WHERE u.tenantId = :tenantId AND u.occurredAt >= :from AND u.occurredAt < :to""")
 				.setParameter("tenantId", tenantId).setParameter("from", from).setParameter("to", to)
 				.getSingleResult();
 		return UsageSummary.builder().periodStart(from).periodEnd(to).topics(topics)
@@ -49,19 +55,52 @@ public class UsageJpaRepositoryAdapter implements UsageRepository {
 	}
 
 	@Override
-	public List<ModelTokenUsage> tokensByModel(Long tenantId, Instant from, Instant to) {
+	public List<TokenUsageTotal> tokens(Long tenantId, Instant from, Instant to) {
 		List<Object[]> rows = em.createQuery("""
-				SELECT r.model, COALESCE(SUM(r.inputTokens), 0), COALESCE(SUM(r.outputTokens), 0)
-				FROM GenerationRunEntity r
-				WHERE r.tenantId = :tenantId AND r.createdAt >= :from AND r.createdAt < :to
-				GROUP BY r.model ORDER BY r.model""", Object[].class).setParameter("tenantId", tenantId)
+				SELECT u.userId, u.model, SUM(u.inputTokens), SUM(u.outputTokens), SUM(u.costUsd),
+				SUM(CASE WHEN u.costUsd IS NULL THEN u.inputTokens ELSE 0L END),
+				SUM(CASE WHEN u.costUsd IS NULL THEN u.outputTokens ELSE 0L END)
+				FROM TokenUsageEntity u
+				WHERE u.tenantId = :tenantId AND u.occurredAt >= :from AND u.occurredAt < :to
+				GROUP BY u.userId, u.model""", Object[].class).setParameter("tenantId", tenantId)
 				.setParameter("from", from).setParameter("to", to).getResultList();
-		return rows.stream().map(row -> new ModelTokenUsage((String) row[0], toLong(row[1]), toLong(row[2]))).toList();
+		return rows.stream()
+				.map(row -> new TokenUsageTotal((Long) row[0], (String) row[1], toLong(row[2]), toLong(row[3]),
+						row[4] == null ? BigDecimal.ZERO : (BigDecimal) row[4], toLong(row[5]), toLong(row[6])))
+				.toList();
+	}
+
+	@Override
+	public List<UserActivity> activityByUser(Long tenantId, Instant from, Instant to) {
+		Map<Long, Long> tests = countByUser("SELECT t.createdBy, COUNT(t) FROM TestEntity t"
+				+ " WHERE t.tenantId = :tenantId AND t.createdAt >= :from AND t.createdAt < :to"
+				+ " GROUP BY t.createdBy", tenantId, from, to);
+		Map<Long, Long> questions = countByUser("SELECT t.createdBy, COUNT(v)"
+				+ " FROM TestQuestionVersionEntity v JOIN TestQuestionEntity q ON q.id = v.questionId"
+				+ " JOIN TestEntity t ON t.id = q.testId WHERE v.tenantId = :tenantId"
+				+ " AND v.origin IN (com.knowgauge.core.model.enums.VersionOrigin.GENERATED,"
+				+ " com.knowgauge.core.model.enums.VersionOrigin.REGENERATED)"
+				+ " AND v.createdAt >= :from AND v.createdAt < :to GROUP BY t.createdBy", tenantId, from, to);
+		Map<Long, Long> attempts = countByUser("SELECT t.createdBy, COUNT(a)"
+				+ " FROM AttemptEntity a JOIN TestEntity t ON t.id = a.testId WHERE a.tenantId = :tenantId"
+				+ " AND a.submittedAt >= :from AND a.submittedAt < :to GROUP BY t.createdBy", tenantId, from, to);
+		Set<Long> users = new HashSet<>(tests.keySet());
+		users.addAll(questions.keySet());
+		users.addAll(attempts.keySet());
+		return users.stream().map(id -> new UserActivity(id, tests.getOrDefault(id, 0L),
+				questions.getOrDefault(id, 0L), attempts.getOrDefault(id, 0L))).toList();
+	}
+
+	private Map<Long, Long> countByUser(String jpql, Long tenantId, Instant from, Instant to) {
+		Map<Long, Long> counts = new HashMap<>();
+		em.createQuery(jpql, Object[].class).setParameter("tenantId", tenantId).setParameter("from", from)
+				.setParameter("to", to).getResultList().forEach(row -> counts.put((Long) row[0], toLong(row[1])));
+		return counts;
 	}
 
 	@Override
 	public List<String> findUsedModels() {
-		return em.createQuery("SELECT DISTINCT r.model FROM GenerationRunEntity r WHERE r.model IS NOT NULL ORDER BY r.model",
+		return em.createQuery("SELECT DISTINCT u.model FROM TokenUsageEntity u WHERE u.model IS NOT NULL ORDER BY u.model",
 				String.class).getResultList();
 	}
 

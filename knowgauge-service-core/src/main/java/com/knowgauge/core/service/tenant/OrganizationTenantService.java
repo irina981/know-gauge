@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.UserUsage;
 import com.knowgauge.core.model.TenantInvitation;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.service.settings.TenantSettingsService.TenantSettingValue;
@@ -19,6 +20,9 @@ public interface OrganizationTenantService {
 
 	/** @return the users of the current workspace, by name */
 	List<User> users();
+
+	/** @return what each user did and used in the workspace this month, by user id; only users with any */
+	Map<Long, UserUsage> usageByUser();
 
 	/** @return the workspace's invitations, oldest first */
 	List<TenantInvitation> invitations();

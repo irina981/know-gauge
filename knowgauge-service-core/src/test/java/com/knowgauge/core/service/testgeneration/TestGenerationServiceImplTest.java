@@ -70,6 +70,7 @@ class TestGenerationServiceImplTest {
 	void setUp() {
 		// No workspace values of its own unless a test says so: the system values (defaults below) apply.
 		tenantSettings = mock(TenantSettingsService.class);
+		when(tenantSettings.limits(any(Long.class))).thenReturn(com.knowgauge.core.model.TenantLimits.NONE);
 		when(tenantSettings.ownValues(TENANT)).thenReturn(Map.of());
 		retrievingService = mock(RetrievingService.class);
 		chunkRepository = mock(DocumentChunkRepository.class);

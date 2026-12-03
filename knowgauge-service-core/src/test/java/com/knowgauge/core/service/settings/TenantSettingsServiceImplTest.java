@@ -44,6 +44,8 @@ class TenantSettingsServiceImplTest {
 	private static final String STORAGE = TenantLimits.STORAGE_MB;
 	private static final String CONCURRENT = TenantLimits.CONCURRENT_GENERATIONS;
 	private static final String PARTICIPANTS = TenantLimits.PARTICIPANTS_PER_TEST;
+	private static final String QUESTIONS = TenantLimits.QUESTIONS_PER_TEST;
+	private static final String PAGES = TenantLimits.PAGES_PER_DOCUMENT;
 
 	private final SettingRepository repository = mock(SettingRepository.class);
 	private final TenantRepository tenants = mock(TenantRepository.class);
@@ -57,6 +59,8 @@ class TenantSettingsServiceImplTest {
 		limits.setStorageLimitMb(10L);
 		limits.setConcurrentGenerationsPerUser(1);
 		limits.setParticipantsPerTest(100);
+		limits.setQuestionsPerTest(20);
+		limits.setPagesPerDocument(150);
 		CoreSystemSettings core = new CoreSystemSettings(limits, new TestGenerationDefaultsProperties(),
 				new InvitationProperties(), new IngestionJobProperties(), mock(TokenPriceCatalog.class));
 		// The tenant-level settings are those with a TENANT owner, as Flyway seeds setting_config_owners.
@@ -77,11 +81,11 @@ class TenantSettingsServiceImplTest {
 
 	@Test
 	void withoutValuesOfItsOwnATenantHasTheSystemLimits() {
-		assertThat(service.limits(TENANT)).isEqualTo(new TenantLimits(1_000L, 10L * 1024 * 1024, 1, 100));
+		assertThat(service.limits(TENANT)).isEqualTo(new TenantLimits(1_000L, 10L * 1024 * 1024, 1, 100, 20, 150));
 		assertThat(service.list(TENANT)).filteredOn(v -> v.config().getType() == SettingType.LIMIT)
 				.extracting(TenantSettingValue::definition).extracting(SettingDefinition::key)
-				.containsExactly(TOKENS, STORAGE, CONCURRENT, PARTICIPANTS);
-		// The configuration a workspace may set too (V10); the ingestion batch size is system-only.
+				.containsExactly(TOKENS, STORAGE, CONCURRENT, PARTICIPANTS, QUESTIONS, PAGES);
+		// The configuration a workspace may set too; the ingestion batch size is system-only.
 		assertThat(service.list(TENANT)).filteredOn(v -> v.config().getType() == SettingType.CONFIG)
 				.extracting(v -> v.definition().key()).containsExactly(ConfigKeys.GENERATION_MODEL,
 						ConfigKeys.QUESTIONS_PER_CALL, ConfigKeys.QUESTION_COUNT, ConfigKeys.DIFFICULTY);
@@ -92,11 +96,11 @@ class TenantSettingsServiceImplTest {
 	void aValueOfItsOwnWinsAndZeroMeansNoLimit() {
 		when(repository.findByTenantId(TENANT)).thenReturn(List.of(own(TENANT, TOKENS, "5000"), own(TENANT, STORAGE, "0")));
 
-		assertThat(service.limits(TENANT)).isEqualTo(new TenantLimits(5_000L, null, 1, 100));
+		assertThat(service.limits(TENANT)).isEqualTo(new TenantLimits(5_000L, null, 1, 100, 20, 150));
 		assertThat(service.list(TENANT)).filteredOn(v -> v.config().getType() == SettingType.LIMIT)
 				.extracting(TenantSettingValue::systemValue, TenantSettingValue::ownValue, TenantSettingValue::value)
 				.containsExactly(tuple("1000", "5000", "5000"), tuple("10", "0", "0"),
-						tuple("1", null, "1"), tuple("100", null, "100"));
+						tuple("1", null, "1"), tuple("100", null, "100"), tuple("20", null, "20"), tuple("150", null, "150"));
 	}
 
 	@Test
@@ -163,7 +167,7 @@ class TenantSettingsServiceImplTest {
 		verify(repository).saveAll(saved.capture());
 		assertThat(saved.getValue()).extracting(Setting::getKey, Setting::getValue)
 				.containsExactly(tuple(TOKENS, "0"), tuple(STORAGE, "0"), tuple(CONCURRENT, "0"),
-						tuple(PARTICIPANTS, "0"));
+						tuple(PARTICIPANTS, "0"), tuple(QUESTIONS, "0"), tuple(PAGES, "0"));
 	}
 
 	@Test

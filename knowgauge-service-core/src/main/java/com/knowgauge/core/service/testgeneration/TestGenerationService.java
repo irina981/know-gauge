@@ -26,6 +26,9 @@ public interface TestGenerationService {
 
 	Optional<List<TestQuestion>> getQuestionsByTestId(Long testId);
 
+	/** @return the most questions a new test of the current tenant may ask for; {@code null} for no limit */
+	Integer maxQuestionCount();
+
 	void deleteById(Long testId);
 
 }

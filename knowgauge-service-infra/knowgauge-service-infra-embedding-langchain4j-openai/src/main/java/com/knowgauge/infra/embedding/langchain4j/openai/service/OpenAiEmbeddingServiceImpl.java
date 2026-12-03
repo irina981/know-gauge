@@ -26,6 +26,8 @@ import dev.langchain4j.exception.RateLimitException;
 import dev.langchain4j.exception.TimeoutException;
 import dev.langchain4j.exception.UnresolvedModelServerException;
 import dev.langchain4j.model.embedding.EmbeddingModel;
+import dev.langchain4j.model.output.Response;
+import dev.langchain4j.model.output.TokenUsage;
 import io.github.resilience4j.bulkhead.annotation.Bulkhead;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
@@ -49,18 +51,18 @@ public class OpenAiEmbeddingServiceImpl implements EmbeddingService {
 	@Retry(name = "openaiEmbedding")
 	@Bulkhead(name = "openaiEmbedding", type = Bulkhead.Type.SEMAPHORE)
 	@CircuitBreaker(name = "openaiEmbedding", fallbackMethod = "embedFallback")
-	public float[] embed(String text) {
+	public Embedded embed(String text) {
 		String safe = normalize(text);
 
 		try {
-			Embedding embedding = model.embed(safe).content();
-			float[] vector = embedding.vector();
+			Response<Embedding> response = model.embed(safe);
+			float[] vector = response.content().vector();
 
 			if (vector == null || vector.length == 0) {
 				throw new EmbeddingUnexpectedException("Provider returned empty embedding vector", null);
 			}
 			validate(vector);
-			return vector;
+			return new Embedded(List.of(vector), tokens(response));
 
 		} catch (Exception e) {
 			throw translateEmbeddingException(e);
@@ -71,21 +73,22 @@ public class OpenAiEmbeddingServiceImpl implements EmbeddingService {
 	@Retry(name = "openaiEmbeddingBatch")
 	@Bulkhead(name = "openaiEmbeddingBatch", type = Bulkhead.Type.SEMAPHORE)
 	@CircuitBreaker(name = "openaiEmbeddingBatch", fallbackMethod = "embedBatchFallback")
-	public List<float[]> embed(List<String> texts) {
+	public Embedded embed(List<String> texts) {
 		if (texts == null || texts.isEmpty())
-			return List.of();
+			return new Embedded(List.of(), 0);
 
 		List<TextSegment> segments = texts.stream().map(this::normalize).map(TextSegment::from).toList();
 
 		try {
-			List<Embedding> embeddings = model.embedAll(segments).content();
+			Response<List<Embedding>> response = model.embedAll(segments);
+			List<Embedding> embeddings = response.content();
 			if (embeddings == null || embeddings.size() != segments.size()) {
 				throw new EmbeddingUnexpectedException("Unexpected embedding response size", null);
 			}
 
 			List<float[]> vectors = embeddings.stream().map(Embedding::vector).toList();
 			vectors.forEach(this::validate);
-			return vectors;
+			return new Embedded(vectors, tokens(response));
 
 		} catch (Exception e) {
 			throw translateEmbeddingException(e);
@@ -95,6 +98,11 @@ public class OpenAiEmbeddingServiceImpl implements EmbeddingService {
 	@Override
 	public String modelName() {
 		return modelName;
+	}
+
+	private static int tokens(Response<?> response) {
+		TokenUsage usage = response.tokenUsage();
+		return usage == null || usage.inputTokenCount() == null ? 0 : usage.inputTokenCount();
 	}
 
 	private String normalize(String text) {
@@ -115,11 +123,11 @@ public class OpenAiEmbeddingServiceImpl implements EmbeddingService {
 		}
 	}
 
-	private float[] embedFallback(String text, Throwable t) {
+	private Embedded embedFallback(String text, Throwable t) {
 		throw new IllegalStateException("Embedding failed (fallback). " + t.getMessage(), t);
 	}
 
-	private List<float[]> embedBatchFallback(List<String> texts, Throwable t) {
+	private Embedded embedBatchFallback(List<String> texts, Throwable t) {
 		throw new IllegalStateException("Batch embedding failed (fallback). " + t.getMessage(), t);
 	}
 

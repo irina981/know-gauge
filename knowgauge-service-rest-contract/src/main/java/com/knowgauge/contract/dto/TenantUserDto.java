@@ -12,5 +12,6 @@ public record TenantUserDto(
 		String displayName,
 		@Schema(description = "The user's roles from user_roles, e.g. TENANT_ADMIN (ADR012)") List<String> roles,
 		@Schema(description = "When the user first signed in to KnowGauge") Instant createdAt,
-		@Schema(description = "When the user was last seen; null if never") Instant lastSeenAt) {
+		@Schema(description = "When the user was last seen; null if never") Instant lastSeenAt,
+		@Schema(description = "What the user did and used in this workspace this month") UserUsageDto usage) {
 }

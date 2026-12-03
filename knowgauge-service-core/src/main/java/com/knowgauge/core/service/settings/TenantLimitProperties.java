@@ -27,4 +27,10 @@ public class TenantLimitProperties {
 
 	/** Different people one test may have: every address invited to it or that started an attempt. */
 	private Integer participantsPerTest;
+
+	/** Questions one new test may ask for. */
+	private Integer questionsPerTest;
+
+	/** Pages a document may have to be processed. */
+	private Integer pagesPerDocument;
 }

@@ -1,6 +1,7 @@
 package com.knowgauge.restapi.controller;
 
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
@@ -12,8 +13,10 @@ import com.knowgauge.contract.dto.TenantSettingDto;
 import com.knowgauge.contract.dto.TenantSettingsInput;
 import com.knowgauge.contract.dto.TenantUserDto;
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.UserUsage;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.service.tenant.OrganizationTenantService;
+import com.knowgauge.restapi.mapper.AccountMapper;
 import com.knowgauge.restapi.mapper.TenantInvitationMapper;
 import com.knowgauge.restapi.security.Roles;
 import com.knowgauge.restapi.util.EnumParser;
@@ -30,15 +33,20 @@ public class TenantController implements TenantApi {
 
 	private final OrganizationTenantService tenantService;
 	private final TenantInvitationMapper tenantInvitationMapper;
+	private final AccountMapper accountMapper;
 
-	public TenantController(OrganizationTenantService tenantService, TenantInvitationMapper tenantInvitationMapper) {
+	public TenantController(OrganizationTenantService tenantService, TenantInvitationMapper tenantInvitationMapper,
+			AccountMapper accountMapper) {
+		this.accountMapper = accountMapper;
 		this.tenantService = tenantService;
 		this.tenantInvitationMapper = tenantInvitationMapper;
 	}
 
 	@Override
 	public ResponseEntity<List<TenantUserDto>> tenantUsers() {
-		return ResponseEntity.ok(tenantService.users().stream().map(TenantController::toDto).toList());
+		Map<Long, UserUsage> usage = tenantService.usageByUser();
+		return ResponseEntity.ok(tenantService.users().stream()
+				.map(user -> toDto(user, usage.getOrDefault(user.getId(), UserUsage.none(user.getId())))).toList());
 	}
 
 	@Override
@@ -85,9 +93,9 @@ public class TenantController implements TenantApi {
 		return ResponseEntity.ok(tenantService.resetSettings().stream().map(AdminController::toDto).toList());
 	}
 
-	private static TenantUserDto toDto(User user) {
+	private TenantUserDto toDto(User user, UserUsage usage) {
 		List<String> roles = user.getRoles().stream().sorted().map(Role::name).toList();
 		return new TenantUserDto(user.getId(), user.getEmail(), user.getDisplayName(), roles, user.getCreatedAt(),
-				user.getLastSeenAt());
+				user.getLastSeenAt(), accountMapper.toDto(usage));
 	}
 }

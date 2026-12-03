@@ -62,7 +62,8 @@ class OrganizationTenantServiceImplTest {
 				SettingConfigs.seededFor(core.definitions()), List.of(core));
 		systemSettings.afterSingletonsInstantiated();
 		service = new OrganizationTenantServiceImpl(context, tenantView, tenants, users,
-				new TenantSettingsServiceImpl(settings, tenants, systemSettings), tenantProvisioning);
+				new TenantSettingsServiceImpl(settings, tenants, systemSettings), tenantProvisioning,
+				mock(com.knowgauge.core.service.usage.UsageService.class));
 		when(context.tenantId()).thenReturn(TENANT);
 		tenantIs(TenantType.ORGANIZATION);
 		when(settings.findByTenantId(TENANT)).thenReturn(List.of());

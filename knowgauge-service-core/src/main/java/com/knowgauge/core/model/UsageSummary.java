@@ -33,7 +33,7 @@ public class UsageSummary {
 	/** Attempts participants submitted in the period. */
 	private final long submittedAttempts;
 
-	/** LLM tokens of the generation and verification calls in the period (ingestion embeddings not yet counted). */
+	/** Tokens of the AI calls in the period: question writing, checking and embeddings (ADR019). */
 	private final long llmInputTokens;
 	private final long llmOutputTokens;
 	/** What the LLM tokens cost in US dollars, with the configured token prices; {@code unpricedModels} not included. */
@@ -44,4 +44,7 @@ public class UsageSummary {
 	private final Long llmTokenLimit;
 	/** Bytes of documents the tenant may keep; {@code null} when there is no limit. */
 	private final Long storageLimitBytes;
+
+	/** The current user's part of it; {@code null} when nobody is signed in. */
+	private final UserUsage mine;
 }

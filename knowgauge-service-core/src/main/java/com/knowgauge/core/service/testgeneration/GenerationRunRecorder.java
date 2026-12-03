@@ -8,8 +8,10 @@ import com.knowgauge.core.model.GenerationRun;
 import com.knowgauge.core.model.Test;
 import com.knowgauge.core.model.enums.GenerationRunPurpose;
 import com.knowgauge.core.model.enums.GenerationRunStatus;
+import com.knowgauge.core.model.enums.TokenUsagePurpose;
 import com.knowgauge.core.port.repository.GenerationRunRepository;
 import com.knowgauge.core.port.testgeneration.LlmCallMetadata;
+import com.knowgauge.core.service.usage.TokenUsageRecorder;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -22,9 +24,11 @@ import lombok.extern.slf4j.Slf4j;
 public class GenerationRunRecorder {
 
 	private final GenerationRunRepository repository;
+	private final TokenUsageRecorder tokenUsage;
 
-	public GenerationRunRecorder(GenerationRunRepository repository) {
+	public GenerationRunRecorder(GenerationRunRepository repository, TokenUsageRecorder tokenUsage) {
 		this.repository = repository;
+		this.tokenUsage = tokenUsage;
 	}
 
 	/**
@@ -56,6 +60,9 @@ public class GenerationRunRecorder {
 				.inputTokens(call != null ? call.inputTokens() : null)
 				.outputTokens(call != null ? call.outputTokens() : null)
 				.finishReason(call != null ? call.finishReason() : null).status(status).errorMessage(error).build();
+		// First, so the tokens count whatever happens to the run.
+		tokenUsage.record(run.getTenantId(), TokenUsagePurpose.of(run.getPurpose()), run.getModel(),
+				run.getInputTokens(), run.getOutputTokens(), run.getTestId());
 		GenerationRun saved = repository.save(run);
 		log.debug("    Test {} - Recorded generation run {} ({}, {})", test.getId(), saved.getId(), ctx.purpose(), status);
 		return saved;

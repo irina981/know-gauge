@@ -53,7 +53,7 @@ public class TestGenerationController implements TestGenerationApi {
 		Test d = testGenerationService.defaults();
 		return ResponseEntity.ok(new TestDefaultsDto(d.getQuestionCount(), name(d.getDifficulty()),
 				name(d.getAnswerCardinality()), name(d.getCoverageMode()), name(d.getLanguage()),
-				d.getGenerationModel()));
+				d.getGenerationModel(), testGenerationService.maxQuestionCount()));
 	}
 
 	private static String name(Enum<?> value) {
