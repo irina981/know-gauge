@@ -42,6 +42,7 @@ and the dev seed fills it again. Remove the old ones with
 | `postgres` | `knowgauge-postgres` | `pgvector/pgvector:pg15` | 5432 | `db_data` | The one database (`knowgauge`, ADR011), with three schemas: `knowgauge` (topics, documents, chunks, tests, attempts, users; Flyway on app startup), `vectors` (chunk embeddings, `vector(1536)`) and `keycloak` (Keycloak, its own login). [`../postgres/initdb`](../postgres/initdb/01-schemas.sh) creates the schemas and Keycloak's login when the volume is first created |
 | `minio` | `knowgauge-minio` | `cgr.dev/chainguard/minio:latest` | 9000 (S3 API), 9001 (web console) | `minio_data` | Object storage for the uploaded PDF files |
 | `keycloak` | `knowgauge-keycloak` | `quay.io/keycloak/keycloak:26.8.2` | 8180 → 8080 (localhost only) | – (schema `keycloak`) | Sign-in (ADR010), used when the app runs with `KG_SECURITY_MODE=oidc`. Starts after `postgres` is healthy. Imports the `knowgauge` realm on first start from `../keycloak/knowgauge-realm.json` (the template shared with `deploy/`, placeholders filled from the compose environment) and the users from `keycloak/knowgauge-users-0.json`, and loads the login theme from `../../know-gauge-ui/dist_keycloak` (see [Sign-in](#sign-in-keycloak)) |
+| `keycloak-setup` | `knowgauge-keycloak-setup` | same as `keycloak` | – | – | One-shot: runs `../keycloak/setup-realms.sh` (ADR018: `master` realm protection, the client the app creates users with), then exits |
 | `dozzle` | `knowgauge-dozzle` | `amir20/dozzle:latest` | 8888 → 8080 (localhost only) | – | Web log viewer for all containers on this Docker host (see [Logs](#logs)) |
 | `ollama` | `knowgauge-ollama` | `ollama/ollama:latest` | 11434 | `ollama_data` | Opt-in (`--profile ollama`). Local LLM server for the optional local distractor verifier |
 | `ollama-pull` | `knowgauge-ollama-pull` | `ollama/ollama:latest` | – | – | Opt-in (`--profile ollama`). One-shot: pulls `KG_OLLAMA_MODEL` into `ollama_data`, then exits. The first pull downloads about 4.7 GB |
@@ -109,10 +110,9 @@ The realm import creates these users (change the admin with `KG_ADMIN_EMAIL` / `
 start). Passwords need at least 8 characters and may not equal the email (realm password policy). Every user gets a
 personal tenant on their first sign-in.
 
-New users can also register: **Create account** in the UI → email, first and last name → Keycloak sends a
-verification email (open it in Mailpit, http://localhost:8025) → the link asks the user to choose their password →
-signed in. Keycloak 26.8 asks for the password only after the email is verified, so the registration form has no
-password field.
+New users create an account in the UI (ADR018): **Create account** or **Try it for free** → name and email → the
+backend creates the Keycloak user → Keycloak emails a link (open it in Mailpit, http://localhost:8025) → choose a
+password → sign in. The one-shot service `keycloak-setup` prepares an existing realm for this on every `up`.
 
 | User | Password | Roles |
 |---|---|---|

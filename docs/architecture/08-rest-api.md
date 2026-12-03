@@ -148,6 +148,12 @@ given for; published tests are frozen, so that is the current version.
 |---|---|---|---|
 | GET | `/tenant-invitations/{token}` | – | `200 TenantInvitationPreviewDto {tenantName, tenantType, email, accepted}`, no ids, for the join page `/join/{token}` before signing in. `404` unknown or revoked link |
 
+## Sign-up – `SignUpController` (`/api/public`)
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| POST | `/sign-up` | `SignUpInput` (first name, last name, email) | `202` whatever the email is; `400`, `429` (too many requests), `503` (not configured). Creates the Keycloak user, who gets a link to choose a password ([ADR018](../adr/ADR018-sign-up-through-knowgauge.md)) |
+
 ## Public tests – `PublicTestController` (`/api/public`)
 
 What participants call ([ADR009](../adr/ADR009-public-test-links.md)). Everything is addressed by a random token,

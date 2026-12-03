@@ -31,6 +31,8 @@ import com.knowgauge.core.exception.EmbeddingUnexpectedException;
 import com.knowgauge.core.exception.LlmResponseParsingException;
 import com.knowgauge.core.exception.PriceCatalogUnavailableException;
 import com.knowgauge.core.exception.GenerationLimitReachedException;
+import com.knowgauge.core.exception.IdentityProviderException;
+import com.knowgauge.core.exception.SignUpLimitReachedException;
 import com.knowgauge.core.exception.ParticipantLimitReachedException;
 import com.knowgauge.core.exception.StorageLimitReachedException;
 import com.knowgauge.core.exception.TokenLimitReachedException;
@@ -396,6 +398,21 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
 		HttpErrorInfo responseBody = createHttpErrorInfo(HttpStatus.TOO_MANY_REQUESTS, request, ex);
 		log.info("Generation limit reached: {}", ex.getMessage());
 		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.TOO_MANY_REQUESTS, request);
+	}
+
+	@ExceptionHandler(SignUpLimitReachedException.class)
+	public ResponseEntity<Object> handleSignUpLimitReachedException(WebRequest request,
+			SignUpLimitReachedException ex) {
+		HttpErrorInfo responseBody = createHttpErrorInfo(HttpStatus.TOO_MANY_REQUESTS, request, ex);
+		log.info("Sign-up limit reached: {}", ex.getMessage());
+		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.TOO_MANY_REQUESTS, request);
+	}
+
+	@ExceptionHandler(IdentityProviderException.class)
+	public ResponseEntity<Object> handleIdentityProviderException(WebRequest request, IdentityProviderException ex) {
+		HttpErrorInfo responseBody = createHttpErrorInfo(HttpStatus.SERVICE_UNAVAILABLE, request, ex);
+		log.warn("Identity provider: {}", ex.getMessage());
+		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.SERVICE_UNAVAILABLE, request);
 	}
 
 	@ExceptionHandler(StorageLimitReachedException.class)

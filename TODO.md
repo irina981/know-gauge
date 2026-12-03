@@ -106,7 +106,7 @@ lines), fill in the missing line, complexity of a snippet, which input breaks th
 
 ### 5) Auth & multi-tenancy
 - [x] Keycloak integration (OIDC) for API (ADR010, security mode `oidc`)
-- [ ] Keycloak and security mode `oidc` in `deploy/` (prod realm, admin from env, HTTPS)
+- [x] Keycloak and security mode `oidc` in `deploy/` (prod realm, admin from env, HTTPS)
 - [x] Tenant model (tenantId on topics/docs/chunks/tests; `tenants` / `users`, personal tenant per user, `LIBRARY` tenant)
 - [ ] Role-based access (admin/editor/viewer)
 - [ ] Per-tenant storage prefix / bucket policy strategy

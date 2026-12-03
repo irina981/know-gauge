@@ -1,13 +1,12 @@
 # Production-style deployment on a single server: the app (prod profile), one Postgres (schemas knowgauge, vectors
-# and keycloak), Keycloak for sign-in, MinIO, the web UI and the Dozzle log viewer. See deploy/README.md for the
+# and keycloak), Keycloak for sign-in, MinIO, the web UI, Caddy for HTTPS and the Dozzle log viewer. See deploy/README.md for the
 # first-time setup.
 #
 #   cp .env.example .env        # then fill in the secrets
 #   docker compose up -d --build
 #
-# Only the UI is published on the network (KG_HTTP_PORT, default 80); it forwards /api to the app. Keycloak listens
-# on 127.0.0.1 for a reverse proxy with HTTPS (KG_AUTH_URL). Postgres, MinIO and the app are reachable only inside the
-# compose network. Dozzle listens on 127.0.0.1 and needs a login.
+# Only Caddy is published on the network (80 and 443): HTTPS for the UI (KG_PUBLIC_UI_URL), which forwards /api to the
+# app, and for Keycloak (KG_AUTH_URL). Everything else is reachable only inside the compose network. Dozzle listens on 127.0.0.1 and needs a login.
 name: knowgauge
 
 # Every container rotates its Docker log: at most 3 files of 20 MB. This is also how far back Dozzle can show.
@@ -18,6 +17,27 @@ x-logging: &default-logging
     max-file: "3"
 
 services:
+  # HTTPS in front of the UI and Keycloak (caddy/Caddyfile). The only service reachable from the network. Both
+  # addresses need DNS records pointing at this server before it starts.
+  caddy:
+    image: caddy:2-alpine
+    container_name: knowgauge-caddy
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      KG_PUBLIC_UI_URL: ${KG_PUBLIC_UI_URL:?Set KG_PUBLIC_UI_URL (the address participants open) in deploy/.env}
+      KG_AUTH_URL: ${KG_AUTH_URL:?Set KG_AUTH_URL (public Keycloak address, e.g. https://auth.example.com) in deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      # Certificates and the ACME account: keep it, Let's Encrypt limits how often they are issued
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [knowgauge-network]
+
   # One Postgres for everything (ADR011): database knowgauge with the schemas knowgauge (app), vectors (embeddings,
   # pgvector) and keycloak (Keycloak, own login). ../postgres/initdb creates them when the volume is first created.
   # One pg_dump of this database backs up all three.
@@ -45,7 +65,8 @@ services:
   # Sign-in (ADR010), in production mode. Tables in the keycloak schema of the shared Postgres. The knowgauge realm
   # (../keycloak/knowgauge-realm.json, the template shared with local-development/: UI client and the first admin's
   # sign-in; no roles) is imported on the first start only, with its ${VAR:default} placeholders filled from the
-  # environment below. It listens on 127.0.0.1: put a reverse proxy with HTTPS in front of it at KG_AUTH_URL.
+  # environment below. Caddy serves its sign-in pages with HTTPS at KG_AUTH_URL. The admin console is
+  # only on 127.0.0.1: http://localhost:8180 through an SSH tunnel (README).
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.2
     container_name: knowgauge-keycloak
@@ -58,8 +79,9 @@ services:
       KC_DB_SCHEMA: keycloak
       KC_DB_USERNAME: ${KEYCLOAK_DB_USER:-keycloak_user}
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
-      # Public address (the token issuer); HTTP inside, HTTPS terminated by the reverse proxy
+      # Public address (the token issuer); HTTP inside, HTTPS terminated by Caddy
       KC_HOSTNAME: ${KG_AUTH_URL:?Set KG_AUTH_URL (public Keycloak address, e.g. https://auth.example.com) in deploy/.env}
+      KC_HOSTNAME_ADMIN: http://localhost:8180
       KC_HTTP_ENABLED: "true"
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
@@ -77,8 +99,9 @@ services:
       KG_MAIL_SMTP_AUTH: ${KG_MAIL_SMTP_AUTH:-true}
       KG_MAIL_STARTTLS: ${KG_MAIL_STARTTLS:-true}
       KG_MAIL_FROM_ADDRESS: ${KG_MAIL_FROM_ADDRESS:-no-reply@knowgauge.local}
+    # The tunnel must use the same port: the console only works at KC_HOSTNAME_ADMIN.
     ports:
-      - "127.0.0.1:${KG_KEYCLOAK_PORT:-8180}:8080"
+      - "127.0.0.1:8180:8080"
     volumes:
       - ../keycloak/knowgauge-realm.json:/opt/keycloak/data/import/knowgauge-realm.json:ro
       - ./keycloak/knowgauge-users-0.json:/opt/keycloak/data/import/knowgauge-users-0.json:ro
@@ -87,6 +110,25 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    networks: [knowgauge-network]
+
+  # One-shot: protects the master realm and sets up what the realm import cannot (ADR018), then exits.
+  keycloak-setup:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: knowgauge-keycloak-setup
+    restart: "no"
+    logging: *default-logging
+    entrypoint: ["/bin/bash", "/setup-realms.sh"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
+      KC_ADMIN_URL: http://localhost:8180
+      KG_KEYCLOAK_CLIENT_SECRET: ${KG_KEYCLOAK_CLIENT_SECRET:?Set KG_KEYCLOAK_CLIENT_SECRET in deploy/.env}
+    volumes:
+      - ../keycloak/setup-realms.sh:/setup-realms.sh:ro
+    depends_on:
+      keycloak:
+        condition: service_started
     networks: [knowgauge-network]
 
   minio:
@@ -132,6 +174,10 @@ services:
       KG_SECURITY_MODE: oidc
       KG_OIDC_ISSUER_URI: ${KG_AUTH_URL}/realms/knowgauge
       KG_OIDC_JWK_SET_URI: http://keycloak:8080/realms/knowgauge/protocol/openid-connect/certs
+      # Creating users at sign-up (ADR018), over the internal network
+      KG_KEYCLOAK_URL: http://keycloak:8080
+      KG_KEYCLOAK_CLIENT_SECRET: ${KG_KEYCLOAK_CLIENT_SECRET}
+      KG_SIGN_UP_INVITED_ONLY: ${KG_SIGN_UP_INVITED_ONLY:-false}
       # The first admin: gets the ADMIN role at sign-in once the email is verified (ADR012)
       KG_ADMIN_EMAIL: ${KG_ADMIN_EMAIL}
 
@@ -193,8 +239,6 @@ services:
       # The app signs in at the public Keycloak address (src/app/config.ts reads these from /config.js)
       OIDC_AUTHORITY: ${KG_AUTH_URL}/realms/knowgauge
       OIDC_CLIENT_ID: knowgauge-ui
-    ports:
-      - "${KG_HTTP_PORT:-80}:80"
     depends_on:
       knowgauge-service:
         condition: service_healthy
@@ -219,6 +263,8 @@ services:
     networks: [knowgauge-network]
 
 volumes:
+  caddy_data:
+  caddy_config:
   db_data:
   minio_data:
 

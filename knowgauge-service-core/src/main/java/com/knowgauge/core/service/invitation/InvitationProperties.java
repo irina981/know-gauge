@@ -42,6 +42,11 @@ public class InvitationProperties {
 		return base() + "/join/" + token;
 	}
 
+	/** Where the emailed sign-up link leads after the password is set (ADR018). */
+	public String signUpCompleteLink() {
+		return base() + "/sign-up/complete";
+	}
+
 	/** A participant's results page for an attempt token. */
 	public String resultsLinkFor(String attemptToken) {
 		return base() + "/r/" + attemptToken;

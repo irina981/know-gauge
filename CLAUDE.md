@@ -52,6 +52,11 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
   - What each role may do is in [ADR017](docs/adr/ADR017-permissions-per-role.md): a `TENANT_USER` creates tests
     and changes only their own, a `TENANT_VIEWER` only reads. Enforced twice: `@RolesAllowed` on each controller
     method that changes something (`restapi.security.Roles`, on in `oidc` mode only) and `RolePermissions` in core.
+  - Accounts are created on the UI's `/sign-up` (`POST /api/public/sign-up`,
+    [ADR018](docs/adr/ADR018-sign-up-through-knowgauge.md)): the backend creates the Keycloak user without a password,
+    Keycloak emails the link to choose one. Never take a password in KnowGauge. `kg.sign-up.invited-only` (default
+    false) limits it to invited emails. What the realm import cannot set is in `keycloak/setup-realms.sh` (compose
+    service `keycloak-setup`); Keycloak's admin console is reachable only on localhost (SSH tunnel in `deploy/`).
   - An `ADMIN` reads any user's workspace (library, tests, attempts), read-only, by sending its tenant id in
     `X-KG-Tenant` on `GET /api/**` reads; `GET /api/admin/tenants` lists them
     ([ADR013](docs/adr/ADR013-admins-view-every-workspace.md)). A UI "workspace" is a backend tenant (see
@@ -88,6 +93,7 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
 | `knowgauge-service-infra/*-vectorstore-pgvector` | Vector DB: `ChunkEmbeddingEntity`, `PgVectorStore` (native SQL sampling) |
 | `knowgauge-service-infra/*-storage-minio` | `MinIoStorageService` |
 | `knowgauge-service-infra/*-mail-springmail` | `SpringMailInvitationMailer` (invitation emails over SMTP) |
+| `knowgauge-service-infra/*-identity-keycloak` | `KeycloakIdentityProvider` (creates users through Keycloak's admin API at sign-up) |
 | `knowgauge-service-infra/*-pricing-litellm` | `LiteLlmTokenPriceCatalog` (token prices and model names from LiteLLM's public price catalog) |
 | `knowgauge-service-infra/*-embedding-langchain4j-openai` | `OpenAiEmbeddingServiceImpl` |
 | `knowgauge-service-infra/*-testgeneration-langchain4j-openai` | LLM generation + verification adapters, LLM-response DTOs and mappers |

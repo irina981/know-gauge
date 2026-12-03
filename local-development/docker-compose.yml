@@ -86,6 +86,8 @@ services:
       KC_DB_SCHEMA: keycloak
       KC_DB_USERNAME: ${KEYCLOAK_DB_USER:-keycloak_user}
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak_pass}
+      # The address in emailed links, also when the app container asks for them
+      KC_HOSTNAME: http://localhost:8180
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:-admin}
       # Placeholders of the realm import. The admin is a KnowGauge user the app makes ADMIN at sign-in (ADR012).
@@ -112,6 +114,23 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    networks: [knowgauge-network]
+
+  # One-shot: protects the master realm and sets up what the realm import cannot (ADR018), then exits.
+  keycloak-setup:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: knowgauge-keycloak-setup
+    restart: "no"
+    entrypoint: ["/bin/bash", "/setup-realms.sh"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:-admin}
+      KG_KEYCLOAK_CLIENT_SECRET: ${KG_KEYCLOAK_CLIENT_SECRET:-knowgauge-service-secret}
+    volumes:
+      - ../keycloak/setup-realms.sh:/setup-realms.sh:ro
+    depends_on:
+      keycloak:
+        condition: service_started
     networks: [knowgauge-network]
 
   # Opt-in local LLM for distractor verification (kg.testgen.verification.provider=ollama). Not started by default.
@@ -179,6 +198,10 @@ services:
       KG_SECURITY_MODE: ${KG_SECURITY_MODE:-fixed}
       KG_OIDC_ISSUER_URI: http://localhost:8180/realms/knowgauge
       KG_OIDC_JWK_SET_URI: http://keycloak:8080/realms/knowgauge/protocol/openid-connect/certs
+      # Creating users at sign-up (ADR018)
+      KG_KEYCLOAK_URL: http://keycloak:8080
+      KG_KEYCLOAK_CLIENT_SECRET: ${KG_KEYCLOAK_CLIENT_SECRET:-knowgauge-service-secret}
+      KG_SIGN_UP_INVITED_ONLY: ${KG_SIGN_UP_INVITED_ONLY:-false}
       # Gets the ADMIN role at sign-in (kg.account.admin-emails, ADR012)
       KG_ADMIN_EMAIL: ${KG_ADMIN_EMAIL:-admin@knowgauge.local}
 

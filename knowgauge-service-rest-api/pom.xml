@@ -99,6 +99,12 @@
 
 		<dependency>
 			<groupId>com.knowgauge</groupId>
+			<artifactId>knowgauge-service-infra-identity-keycloak</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+
+		<dependency>
+			<groupId>com.knowgauge</groupId>
 			<artifactId>knowgauge-service-infra-embedding-langchain4j-openai</artifactId>
 			<version>${project.version}</version>
 		</dependency>

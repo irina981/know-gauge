@@ -1,0 +1,27 @@
+# HTTPS for the single-server deployment. Caddy gets and renews the certificates (Let's Encrypt) for both addresses
+# by itself and redirects HTTP to HTTPS. The addresses come from deploy/.env, e.g. https://app.example.com (no slash
+# at the end). reverse_proxy has no response timeout, which synchronous ingestion and test generation need.
+
+(common) {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+}
+
+# The web UI, which forwards /api to the app and limits uploads to 50 MB (nginx)
+{$KG_PUBLIC_UI_URL} {
+	import common
+	reverse_proxy knowgauge-ui:80
+}
+
+# Keycloak: only what signing in needs (ADR018). Everything else, such as the admin console, its API and the master
+# realm, answers 404; the admin console opens through an SSH tunnel (README).
+{$KG_AUTH_URL} {
+	import common
+	@signIn path /realms/knowgauge /realms/knowgauge/* /resources/*
+	handle @signIn {
+		reverse_proxy keycloak:8080
+	}
+	handle {
+		respond 404
+	}
+}
