@@ -36,6 +36,58 @@
         { "type": "password", "value": "bob-pass", "temporary": false }
       ],
       "realmRoles": ["default-roles-knowgauge"]
+    },
+    {
+      "id": "0e000000-0000-4000-8000-000000000001",
+      "username": "olivia@brightline.local",
+      "email": "olivia@brightline.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Olivia",
+      "lastName": "Admin",
+      "credentials": [
+        { "type": "password", "value": "olivia-pass", "temporary": false }
+      ],
+      "realmRoles": ["default-roles-knowgauge"]
+    },
+    {
+      "id": "0e000000-0000-4000-8000-000000000002",
+      "username": "uma@brightline.local",
+      "email": "uma@brightline.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Uma",
+      "lastName": "User",
+      "credentials": [
+        { "type": "password", "value": "uma-pass", "temporary": false }
+      ],
+      "realmRoles": ["default-roles-knowgauge"]
+    },
+    {
+      "id": "0e000000-0000-4000-8000-000000000003",
+      "username": "victor@brightline.local",
+      "email": "victor@brightline.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Victor",
+      "lastName": "Viewer",
+      "credentials": [
+        { "type": "password", "value": "victor-pass", "temporary": false }
+      ],
+      "realmRoles": ["default-roles-knowgauge"]
+    },
+    {
+      "id": "0e000000-0000-4000-8000-000000000004",
+      "username": "petra@knowgauge.local",
+      "email": "petra@knowgauge.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Petra",
+      "lastName": "Personal",
+      "credentials": [
+        { "type": "password", "value": "petra-pass", "temporary": false }
+      ],
+      "realmRoles": ["default-roles-knowgauge"]
     }
   ]
 }

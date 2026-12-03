@@ -214,7 +214,8 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
   `kg.ingestion.job.cron` schedule (`batch-size` per run; disabled in the `test` profile).
 - Most failures inside `ingest()`/`generate()` are wrapped in `RuntimeException`, so they return 500 whatever the
   typed handler would map.
-- The `local` profile seeds a fixed topic tree (`R__dev_seed_topics.sql`, tenant 1) and uploads the sample PDFs from
+- The `local` profile seeds a fixed topic tree (`R__dev_seed_topics.sql`, tenant 1), an organization with a user per role
+  and a personal workspace (`R__dev_workspaces.sql`, ids from 900000 up) and uploads the sample PDFs from
   `resources/devdocs/` at startup (`kg.dev.seed.enabled=true`). The seeder also creates the MinIO bucket. Other
   profiles must create it beforehand, or set `KG_STORAGE_CREATE_BUCKET=true` (`deploy/` does).
 - Audit `createdBy`/`updatedBy` come from Spring Data auditing (`AuditingConfig`, `AuditorAware` =

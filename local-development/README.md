@@ -119,6 +119,10 @@ password → sign in. The one-shot service `keycloak-setup` prepares an existing
 | `admin@knowgauge.local` (`KG_ADMIN_EMAIL`) | `admin-pass` (`KG_ADMIN_PASSWORD`) | `ADMIN` (granted by the app at sign-in, `kg.account.admin-emails`) + `TENANT_ADMIN` of their own tenant |
 | `alice@knowgauge.local` | `alice-pass` | `TENANT_ADMIN` of their own tenant |
 | `bob@knowgauge.local` | `bob-pass` | `TENANT_ADMIN` of their own tenant |
+| `olivia@brightline.local` | `olivia-pass` | `TENANT_ADMIN` of the seeded organization **Brightline Logistics** (`R__dev_workspaces.sql`) |
+| `uma@brightline.local` | `uma-pass` | `TENANT_USER` of Brightline Logistics |
+| `victor@brightline.local` | `victor-pass` | `TENANT_VIEWER` of Brightline Logistics |
+| `petra@knowgauge.local` | `petra-pass` | `TENANT_ADMIN` of a personal workspace with topics and documents |
 
 The Keycloak admin console (http://localhost:8180, master realm) has its own login: `KC_BOOTSTRAP_ADMIN_USERNAME` /
 `KC_BOOTSTRAP_ADMIN_PASSWORD`, `admin` / `admin` by default. The realm is imported only when it doesn't exist yet:

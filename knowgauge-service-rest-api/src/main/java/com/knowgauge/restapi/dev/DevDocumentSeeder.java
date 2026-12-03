@@ -28,6 +28,10 @@ public class DevDocumentSeeder {
 	/** The tenant of the seeded topic tree (R__dev_seed_topics.sql). */
 	private static final long DEV_TENANT_ID = 1L;
 
+	/** The seeded organization and personal workspace (R__dev_workspaces.sql). */
+	private static final long DEV_ORGANIZATION_ID = 900001L;
+	private static final long DEV_PERSONAL_ID = 900002L;
+
 	@Bean
 	CommandLineRunner seedDocuments(DocumentService documentService, DocumentRepository documentRepository,
 			StorageService storageService, ExecutionContext executionContext) {
@@ -39,17 +43,13 @@ public class DevDocumentSeeder {
 				log.error("Ensuring bucker exists failed: {}", e.getMessage(), e);
 			}
 
-			// No request at startup: seed tenant 1 as the system user (also when sign-in is on).
-			executionContext.runAsSystem(DEV_TENANT_ID, () -> {
-				for (SeedDocument seed : SEED_DOCUMENTS) {
-					try {
-						seedIfMissing(documentService, documentRepository, seed.topicId(), seed.title(),
-								seed.originalFileName(), "devdocs/" + seed.resourceFileName());
-					} catch (Exception e) {
-						log.error("Dev seed failed for: {}", seed.resourceFileName(), e);
-					}
-				}
-			});
+			// No request at startup: seed each tenant as the system user (also when sign-in is on).
+			executionContext.runAsSystem(DEV_TENANT_ID,
+					() -> seedAll(documentService, documentRepository, DEV_TENANT_ID, SEED_DOCUMENTS));
+			executionContext.runAsSystem(DEV_ORGANIZATION_ID, () -> seedAll(documentService, documentRepository,
+					DEV_ORGANIZATION_ID, ORGANIZATION_DOCUMENTS));
+			executionContext.runAsSystem(DEV_PERSONAL_ID,
+					() -> seedAll(documentService, documentRepository, DEV_PERSONAL_ID, PERSONAL_DOCUMENTS));
 		};
 	}
 
@@ -151,11 +151,36 @@ public class DevDocumentSeeder {
 			new SeedDocument(12400L, "Lesson 4 – Technology and the Internet",
 					"English Lessons - Lesson 4 Technology.pdf"));
 
-	private void seedIfMissing(DocumentService documentService, DocumentRepository documentRepository, Long topicId,
-			String title, String originalFileName, String classpathLocation) throws Exception {
+	/** Documents of the seeded organization (sources in demo-content/brightline). */
+	private static final List<SeedDocument> ORGANIZATION_DOCUMENTS = List.of(
+			new SeedDocument(900110L, "Warehouse Safety Rules", "Brightline - Warehouse Safety Rules.pdf"),
+			new SeedDocument(900120L, "Packing and Shipping Guide", "Brightline - Packing and Shipping Guide.pdf"),
+			new SeedDocument(900200L, "Claims and Returns Procedure", "Brightline - Claims and Returns Procedure.pdf"));
+
+	/** Documents of the seeded personal workspace: copies of two library documents. */
+	private static final List<SeedDocument> PERSONAL_DOCUMENTS = List.of(
+			new SeedDocument(900300L, "Modern Java: Streams, Records, Optionals",
+					"Java - 02 Modern Java Streams Records Optionals.pdf"),
+			new SeedDocument(900400L, "Prompting: From Vague Requests to Useful Outputs",
+					"AI at Work - 02 Prompting for Useful Results.pdf"));
+
+	private void seedAll(DocumentService documentService, DocumentRepository documentRepository, long tenantId,
+			List<SeedDocument> documents) {
+		for (SeedDocument seed : documents) {
+			try {
+				seedIfMissing(documentService, documentRepository, tenantId, seed.topicId(), seed.title(),
+						seed.originalFileName(), "devdocs/" + seed.resourceFileName());
+			} catch (Exception e) {
+				log.error("Dev seed failed for: {}", seed.resourceFileName(), e);
+			}
+		}
+	}
+
+	private void seedIfMissing(DocumentService documentService, DocumentRepository documentRepository, long tenantId,
+			Long topicId, String title, String originalFileName, String classpathLocation) throws Exception {
 
 		// ---------- idempotency check ----------
-		boolean exists = documentRepository.existsByTenantIdAndTopicIdAndOriginalFileName(DEV_TENANT_ID, topicId,
+		boolean exists = documentRepository.existsByTenantIdAndTopicIdAndOriginalFileName(tenantId, topicId,
 				originalFileName);
 
 		if (exists) {
