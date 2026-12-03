@@ -20,7 +20,7 @@ operability, not effort.
 | 11 | Delete | Deleting a document or topic doesn't delete its embeddings (separate DB, no FK). Deleting a topic doesn't delete its MinIO objects. Orphan embeddings are filtered out by `document_id IN (...)` but still use space | Medium | `DocumentServiceImpl.delete`, `TopicServiceImpl.delete` |
 | 13 | Ingestion | One `embedAll` call per document, with no sub-batching. Large documents can exceed provider request limits | Medium | `OpenAiEmbeddingServiceImpl` |
 | 14 | Ingestion | Re-ingestion deletes chunks, which cascades to `test_used_chunks` of existing tests and loses their provenance. Regenerating a question of such a test then fails (502, no context) | Medium | FK `ON DELETE CASCADE` |
-| 15 | API | Service-level "not found" for topics and documents is mostly `IllegalArgumentException` → 400 (the single-resource GET/PUT endpoints already return 404) | Low | `ContentController`, services |
+| 15 | API | ~~Service-level "not found" for topics and documents was mostly 400, and deletes of unknown ids returned 200~~ **Fixed** with KG-12: an unknown id, also one of another tenant, is 404 | – | `ContentController`, services |
 | 16 | Tenancy | Sign-in (security mode `oidc`, ADR010) is opt-in: `fixed` stays the default, where tenant and user are fixed per deployment and the API is open. Switch prod to `oidc` (with Keycloak in `deploy/`) before a public beta | High (prod) | `application-prod.properties`, `deploy/` |
 | 17 | Config | `PgVectorJpaConfig` has `@EntityScan("com.knowgauge.pgvector.repo.jpa.entity")`, a stale package. It is harmless because the EMF sets `packagesToScan` explicitly. `kg.pgvector.jpa.*` properties are not applied | Low | `PgVectorJpaConfig` |
 
@@ -30,9 +30,10 @@ operability, not effort.
   ingestion job runs on the scheduler thread). Interrupted tests and documents
   become `FAILED` after a while (ADR020). Planned: async jobs or an outbox,
   worker retries and a dead-letter queue, status polling.
-- **No automated tests** in the repository (`src/test` is absent everywhere). The most valuable first targets are
-  `ChunkingServiceImpl`, `RetrievingServiceImpl.calculateMaxChunksPerDocument`, `TestQuestionValidator`, the
-  option verdict logic, the response mappers, and Testcontainers for both Flyway schemas.
+- **Few integration tests**: `TenantIsolationIT` covers tenant isolation on both Flyway schemas (Testcontainers); the
+  core has unit tests. Next targets: `ChunkingServiceImpl`, the response mappers, the ingestion and generation pipelines.
+- **`updated_by` of a switched question** is always user 1 (`TestQuestionJpaRepositoryAdapter.switchCurrentVersion`), also
+  in other tenants. The events carry the real actor.
 - **Schema evolution**: the migrations were merged into `V1__create_initial_schema.sql` on 3 December 2026. Add only new
   `V{n}__*.sql` from the first deployment on.
 - **Unused model pieces**: `DocumentSection`, `User` and `Tenant` have no services or endpoints. `rest-client` is a placeholder.

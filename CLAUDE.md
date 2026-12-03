@@ -76,7 +76,7 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
   ([ADR007](docs/adr/ADR007-json-logs-and-dozzle.md)).
 - Unit tests exist for the core (`knowgauge-service-core/src/test/java`: question model, validator, review
   services). Run them with `mvn -pl knowgauge-service-core test`. They also run on newer local JDKs (tested
-  on 23). There are no integration tests yet.
+  on 23). Integration tests (`*IT`, rest-api, Testcontainers PostgreSQL) run in `mvn verify`/`install` and need Docker; `mvn test` skips them.
 - Versions not managed by Spring Boot are pinned by hand and must follow Boot upgrades: `hibernate.version` in the
   root `pom.xml` (for `hibernate-vector`), `hypersistence-utils-hibernate-63`, springdoc and `swagger-annotations`.
 - Dev shell is Windows (PowerShell or Git Bash).
@@ -124,6 +124,9 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
 - Embedding dimension (1536) is set in three places that must agree: `kg.embedding.dimension`, `vector(1536)` in
   the pgvector migration, and `@Array(length = 1536)` on `ChunkEmbeddingEntity`.
 - Always filter vector queries by `tenant_id` **and** `embedding_model`.
+- **Tenant isolation is tested** ([docs](docs/architecture/10-cross-cutting-concerns.md#multi-tenancy)): another tenant's
+  resource is 404, like an unknown id. A new endpoint with a resource id goes into `TenantIsolationIT`; repository queries
+  filter by tenant (`TenantFilterTest`), never `findById` on tenant data.
 - **Every controller implements an API interface** from `knowgauge-service-rest-contract`
   (`com.knowgauge.contract.api.<Name>Api`, e.g. `ContentController implements ContentApi`). The interface holds the
   request mappings, parameter bindings (`@PathVariable`, `@RequestParam`, `@RequestBody @Valid`, `@PageableDefault`)

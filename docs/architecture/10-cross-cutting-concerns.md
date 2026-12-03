@@ -53,12 +53,15 @@ first sign-in, or one an `ADMIN` created and invited them to: a `PERSONAL` tenan
   chunks, embeddings) take a set (`findByTenantIdIn…`, `tenant_id IN (:tenantIds)`): the own tenant plus the
   `LIBRARY` tenants, from `ContentScope` (ADR010). Tests, questions, attempts and invitations stay in the own tenant only.
 - Another tenant's id behaves like a missing row (404 or empty list), also as a parent topic or upload target.
+  `TenantIsolationIT` (rest-api, Testcontainers) checks this for every endpoint with a resource id, the vector store and
+  the storage keys; `TenantFilterTest` fails when a repository query does not filter by tenant.
   Library content can be read by everyone and changed only by an `ADMIN` (otherwise 403,
   `ReadOnlyContentException`); `TopicDto` / `DocumentDto.readOnly` reflect this. Sub-topics and documents live in
   their topic's tenant, and ingestion runs in the document's tenant (`ExecutionContext.runAs`).
   `document_sections` have no tenant column and are filtered through their document.
 - Deliberate exceptions: lookups by public token (`/api/public/**`, the token's row gives the tenant),
-  `DocumentRepository.findTenantIdsByStatus` (the scheduled ingestion job, which then works per tenant), and
+  `DocumentRepository.findTenantIdsByStatus`, `findIngestingSinceBefore` and `TestRepository.findCreatedSinceBefore` (jobs,
+  which then work per tenant), the pending invitation of an email at sign-in, and
   `TenantRepository` / `UserRepository` (account resolution).
 - Root topic names are unique per tenant (checked in `TopicServiceImpl`). The other unique constraints are per
   parent topic or per topic, so they are per tenant as well; `UNIQUE(path)` is global but paths are built from ids.

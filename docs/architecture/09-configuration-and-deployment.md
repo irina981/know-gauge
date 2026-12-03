@@ -178,7 +178,8 @@ with a login from `deploy/dozzle/users.yml`. Every container restarts `unless-st
 
 ## Build & image
 
-- Maven reactor from the root `pom.xml`: `mvn clean install` (or `-DskipTests`; there are no tests yet).
+- Maven reactor from the root `pom.xml`: `mvn clean install` (or `-DskipTests`). `mvn test` runs the unit tests; `mvn verify` and
+  `install` also run the integration tests (`*IT`, Failsafe), which start PostgreSQL in a container and need Docker.
 - The parent POM imports the BOMs for Spring Boot 3.5.16, LangChain4j 1.23.0 and Resilience4j 2.2.0, and configures
   the annotation processors **Lombok, then MapStruct** in that order. The order matters for MapStruct to see the
   Lombok-generated accessors.
