@@ -11,8 +11,12 @@ Follow this workflow and message format for every commit in this repository.
 
 1. Commit only when the user asks. Don't amend or force-push unless asked.
 2. Run `git status` and `git diff` (staged and unstaged) to see what will be committed.
-3. One logical change per commit. If the working tree mixes unrelated changes, propose splitting them into
-   several commits.
+3. **Keep commits small and compact**: one logical change each, that builds and passes its tests on its own.
+   - Split the work of one issue into several commits when it has separable steps, for example a migration, a fix, a
+     refactoring, the tests of something that exists already, or unrelated docs. Tests and docs of a change go with it.
+   - If the summary needs "and", or the body more than about four items, split the commit.
+   - While working, propose a commit after each finished step instead of one large commit at the end.
+   - Propose the split as a list of messages with their files.
 4. Draft the message following the format below.
 5. **Get approval before committing.** Show the full proposed commit message (summary, body and footer) and the
    list of files to be committed, then stop and wait for the user's explicit approval. If the user asks for
@@ -47,8 +51,9 @@ KG-<n>: <Summary>
 
 - Every commit names exactly one issue of the Linear team `KG`, as prefix and in the footer. The same holds for
   `know-gauge-ui`.
-- No issue fits? Propose a new one (title, project, labels) together with the commit message, and create it after the
-  user approves. Never invent a number and never reuse an unrelated issue.
+- Before proposing a commit, check that each change belongs to an existing issue. Work without one: propose a new issue
+  (title, project, milestone, labels) and create it after the user approves, before the commit. Never invent a number
+  and never reuse an unrelated issue.
 - Changes of several issues in the working tree: one commit per issue.
 - The footer makes the link, not the prefix: Linear reads pushed commits through a GitHub webhook in each repository and
   needs the magic word. Always use `Refs`. Never use a closing word (`Fixes`, `Closes`, `Resolves`, `Implements`, …) before
