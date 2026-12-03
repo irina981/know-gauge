@@ -54,6 +54,10 @@ public class DocumentEntity extends AuditableEntity {
     @Column(name = "error_message", columnDefinition = "TEXT")
     private String errorMessage;
     
+    /** When the current or last ingestion was claimed (ADR020). */
+    @Column(name = "ingestion_started_at")
+    private Instant ingestionStartedAt;
+
     @Column(name = "ingested_at", nullable = false)
     protected Instant ingestedAt;
     

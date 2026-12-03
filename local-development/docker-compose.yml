@@ -198,6 +198,8 @@ services:
       KG_SECURITY_MODE: ${KG_SECURITY_MODE:-fixed}
       KG_OIDC_ISSUER_URI: http://localhost:8180/realms/knowgauge
       KG_OIDC_JWK_SET_URI: http://keycloak:8080/realms/knowgauge/protocol/openid-connect/certs
+      KG_RECOVERY_STUCK_AFTER: ${KG_RECOVERY_STUCK_AFTER:-30m}
+      KG_RECOVERY_INTERVAL: ${KG_RECOVERY_INTERVAL:-10m}
       # Creating users at sign-up (ADR018)
       KG_KEYCLOAK_URL: http://keycloak:8080
       KG_KEYCLOAK_CLIENT_SECRET: ${KG_KEYCLOAK_CLIENT_SECRET:-knowgauge-service-secret}

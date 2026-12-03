@@ -212,6 +212,9 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
 - Ingestion (`POST /api/content/documents/ingestion/{id}`) and generation (`POST /api/tests`) are synchronous and
   can take a long time. `ScheduledIngestionJob` also ingests the oldest `UPLOADED` documents on the
   `kg.ingestion.job.cron` schedule (`batch-size` per run; disabled in the `test` profile).
+- A restart interrupts running work: `StuckStateRecoveryJob` fails tests `CREATED` and documents `INGESTING` longer than
+  `kg.recovery.stuck-after` ([ADR020](docs/adr/ADR020-recover-interrupted-work.md)). Change these statuses only with
+  conditional updates; a status read earlier in the request may be old (open-in-view).
 - Most failures inside `ingest()`/`generate()` are wrapped in `RuntimeException`, so they return 500 whatever the
   typed handler would map.
 - The `local` profile seeds a fixed topic tree (`R__dev_seed_topics.sql`, tenant 1), an organization with a user per role

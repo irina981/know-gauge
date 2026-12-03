@@ -146,8 +146,11 @@ public class IngestionServiceImpl implements IngestionService {
 			log.info("   Ingesting document {} - {} embeddings persisted", documentId, chunks.size());
 
 			// 9) Mark document as INGESTED
-			ingestionTransactionalService.markIngested(documentId);
-			log.info("      Ingesting document {} - Marked as {}", documentId, DocumentStatus.INGESTED);
+			if (ingestionTransactionalService.markIngested(documentId)) {
+				log.info("      Ingesting document {} - Marked as {}", documentId, DocumentStatus.INGESTED);
+			} else {
+				log.warn("      Ingesting document {} - Finished too late: it is not INGESTING any more", documentId);
+			}
 
 		} catch (PageLimitReachedException ex) {
 			ingestionTransactionalService.markFailed(documentId, ex.getMessage());

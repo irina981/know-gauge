@@ -155,7 +155,8 @@ In `prod` they come from `KG_INGESTION_JOB_ENABLED`, `KG_INGESTION_JOB_CRON` and
 ## Consistency and idempotency
 
 - **Re-ingestion is idempotent per (document, version)**: old chunks and old embeddings (for the current model)
-  are deleted before the new ones are inserted. `FAILED` documents can be re-ingested.
+  are deleted before the new ones are inserted. `FAILED` documents can be re-ingested. A document
+  left `INGESTING` by a restart becomes `FAILED` after `kg.recovery.stuck-after` (ADR020).
 - **No distributed transaction**: the chunk commit (#2) and the embedding commit (#3) go to different databases.
   If embedding fails, the document is marked `FAILED`. The chunks stay in the main schema without embeddings until the
   next successful re-ingestion. Because retrieval reads only from the vectors schema, orphan chunks are never sampled.

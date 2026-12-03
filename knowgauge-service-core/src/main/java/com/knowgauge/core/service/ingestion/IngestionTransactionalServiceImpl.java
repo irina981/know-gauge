@@ -28,8 +28,9 @@ public class IngestionTransactionalServiceImpl {
 	/**
 	 * Status updates should commit independently of the main ingestion flow.
 	 */
-	public void markIngested(Long documentId) {
-		documentService.markIngested(documentId);
+	/** @return false if the document is not INGESTING any more (recovery failed it meanwhile, ADR020) */
+	public boolean markIngested(Long documentId) {
+		return documentService.markIngested(documentId) == 1;
 	}
 
 	public void markFailed(Long documentId, String errorMessage) {

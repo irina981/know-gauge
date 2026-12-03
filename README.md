@@ -173,7 +173,7 @@ java -jar knowgauge-service-rest-api/target/knowgauge-service-rest-api-1.0.0-SNA
 The application uses one PostgreSQL database with two schemas: `knowgauge` for the domain and `vectors` (pgvector) for
 embeddings. Each has its own datasource and Flyway history. Keycloak keeps its tables in a third schema, `keycloak`.
 
-**Schema `knowgauge` - migrations V1 to V3:**
+**Schema `knowgauge` - migrations V1 to V4:**
 - **topics**: Hierarchical topic structure (supports unlimited depth via parent_id, tenant-scoped)
 - **documents**: Uploaded documents with metadata and status tracking (UPLOADED, INGESTING, INGESTED, FAILED)
 - **document_sections**: Optional document structure for better chunking with page ranges

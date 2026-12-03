@@ -54,6 +54,7 @@ the storage endpoint, so the application **does not start without a profile**. T
 |---|---|---|
 | `kg.storage.*` | `StorageProperties`, `MinIoConfig`, `MinIoStorageService` | `type`, `bucket`, `storage-key-template`, `endpoint`, `accessKey`, `secretKey`, `connectTimeout`, `readTimeout`, `writeTimeout`, `callTimeout` |
 | `kg.chunking.*` | `ChunkingProperties` | `maxChunkSizeChars`, `overlapSizeChars`, `trimWhitespace`, `includePageMetadata` |
+| `kg.recovery.*` | `RecoveryProperties`, `StuckStateRecoveryJob` | Interrupted work becomes `FAILED` ([ADR020](../adr/ADR020-recover-interrupted-work.md)): `enabled`, `stuck-after` (default `30m`, at least `5m`, `KG_RECOVERY_STUCK_AFTER`), `interval` (default `10m`, `KG_RECOVERY_INTERVAL`). Off in the `test` profile |
 | `kg.ingestion.job.*` | `IngestionJobProperties`, `ScheduledIngestionJob`, `SchedulingConfig` | `enabled`, `cron`, `batch-size` |
 | `kg.embedding.*` | `OpenAiEmbeddingConfig`, `OpenAiEmbeddingServiceImpl` | `dimension`, `provider`, `openai.api-key`, `openai.model`, `openai.base-url`, `openai.timeout` |
 | `kg.testgen.defaults.*` | `TestGenerationDefaultsProperties` | See [06 – tunables](06-test-generation.md#tunables-defaults) |

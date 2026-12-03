@@ -2,6 +2,7 @@ package com.knowgauge.core.service.content;
 
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Map;
 import java.util.List;
@@ -171,7 +172,7 @@ public class DocumentServiceImpl implements DocumentService {
 
 	@Override
 	public int markIngesting(Long documentId) {
-		return documentRepository.markIngesting(executionContext.tenantId(), documentId);
+		return documentRepository.markIngesting(executionContext.tenantId(), documentId, Instant.now());
 	}
 
 	@Override

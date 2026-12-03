@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import com.knowgauge.core.model.OpenWork;
 import com.knowgauge.core.model.Test;
 import com.knowgauge.core.model.enums.TestStatus;
 
@@ -32,11 +33,17 @@ public interface TestRepository {
 	/** Links the chunks the test was generated from; they may be in other tenants (the library). */
 	void setUsedChunks(Long tenantId, Long testId, Collection<Long> chunkTenantIds, List<Long> chunkIds);
 
+	/** Only while the test is CREATED. */
 	int markGenerated(Long tenantId, Long testId, Instant finishedAt);
 
+	/** Only while the test is CREATED. */
 	int markFailed(Long tenantId, Long testId, String errorMessage, Instant failedAt);
-	
+
+	/** Only while the test is CREATED. */
 	int markRequiresReview(Long tenantId, Long testId, Instant finishedAt);
+
+	/** Tests of all tenants CREATED since before the given time, or since an unknown one (ADR020). */
+	List<OpenWork> findCreatedSinceBefore(Instant before);
 
 	/**
 	 * Sets the status without touching generation timestamps (review

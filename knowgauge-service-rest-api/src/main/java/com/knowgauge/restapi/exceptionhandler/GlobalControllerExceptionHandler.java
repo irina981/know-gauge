@@ -33,6 +33,7 @@ import com.knowgauge.core.exception.PriceCatalogUnavailableException;
 import com.knowgauge.core.exception.GenerationLimitReachedException;
 import com.knowgauge.core.exception.IdentityProviderException;
 import com.knowgauge.core.exception.PageLimitReachedException;
+import com.knowgauge.core.exception.TestGenerationInterruptedException;
 import com.knowgauge.core.exception.SignUpLimitReachedException;
 import com.knowgauge.core.exception.ParticipantLimitReachedException;
 import com.knowgauge.core.exception.StorageLimitReachedException;
@@ -399,6 +400,14 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
 		HttpErrorInfo responseBody = createHttpErrorInfo(HttpStatus.TOO_MANY_REQUESTS, request, ex);
 		log.info("Generation limit reached: {}", ex.getMessage());
 		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.TOO_MANY_REQUESTS, request);
+	}
+
+	@ExceptionHandler(TestGenerationInterruptedException.class)
+	public ResponseEntity<Object> handleTestGenerationInterruptedException(WebRequest request,
+			TestGenerationInterruptedException ex) {
+		HttpErrorInfo responseBody = createHttpErrorInfo(HttpStatus.CONFLICT, request, ex);
+		log.warn("Generation interrupted: {}", ex.getMessage());
+		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.CONFLICT, request);
 	}
 
 	@ExceptionHandler(PageLimitReachedException.class)

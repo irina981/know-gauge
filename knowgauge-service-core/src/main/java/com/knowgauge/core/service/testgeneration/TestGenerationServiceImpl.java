@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import com.knowgauge.core.context.ExecutionContext;
 import com.knowgauge.core.service.access.RolePermissions;
 import com.knowgauge.core.exception.InsufficientContextException;
+import com.knowgauge.core.exception.TestGenerationInterruptedException;
 import com.knowgauge.core.model.ChunkEmbedding;
 import com.knowgauge.core.model.DocumentChunk;
 import com.knowgauge.core.model.Test;
@@ -161,19 +162,15 @@ public class TestGenerationServiceImpl implements TestGenerationService {
 			// 3) Generate, validate and verify questions in batches
 			List<TestQuestion> questions = generateAllBatches(test, ctx, own);
 
-			// 4) Persist all questions (slots + version 1) and their history at once
-			List<TestQuestion> saved = tx.persistGeneratedQuestions(tenantId, test.getId(), questions,
-					ctx.chunkIds());
-			long needingReview = saved.stream().filter(TestQuestion::needsReview).count();
-			log.info("    Test generation {} - Persisted {} questions ({} need review)", test.getId(), saved.size(),
-					needingReview);
-
-			// 5) GENERATED, or REQUIRES_REVIEW when any question has flagged options
-			Test ready = needingReview > 0 ? tx.markTestRequiresReview(tenantId, test.getId(), (int) needingReview)
-					: tx.markTestGenerated(tenantId, test.getId());
+			// 4) Persist all questions (slots + version 1), their history and the new status at once
+			Test ready = tx.finishGeneration(tenantId, test.getId(), questions, ctx.chunkIds());
 			log.info("*** Test generation {} - Completed with status {}", ready.getId(), ready.getStatus());
 			return ready;
 
+		} catch (TestGenerationInterruptedException ex) {
+			// Recovery (ADR020) or a delete came first: the late result is dropped.
+			log.warn("    Test generation {} - Result dropped: {}", test.getId(), ex.getMessage());
+			throw ex;
 		} catch (InsufficientContextException ex) {
 			// Bad request rather than a server error: keep the typed exception (422)
 			tx.markTestFailed(tenantId, test.getId(), ex.getMessage());

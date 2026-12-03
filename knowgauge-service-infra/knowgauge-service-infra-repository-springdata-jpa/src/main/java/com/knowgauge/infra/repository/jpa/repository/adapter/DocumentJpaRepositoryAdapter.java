@@ -1,5 +1,6 @@
 package com.knowgauge.infra.repository.jpa.repository.adapter;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -11,6 +12,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 
+import com.knowgauge.core.model.OpenWork;
 import com.knowgauge.core.model.Document;
 import com.knowgauge.core.model.enums.DocumentStatus;
 import com.knowgauge.core.port.repository.DocumentRepository;
@@ -70,8 +72,18 @@ public class DocumentJpaRepositoryAdapter implements DocumentRepository {
 	}
 
 	@Override
-	public int markIngesting(Long tenantId, Long documentId) {
-		return jpaRepository.markIngesting(tenantId, documentId);
+	public int markIngesting(Long tenantId, Long documentId, Instant startedAt) {
+		return jpaRepository.markIngesting(tenantId, documentId, startedAt);
+	}
+
+	@Override
+	public List<OpenWork> findIngestingSinceBefore(Instant before) {
+		return jpaRepository.findIngestingSinceBefore(before);
+	}
+
+	@Override
+	public int markFailedIfStartedBefore(Long tenantId, Long documentId, Instant before, String errorMessage) {
+		return jpaRepository.markFailedIfStartedBefore(tenantId, documentId, before, errorMessage);
 	}
 
 	@Override

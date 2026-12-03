@@ -101,9 +101,7 @@ class TestGenerationServiceImplTest {
 			t.setId(TEST_ID);
 			return t;
 		});
-		when(tx.persistGeneratedQuestions(eq(TENANT), eq(TEST_ID), anyList(), anyList()))
-				.thenAnswer(inv -> inv.getArgument(2));
-		when(tx.markTestGenerated(TENANT, TEST_ID))
+		when(tx.finishGeneration(eq(TENANT), eq(TEST_ID), anyList(), anyList()))
 				.thenReturn(QuestionFixtures.test(AnswerCardinality.SINGLE_CORRECT, TestStatus.GENERATED));
 
 		service = new TestGenerationServiceImpl(retrievingService, batchGenerator, draftValidator, tx,
@@ -192,7 +190,7 @@ class TestGenerationServiceImplTest {
 		service.generate(draft(10));
 
 		ArgumentCaptor<List<TestQuestion>> saved = ArgumentCaptor.captor();
-		verify(tx).persistGeneratedQuestions(eq(TENANT), eq(TEST_ID), saved.capture(), anyList());
+		verify(tx).finishGeneration(eq(TENANT), eq(TEST_ID), saved.capture(), anyList());
 		List<TestQuestion> questions = saved.getValue();
 		assertThat(questions).extracting(TestQuestion::getQuestionIndex).containsExactly(0, 1, 2, 3, 4, 5, 6, 7, 8,
 				9);

@@ -205,6 +205,10 @@ services:
       KG_TENANT_QUESTIONS_PER_TEST: ${KG_TENANT_QUESTIONS_PER_TEST:-20}
       KG_TENANT_PAGES_PER_DOCUMENT: ${KG_TENANT_PAGES_PER_DOCUMENT:-50}
 
+      # Interrupted generations and ingestions become FAILED after this time (ADR020)
+      KG_RECOVERY_STUCK_AFTER: ${KG_RECOVERY_STUCK_AFTER:-30m}
+      KG_RECOVERY_INTERVAL: ${KG_RECOVERY_INTERVAL:-10m}
+
       # Only used in security mode fixed (no sign-in); application-prod.properties needs a value.
       KG_TENANT_ID: ${KG_TENANT_ID:-1}
       KG_USER_ID: ${KG_USER_ID:-}

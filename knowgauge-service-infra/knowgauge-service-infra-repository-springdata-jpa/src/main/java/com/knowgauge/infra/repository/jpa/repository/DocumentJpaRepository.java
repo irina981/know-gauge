@@ -1,5 +1,6 @@
 package com.knowgauge.infra.repository.jpa.repository;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -12,6 +13,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.knowgauge.core.model.OpenWork;
 import com.knowgauge.core.model.enums.DocumentStatus;
 import com.knowgauge.infra.repository.jpa.entity.DocumentEntity;
 
@@ -30,12 +32,14 @@ public interface DocumentJpaRepository extends JpaRepository<DocumentEntity, Lon
 	@Modifying
 	@Query("""
 			update DocumentEntity d
-			set d.status = com.knowgauge.core.model.enums.DocumentStatus.INGESTING
+			set d.status = com.knowgauge.core.model.enums.DocumentStatus.INGESTING,
+			    d.ingestionStartedAt = :startedAt
 			where d.tenantId = :tenantId
 			  and d.id = :documentId
 			  and (d.status = com.knowgauge.core.model.enums.DocumentStatus.UPLOADED or d.status = com.knowgauge.core.model.enums.DocumentStatus.FAILED)
 			""")
-	int markIngesting(@Param("tenantId") Long tenantId, @Param("documentId") Long documentId);
+	int markIngesting(@Param("tenantId") Long tenantId, @Param("documentId") Long documentId,
+			@Param("startedAt") Instant startedAt);
 
 	@Modifying(clearAutomatically = true, flushAutomatically = true)
 	@Query("""
@@ -56,9 +60,31 @@ public interface DocumentJpaRepository extends JpaRepository<DocumentEntity, Lon
 			           d.errorMessage = :errorMessage
 			     where d.tenantId = :tenantId
 			       and d.id = :documentId
+			       and d.status = com.knowgauge.core.model.enums.DocumentStatus.INGESTING
 			""")
 	int markFailed(@Param("tenantId") Long tenantId, @Param("documentId") Long documentId,
 			@Param("errorMessage") String errorMessage);
+
+	@Query("""
+			select new com.knowgauge.core.model.OpenWork(d.tenantId, d.id) from DocumentEntity d
+			 where d.status = com.knowgauge.core.model.enums.DocumentStatus.INGESTING
+			   and (d.ingestionStartedAt is null or d.ingestionStartedAt < :before)
+			 order by d.id
+			""")
+	List<OpenWork> findIngestingSinceBefore(@Param("before") Instant before);
+
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Query("""
+			    update DocumentEntity d
+			       set d.status = com.knowgauge.core.model.enums.DocumentStatus.FAILED,
+			           d.errorMessage = :errorMessage
+			     where d.tenantId = :tenantId
+			       and d.id = :documentId
+			       and d.status = com.knowgauge.core.model.enums.DocumentStatus.INGESTING
+			       and (d.ingestionStartedAt is null or d.ingestionStartedAt < :before)
+			""")
+	int markFailedIfStartedBefore(@Param("tenantId") Long tenantId, @Param("documentId") Long documentId,
+			@Param("before") Instant before, @Param("errorMessage") String errorMessage);
 
 	@Modifying(clearAutomatically = true, flushAutomatically = true)
 	@Query("delete from DocumentEntity d where d.tenantId = :tenantId and d.id = :id")

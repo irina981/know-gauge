@@ -8,6 +8,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.knowgauge.core.model.OpenWork;
 import com.knowgauge.core.model.Test;
 import com.knowgauge.core.model.enums.TestStatus;
 import com.knowgauge.core.port.repository.TestRepository;
@@ -80,6 +81,11 @@ public class TestJpaRepositoryAdapter implements TestRepository {
 	    test.getUsedChunks().addAll(chunkEntities);
 
 	    // no save() necessary if test is managed in the same persistence context
+	}
+
+	@Override
+	public List<OpenWork> findCreatedSinceBefore(Instant before) {
+		return jpaRepository.findCreatedSinceBefore(before);
 	}
 
 	@Override

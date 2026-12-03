@@ -55,13 +55,14 @@ All Flyway scripts live in `knowgauge-service-rest-api/src/main/resources/db/`:
 | `db/migration/V1__create_initial_schema.sql` | main | The whole schema: content, tenants, users, roles, invitations, settings | all profiles |
 | `db/migration/V2__token_usage.sql` | main | `token_usage`: tokens of every AI call ([ADR019](../adr/ADR019-token-usage-table.md)) | all profiles |
 | `db/migration/V3__more_limits.sql` | main | The limits questions per test and pages per document (ADR014) | all profiles |
+| `db/migration/V4__ingestion_started_at.sql` | main | `documents.ingestion_started_at` and indexes for recovery ([ADR020](../adr/ADR020-recover-interrupted-work.md)) | all profiles |
 | `db/dev-migration/R__dev_workspaces.sql` | main | Organization "Brightline Logistics" (a user per role) and a personal workspace, with topics | `local` only |
 | `db/dev-migration/R__dev_seed_topics.sql` | main | Repeatable seed of a fixed-ID topic tree (tenant 1) | `local` only (added to `spring.flyway.locations`) |
 | `db/dev-migration/R__dev_library_tenant.sql` | main | Makes tenant 1 the `LIBRARY` tenant "KnowGauge Samples" (ADR010), with no limits (its own value 0, ADR014) | `local` only |
 | `db/pgvector-migration/V1__pgvector_and_embeddings.sql` | vector | `CREATE EXTENSION vector`, `chunk_embeddings`, indexes | all profiles |
 
 > `V1` is the whole main schema: `V1`–`V11` were merged on 3 December 2026, before the first deployment. From the first
-> deployment on, never edit `V1`–`V3` again; add new `V{n}__*.sql` files.
+> deployment on, never edit `V1`–`V4` again; add new `V{n}__*.sql` files.
 
 ## Relational schema (main DB)
 

@@ -11,6 +11,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import com.knowgauge.core.model.OpenWork;
 import com.knowgauge.core.model.enums.TestStatus;
 import com.knowgauge.infra.repository.jpa.entity.TestEntity;
 
@@ -44,6 +45,7 @@ public interface TestJpaRepository extends JpaRepository<TestEntity, Long> {
 			           t.generationFinishedAt = :finishedAt
 			     where t.tenantId = :tenantId
 			       and t.id = :testId
+			       and t.status = com.knowgauge.core.model.enums.TestStatus.CREATED
 			""")
 	int markGenerated(@Param("tenantId") Long tenantId, @Param("testId") Long testId,
 			@Param("finishedAt") Instant finishedAt);
@@ -55,6 +57,7 @@ public interface TestJpaRepository extends JpaRepository<TestEntity, Long> {
 			       t.generationFinishedAt = :finishedAt
 			     where t.tenantId = :tenantId
 			       and t.id = :testId
+			       and t.status = com.knowgauge.core.model.enums.TestStatus.CREATED
 			""")
 	int markRequiresReview(@Param("tenantId") Long tenantId, @Param("testId") Long testId,
 			@Param("finishedAt") Instant finishedAt);
@@ -67,6 +70,7 @@ public interface TestJpaRepository extends JpaRepository<TestEntity, Long> {
 			           t.generationFailedAt = :failedAt
 			     where t.tenantId = :tenantId
 			       and t.id = :testId
+			       and t.status = com.knowgauge.core.model.enums.TestStatus.CREATED
 			""")
 	int markFailed(@Param("tenantId") Long tenantId, @Param("testId") Long testId,
 			@Param("errorMessage") String errorMessage, @Param("failedAt") Instant failedAt);
@@ -111,4 +115,12 @@ public interface TestJpaRepository extends JpaRepository<TestEntity, Long> {
 			""", nativeQuery = true)
 	List<Long> findUsedChunkIds(@Param("tenantId") Long tenantId, @Param("testId") Long testId);
 
+
+	@Query("""
+			select new com.knowgauge.core.model.OpenWork(t.tenantId, t.id) from TestEntity t
+			 where t.status = com.knowgauge.core.model.enums.TestStatus.CREATED
+			   and (t.generationStartedAt is null or t.generationStartedAt < :before)
+			 order by t.id
+			""")
+	List<OpenWork> findCreatedSinceBefore(@Param("before") Instant before);
 }

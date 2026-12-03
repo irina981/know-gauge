@@ -38,6 +38,9 @@ public class Document extends AuditableObject {
 
 	private String errorMessage;
 
+	/** When the current or last ingestion was claimed (ADR020). */
+	private Instant ingestionStartedAt;
+
 	private Instant ingestedAt;
 	
 	 private String checksum;

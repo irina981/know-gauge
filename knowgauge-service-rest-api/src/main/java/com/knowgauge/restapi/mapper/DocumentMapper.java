@@ -21,6 +21,7 @@ public interface DocumentMapper {
 	@Mapping(target = "etag", ignore = true) // set after upload
 	@Mapping(target = "version", ignore = true)
 	@Mapping(target = "status", ignore = true)
+	@Mapping(target = "ingestionStartedAt", ignore = true)
 	@Mapping(target = "ingestedAt", ignore = true)
 	@Mapping(target = "createdAt", ignore = true) // set by service/DB
 	@Mapping(target = "createdBy", ignore = true) // set by service/DB

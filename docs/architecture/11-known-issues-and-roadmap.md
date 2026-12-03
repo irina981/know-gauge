@@ -27,8 +27,8 @@ operability, not effort.
 ## Structural debt
 
 - **Synchronous long-running work**: generation and REST-triggered ingestion run inside HTTP requests (the scheduled
-  ingestion job runs on the scheduler thread). Tests that crash mid-run
-  stay `CREATED` and documents stay `INGESTING`, and nothing recovers them. Planned: async jobs or an outbox,
+  ingestion job runs on the scheduler thread). Interrupted tests and documents
+  become `FAILED` after a while (ADR020). Planned: async jobs or an outbox,
   worker retries and a dead-letter queue, status polling.
 - **No automated tests** in the repository (`src/test` is absent everywhere). The most valuable first targets are
   `ChunkingServiceImpl`, `RetrievingServiceImpl.calculateMaxChunksPerDocument`, `TestQuestionValidator`, the

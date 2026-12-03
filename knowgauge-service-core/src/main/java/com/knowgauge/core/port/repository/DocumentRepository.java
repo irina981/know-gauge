@@ -1,5 +1,6 @@
 package com.knowgauge.core.port.repository;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Map;
 import java.util.List;
@@ -9,12 +10,13 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 import com.knowgauge.core.model.Document;
+import com.knowgauge.core.model.OpenWork;
 import com.knowgauge.core.model.enums.DocumentStatus;
 
 /**
  * Documents, always filtered by tenant. Reads take the tenants whose content may be read (own tenant and library,
  * see {@code ContentScope}); writes take the one tenant written to. The exception is
- * {@link #findTenantIdsByStatus}, which the scheduled ingestion job uses to find the tenants to work for.
+ * {@link #findTenantIdsByStatus} and {@link #findIngestingSinceBefore}, with which scheduled jobs find their work.
  */
 public interface DocumentRepository {
 	Document save(Document document);
@@ -35,11 +37,20 @@ public interface DocumentRepository {
 
 	void updateStorageKey(Long tenantId, Long id, String storageKey);
 
-	int markIngesting(Long tenantId, Long documentId);
+	/** Claims an UPLOADED or FAILED document. */
+	int markIngesting(Long tenantId, Long documentId, Instant startedAt);
 
+	/** Only while the document is INGESTING. */
 	int markIngested(Long tenantId, Long documentId);
 
+	/** Only while the document is INGESTING. */
 	int markFailed(Long tenantId, Long documentId, String errorMessage);
+
+	/** Documents of all tenants INGESTING since before the given time, or since an unknown one (ADR020). */
+	List<OpenWork> findIngestingSinceBefore(Instant before);
+
+	/** Like {@link #markFailed}, but only while the ingestion is still the one that started before the given time. */
+	int markFailedIfStartedBefore(Long tenantId, Long documentId, Instant before, String errorMessage);
 
 	void deleteByTenantIdAndId(Long tenantId, Long id);
 

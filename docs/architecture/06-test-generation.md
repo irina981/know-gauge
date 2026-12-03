@@ -47,13 +47,13 @@ sequenceDiagram
         B->>POST: validateAndNormalize (full rules + shuffle + quota)
         G->>G: drop duplicates of earlier questions, renumber
     end
-    G->>TX: persistGeneratedQuestions – slots + version 1 + events QUESTION_GENERATED / OPTION_FLAGGED
+    Note over G,TX: finishGeneration, one transaction: status first (only while CREATED, ADR020), then slots + version 1 + events
     alt any question NEEDS_REVIEW
-        G->>TX: markTestRequiresReview + event
+        G->>TX: finishGeneration → REQUIRES_REVIEW
     else
-        G->>TX: markTestGenerated + event
+        G->>TX: finishGeneration → GENERATED
     end
-    Note over G,TX: on any exception: markTestFailed + event TEST_FAILED, then rethrow → HTTP 500 (422 for InsufficientContextException)
+    Note over G,TX: on any exception: markTestFailed + event TEST_FAILED, then rethrow → HTTP 500 (422 for InsufficientContextException, 409 when the test is no longer CREATED)
 ```
 
 ## Step 0 – Defaults and draft validation
