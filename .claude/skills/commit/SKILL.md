@@ -27,7 +27,7 @@ Follow this workflow and message format for every commit in this repository.
 ## Format
 
 ```
-<type>(<scope>): <Summary>
+KG-<n>: <Summary>
 
 - <Item 1>
 - <Item 2>
@@ -36,47 +36,32 @@ Follow this workflow and message format for every commit in this repository.
 [footer]
 ```
 
-1. **One summary line** in Conventional Commits form: `type(scope): Summary`.
+1. **One summary line**: the Linear issue the commit belongs to, then the summary: `KG-45: Summary`.
+   No Conventional Commits type or scope (`feat(core):`).
 2. **One blank line** after the summary.
 3. **A body of one or more items**, each on its own line starting with `- `. Every commit has a body, except a
    trivial docs or typo change where the summary already says everything.
-4. **Optional footer** after another blank line (`BREAKING CHANGE: …`, `Refs: …`).
+4. **A footer** after another blank line: `Refs KG-45` (with no colon), or `Fixes KG-45` when the commit completes the issue,
+   so Linear links the commit. Other footers (`BREAKING CHANGE: …`) come before it.
+
+## Linear issue
+
+- Every commit names exactly one issue of the Linear team `KG`, as prefix and in the footer. The same holds for
+  `know-gauge-ui`.
+- No issue fits? Propose a new one (title, project, labels) together with the commit message, and create it after the
+  user approves. Never invent a number and never reuse an unrelated issue.
+- Changes of several issues in the working tree: one commit per issue.
+- After a push, check that the issue shows the commit; if Linear did not link it, add the commit's GitHub URL to the issue
+  as a link. Set the issue to Done only when its work is complete.
 
 ## Summary line
 
-- Format: `type(scope): Summary`. Scope is required unless the change is repo-wide (`docs: …` for README-only
-  changes is fine).
+- Format: `KG-<n>: Summary`, without a type or scope.
 - The summary after the colon starts with a **capital letter**.
 - Imperative mood, no trailing period: `Add`, `Split`, `Fix`, not `Added` / `Adds`.
-- Aim for ≤ 72 characters; hard limit 100.
-- Describe the change, not the activity (`fix(api): Map enum parse errors to 400`, not `fix(api): Fix bug`).
+- Aim for ≤ 72 characters without the prefix; hard limit 100 with it.
+- Describe the change, not the activity (`KG-45: Map enum parse errors to 400`, not `KG-45: Fix bug`).
 - Exactly one summary line. Don't put a second "summary" sentence on line 2.
-
-### Types
-
-| Type | Use for |
-|---|---|
-| `feat` | New behaviour visible to users or other modules |
-| `fix` | Bug fix |
-| `refactor` | Code change with no behaviour change |
-| `perf` | Performance improvement |
-| `test` | Adding or changing tests only |
-| `docs` | Documentation only (`README`, `docs/`, `DOMAIN_MODEL.md`, `TODO.md`, ADRs) |
-| `build` | Maven, Dockerfile, dependencies, Java version |
-| `ci` | CI configuration |
-| `chore` | Housekeeping that fits nothing above, including `.claude/` config |
-
-### Scopes
-
-Use the area that changed. Preferred scopes:
-
-`testgen` · `review` · `ingestion` · `retrieval` · `api` · `core` · `embedding` · `vectorstore` · `storage`
-· `parsing` · `chunking` · `persistence` · `db` (Flyway migrations) · `config` · `modules` · `todo` · `adr`
-· `claude` (CLAUDE.md, `.claude/`)
-
-- Use `testgen`, not the older `test-generation`.
-- If a commit spans two closely related areas, use a comma list (`feat(core,api): …`). If it spans more, it is
-  probably several commits: split it.
 
 ## Body
 
@@ -92,20 +77,22 @@ Use the area that changed. Preferred scopes:
 
 ## Breaking changes
 
-Add `!` after the scope **and** a footer:
+Add a `BREAKING CHANGE` footer:
 
 ```
-feat(api)!: Return 404 instead of 500 for unknown test IDs
+KG-12: Return 404 instead of 500 for unknown test IDs
 
 - Map TestNotFoundException to 404 in GlobalControllerExceptionHandler
 
 BREAKING CHANGE: Clients relying on 500 for missing tests must handle 404.
+
+Refs KG-12
 ```
 
 ## Example
 
 ```
-feat(testgen): Add LLM incorrect-option verification and zero-progress guard
+KG-31: Add LLM incorrect-option verification and zero-progress guard
 
 - Introduce LLM-based verification of incorrect options for multi-correct questions, with explicit
   pre-LLM and post-LLM validation stages
@@ -113,4 +100,6 @@ feat(testgen): Add LLM incorrect-option verification and zero-progress guard
   loop instead of retrying forever
 - Fix the incorrect-option mapping in ChatResponseMapper
 - Simplify schema provider configuration
+
+Refs KG-31
 ```
