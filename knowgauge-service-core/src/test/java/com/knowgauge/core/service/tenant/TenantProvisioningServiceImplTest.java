@@ -66,7 +66,7 @@ class TenantProvisioningServiceImplTest {
 				invitation.setId(ids.incrementAndGet());
 				stored.add(invitation);
 			}
-			when(invitationRepository.findById(invitation.getId())).thenReturn(Optional.of(invitation));
+			when(invitationRepository.findByTenantIdAndId(invitation.getTenantId(), invitation.getId())).thenReturn(Optional.of(invitation));
 			return invitation;
 		});
 		when(invitationRepository.findByTenantId(any())).thenAnswer(inv -> stored.stream()

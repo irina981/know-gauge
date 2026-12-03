@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import com.knowgauge.core.context.ExecutionContext;
 import com.knowgauge.core.service.access.RolePermissions;
 import com.knowgauge.core.exception.InsufficientContextException;
+import com.knowgauge.core.exception.ResourceNotFoundException;
 import com.knowgauge.core.exception.TestGenerationInterruptedException;
 import com.knowgauge.core.model.ChunkEmbedding;
 import com.knowgauge.core.model.DocumentChunk;
@@ -424,6 +425,10 @@ public class TestGenerationServiceImpl implements TestGenerationService {
 	@Override
 	public void deleteById(Long testId) {
 		permissions.requireChangeTest(testId);
-		testRepository.deleteByTenantIdAndId(executionContext.tenantId(), testId);
+		long tenantId = executionContext.tenantId();
+		if (testRepository.findByTenantIdAndId(tenantId, testId).isEmpty()) {
+			throw new ResourceNotFoundException("Test not found: " + testId);
+		}
+		testRepository.deleteByTenantIdAndId(tenantId, testId);
 	}
 }

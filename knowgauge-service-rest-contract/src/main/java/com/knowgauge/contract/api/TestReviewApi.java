@@ -99,7 +99,8 @@ public interface TestReviewApi {
 
 	@GetMapping("/has-attempts")
 	@Operation(summary = "Whether the test has attempts", description = "true once any attempt exists for the test. A published test can be unpublished only while this is false.")
-	@ApiResponses({ @ApiResponse(responseCode = "200", description = "true if any attempt exists, otherwise false") })
+	@ApiResponses({ @ApiResponse(responseCode = "200", description = "true if any attempt exists, otherwise false"),
+			@ApiResponse(responseCode = "404", description = "Test not found") })
 	ResponseEntity<Boolean> hasAttempts(@PathVariable Long testId);
 
 	// ---------------- history ----------------

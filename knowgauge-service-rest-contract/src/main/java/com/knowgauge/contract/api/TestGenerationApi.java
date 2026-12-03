@@ -111,6 +111,7 @@ public interface TestGenerationApi {
 	@DeleteMapping("/{id}")
 	@Operation(summary = "Delete test", description = "Deletes a test and associated generated questions for the current tenant.")
 	@ApiResponses(value = {
-			@ApiResponse(responseCode = "200", description = "Test deleted") })
+			@ApiResponse(responseCode = "200", description = "Test deleted"),
+			@ApiResponse(responseCode = "404", description = "Test not found") })
 	ResponseEntity<Void> deleteTestById(@Parameter(description = "Test ID", example = "1") @PathVariable Long id);
 }

@@ -300,7 +300,9 @@ public class TestReviewServiceImpl implements TestReviewService {
 
 	@Override
 	public boolean hasAttempts(Long testId) {
-		return tx.hasAttempts(executionContext.tenantId(), testId);
+		Long tenantId = executionContext.tenantId();
+		requireTest(tenantId, testId);
+		return tx.hasAttempts(tenantId, testId);
 	}
 
 	private Long actorUserId() {

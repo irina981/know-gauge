@@ -11,6 +11,8 @@ import com.knowgauge.infra.repository.jpa.entity.TenantInvitationEntity;
 @Repository
 public interface TenantInvitationJpaRepository extends JpaRepository<TenantInvitationEntity, Long> {
 
+	Optional<TenantInvitationEntity> findByTenantIdAndId(Long tenantId, Long id);
+
 	Optional<TenantInvitationEntity> findByPublicToken(String publicToken);
 
 	Optional<TenantInvitationEntity> findByTenantIdAndEmail(Long tenantId, String email);

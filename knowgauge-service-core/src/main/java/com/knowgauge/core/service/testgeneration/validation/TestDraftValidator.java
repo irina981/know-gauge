@@ -9,6 +9,7 @@ import java.util.Set;
 
 import org.springframework.stereotype.Component;
 
+import com.knowgauge.core.exception.ResourceNotFoundException;
 import com.knowgauge.core.model.Document;
 import com.knowgauge.core.model.Test;
 import com.knowgauge.core.model.Topic;
@@ -167,7 +168,7 @@ public class TestDraftValidator {
         for (Long topicId : topicIds) {
 
             Topic topic = topicService.get(topicId)
-                    .orElseThrow(() -> new IllegalArgumentException("Topic not found: " + topicId));
+                    .orElseThrow(() -> new ResourceNotFoundException("Topic not found: " + topicId));
 
             validateBelongsToTenant("Topic", topicId, sourceTenantIds, topic.getTenantId());
 
@@ -184,7 +185,7 @@ public class TestDraftValidator {
         for (Long documentId : documentIds) {
 
             Document document = documentService.get(documentId)
-                    .orElseThrow(() -> new IllegalArgumentException("Document not found: " + documentId));
+                    .orElseThrow(() -> new ResourceNotFoundException("Document not found: " + documentId));
 
             validateBelongsToTenant("Document", documentId, sourceTenantIds, document.getTenantId());
 
@@ -228,7 +229,8 @@ public class TestDraftValidator {
 
     private void validateBelongsToTenant(String entity, Long entityId, Collection<Long> sourceTenantIds, Long actualTenantId) {
         if (!sourceTenantIds.contains(actualTenantId)) {
-            throw new IllegalArgumentException(entity + " " + entityId + " does not belong to tenants " + sourceTenantIds);
+            // Looks like an unknown id: the caller must not learn that it exists in another tenant.
+            throw new ResourceNotFoundException(entity + " not found: " + entityId);
         }
     }
 

@@ -83,13 +83,13 @@ not an organization; changes also `403` while an `ADMIN` views another workspace
 | POST | `/topics` | `TopicCreateInput` (parentId?, name, description, libraryTenantId?) | `201 TopicDto` + `Location`. A root topic goes into the own tenant, or for an `ADMIN` into the library `libraryTenantId` (ADR015; `403` for others, `400` if it is not a library) |
 | PUT | `/topics/{id}` | `TopicUpdateInput` (name, description; `null` = unchanged, body `id` ignored) | `200 TopicDto`. `404` if not found, `400` on a duplicate name under the same parent |
 | POST | `/topics/tree` | `TopicTreeNodeInput` (recursive name/description/children; libraryTenantId? on the root) | `201 TopicDto` (root with created children) |
-| DELETE | `/topics/{id}` | – | `200` (DB cascade deletes subtopics, documents and chunks. MinIO objects and embeddings are **not** cleaned up) |
+| DELETE | `/topics/{id}` | – | `200` (DB cascade deletes subtopics, documents and chunks. MinIO objects and embeddings are **not** cleaned up), `404` if not found |
 | GET | `/documents/{id}` | – | `200 DocumentDto` (includes ingestion `status`, `errorMessage`, `ingestedAt`), `404` if not found |
 | GET | `/documents/all/{topicId}` | Spring `Pageable` (`page`, `size`, `sort`; default sort `id`, i.e. upload order) | `200 Page<DocumentDto>` |
 | POST | `/documents` | `multipart/form-data`: part `meta` = JSON `DocumentInput` (topicId, title), part `file` | `201 DocumentDto` + `Location`. Max 50 MB |
 | GET | `/documents/{id}/content` | `inline` (default `false`) | Binary stream with `Content-Type` and `Content-Disposition: attachment` (`inline` with `inline=true`, for the UI's PDF preview). `404` if not found |
-| DELETE | `/documents/{id}` | – | `200` (DB row, then MinIO object) |
-| POST | `/documents/ingestion/{id}` | – | `200` once ingestion has finished (synchronous), `409` if the document is already being ingested |
+| DELETE | `/documents/{id}` | – | `200` (DB row, then MinIO object), `404` if not found |
+| POST | `/documents/ingestion/{id}` | – | `200` once ingestion has finished (synchronous), `404` if not found, `409` if the document is already being ingested |
 
 ## Tests – `TestGenerationController` (`/api/tests`)
 
@@ -100,7 +100,7 @@ not an organization; changes also `403` while an `ADMIN` views another workspace
 | GET | `/{id}` | – | `200 TestDto` or `404`. `TestDto` has `createdBy` and `readOnly` (the caller may not change it: a viewer, a `TENANT_USER` for someone else's test, or an admin viewing another workspace, ADR017) |
 | GET | `/{id}/questions` | – | `200 List<TestQuestionDto>` (current version of each question) sorted by `questionIndex`, or `404` |
 | GET | `` | `status` (optional, case-insensitive `TestStatus`) | `200 List<TestDto>` for the tenant |
-| DELETE | `/{id}` | – | `200` (cascades to questions, versions, events and generation runs) |
+| DELETE | `/{id}` | – | `200` (cascades to questions, versions, events and generation runs), `404` if not found |
 
 ## Review & history – `TestReviewController` (`/api/tests/{testId}`)
 
@@ -116,7 +116,7 @@ at (`currentVersionId` from the question DTO). It returns the question with its 
 | PUT | `/details` | `TestDetailsInput {name, description?}` | `200 TestDto`. Changes the name (required, max 200) and description (max 2000, blank removes it) in any status except `PUBLISHED` (`409`); records `TEST_DETAILS_UPDATED` |
 | POST | `/publish` | `PublishTestInput {comment?}` (body optional) | `200 TestDto` with status `PUBLISHED` ([ADR005](../adr/ADR005-publish-tests.md)). `409` if already published, not `GENERATED`/`REVIEWED`, or a question needs review |
 | POST | `/unpublish` | `PublishTestInput {comment?}` (body optional) | `200 TestDto` with the status before publishing (`GENERATED` or `REVIEWED`). `409` if the test is not published or attempts exist for it |
-| GET | `/has-attempts` | – | `200 true` once any attempt exists for the test, otherwise `200 false`. Lets clients enable unpublish; `/unpublish` checks again under the test row lock |
+| GET | `/has-attempts` | – | `200 true` once any attempt exists for the test, otherwise `200 false`, `404` if the test is not found. Lets clients enable unpublish; `/unpublish` checks again under the test row lock |
 | GET | `/questions/{questionId}/versions` | – | `200 List<TestQuestionVersionDto>`, oldest first |
 | GET | `/events` | `questionId` (optional) | `200 List<TestEventDto>`, the history trail, oldest first |
 | GET | `/generation-runs` | – | `200 List<GenerationRunDto>`: every LLM call with prompt, request params, raw response and tokens |

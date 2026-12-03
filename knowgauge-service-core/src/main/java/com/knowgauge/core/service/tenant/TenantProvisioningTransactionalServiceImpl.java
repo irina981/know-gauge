@@ -116,9 +116,8 @@ public class TenantProvisioningTransactionalServiceImpl {
 	}
 
 	@Transactional
-	public TenantInvitation recordSend(Long invitationId, String error) {
-		TenantInvitation invitation = invitationRepository.findById(invitationId)
-				.orElseThrow(() -> new ResourceNotFoundException("Invitation not found: " + invitationId));
+	public TenantInvitation recordSend(Long tenantId, Long invitationId, String error) {
+		TenantInvitation invitation = requireInvitation(tenantId, invitationId);
 		invitation.setSendCount(invitation.getSendCount() == null ? 1 : invitation.getSendCount() + 1);
 		invitation.setSendError(error);
 		if (error == null) {
@@ -150,7 +149,7 @@ public class TenantProvisioningTransactionalServiceImpl {
 	}
 
 	private TenantInvitation requireInvitation(Long tenantId, Long invitationId) {
-		return invitationRepository.findById(invitationId).filter(i -> i.getTenantId().equals(tenantId))
+		return invitationRepository.findByTenantIdAndId(tenantId, invitationId)
 				.orElseThrow(() -> new ResourceNotFoundException("Invitation not found: " + invitationId));
 	}
 

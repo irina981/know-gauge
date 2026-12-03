@@ -66,7 +66,7 @@ public class TestQuestionJpaRepositoryAdapter implements TestQuestionRepository 
 	@Transactional(readOnly = true)
 	public Optional<TestQuestion> findByTenantIdAndId(Long tenantId, Long id) {
 		return questionRepo.findByTenantIdAndId(tenantId, id).map(slot -> mapper.toDomain(slot,
-				slot.getCurrentVersionId() != null ? versionRepo.findById(slot.getCurrentVersionId()).orElse(null)
+				slot.getCurrentVersionId() != null ? versionRepo.findByTenantIdAndId(tenantId, slot.getCurrentVersionId()).orElse(null)
 						: null));
 	}
 

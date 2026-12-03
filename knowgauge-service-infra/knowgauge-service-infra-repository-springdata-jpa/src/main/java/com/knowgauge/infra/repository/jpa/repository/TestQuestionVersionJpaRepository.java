@@ -1,6 +1,7 @@
 package com.knowgauge.infra.repository.jpa.repository;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -13,6 +14,8 @@ import com.knowgauge.infra.repository.jpa.entity.TestQuestionVersionEntity;
 public interface TestQuestionVersionJpaRepository extends JpaRepository<TestQuestionVersionEntity, Long> {
 
 	List<TestQuestionVersionEntity> findByTenantIdAndQuestionIdOrderByVersionNoAsc(Long tenantId, Long questionId);
+
+	Optional<TestQuestionVersionEntity> findByTenantIdAndId(Long tenantId, Long id);
 
 	List<TestQuestionVersionEntity> findByTenantIdAndIdIn(Long tenantId, List<Long> ids);
 

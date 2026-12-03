@@ -153,12 +153,9 @@ public class TopicServiceImpl implements TopicService {
 	@Override
 	@Transactional
 	public void delete(Long topicId) {
-		Optional<Topic> topic = get(topicId);
-		if (topic.isEmpty()) {
-			return;
-		}
-		contentScope.requireWritable(topic.get().getTenantId(), "Topic " + topicId);
-		topicRepository.deleteByTenantIdAndId(topic.get().getTenantId(), topicId);
+		Topic topic = requireTopic(topicId, "Topic not found: ");
+		contentScope.requireWritable(topic.getTenantId(), "Topic " + topicId);
+		topicRepository.deleteByTenantIdAndId(topic.getTenantId(), topicId);
 	}
 
 	@Override

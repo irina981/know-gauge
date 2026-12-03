@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import com.knowgauge.core.context.ExecutionContext;
 import com.knowgauge.core.exception.DocumentIngestionConflictException;
 import com.knowgauge.core.exception.PageLimitReachedException;
+import com.knowgauge.core.exception.ResourceNotFoundException;
 import com.knowgauge.core.exception.TokenLimitReachedException;
 import com.knowgauge.core.model.Document;
 import com.knowgauge.core.model.DocumentChunk;
@@ -77,7 +78,7 @@ public class IngestionServiceImpl implements IngestionService {
 		
 		// 1) Check if document exists and is in state of UPLADED
 		Document document = documentService.get(documentId)
-				.orElseThrow(() -> new IllegalArgumentException("Document not found: " + documentId));
+				.orElseThrow(() -> new ResourceNotFoundException("Document not found: " + documentId));
 
 		if (document.getStatus() != DocumentStatus.UPLOADED && document.getStatus() != DocumentStatus.FAILED) {
 			throw new IllegalArgumentException("Document not in UPLOADED nor FAILED state.");

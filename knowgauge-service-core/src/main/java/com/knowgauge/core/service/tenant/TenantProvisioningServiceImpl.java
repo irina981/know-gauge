@@ -153,6 +153,6 @@ public class TenantProvisioningServiceImpl implements TenantProvisioningService 
 			log.warn("Tenant {} - invitation {} to {} could not be sent: {}", tenant.getId(), invitation.getId(),
 					invitation.getEmail(), error);
 		}
-		return transactionalService.recordSend(invitation.getId(), error);
+		return transactionalService.recordSend(tenant.getId(), invitation.getId(), error);
 	}
 }

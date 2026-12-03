@@ -8,7 +8,7 @@ import com.knowgauge.core.model.TenantInvitation;
 public interface TenantInvitationRepository {
 	TenantInvitation save(TenantInvitation invitation);
 
-	Optional<TenantInvitation> findById(Long id);
+	Optional<TenantInvitation> findByTenantIdAndId(Long tenantId, Long id);
 
 	Optional<TenantInvitation> findByPublicToken(String publicToken);
 

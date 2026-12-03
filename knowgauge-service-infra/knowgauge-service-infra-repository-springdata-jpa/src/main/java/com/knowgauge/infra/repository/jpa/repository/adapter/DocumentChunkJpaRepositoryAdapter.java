@@ -44,9 +44,7 @@ public class DocumentChunkJpaRepositoryAdapter implements DocumentChunkRepositor
 	@Override
 	@Transactional(readOnly = true)
 	public Optional<DocumentChunk> findByTenantIdAndId(Long tenantId, Long id) {
-		return jpaRepository.findById(id).filter(e -> tenantId.equals(e.getTenantId())).map(mapper::toDomain);
-		// NOTE: If you want it truly "just a repo call",
-		// add findByTenantIdAndId(...) to JpaRepository and call it directly.
+		return jpaRepository.findByTenantIdAndId(tenantId, id).map(mapper::toDomain);
 	}
 
 	@Override

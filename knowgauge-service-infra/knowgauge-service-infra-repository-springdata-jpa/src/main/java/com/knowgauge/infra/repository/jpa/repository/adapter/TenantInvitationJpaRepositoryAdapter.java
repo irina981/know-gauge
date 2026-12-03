@@ -28,8 +28,8 @@ public class TenantInvitationJpaRepositoryAdapter implements TenantInvitationRep
 	}
 
 	@Override
-	public Optional<TenantInvitation> findById(Long id) {
-		return jpaRepository.findById(id).map(mapper::toDomain);
+	public Optional<TenantInvitation> findByTenantIdAndId(Long tenantId, Long id) {
+		return jpaRepository.findByTenantIdAndId(tenantId, id).map(mapper::toDomain);
 	}
 
 	@Override

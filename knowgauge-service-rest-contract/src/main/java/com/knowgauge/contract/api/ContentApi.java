@@ -66,6 +66,8 @@ public interface ContentApi {
 
 	@DeleteMapping("/topics/{id}")
 	@Operation(summary = "Delete topic")
+	@ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Topic deleted"),
+			@ApiResponse(responseCode = "404", description = "Topic not found") })
 	ResponseEntity<Void> deleteTopic(@PathVariable Long id);
 
 	@PostMapping("/topics")
@@ -118,9 +120,13 @@ public interface ContentApi {
 
 	@DeleteMapping("/documents/{id}")
 	@Operation(summary = "Delete document")
+	@ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Document deleted"),
+			@ApiResponse(responseCode = "404", description = "Document not found") })
 	ResponseEntity<Void> deleteDocument(@PathVariable Long id);
 
 	@PostMapping("/documents/ingestion/{id}")
 	@Operation(summary = "Start ingestion for document")
+	@ApiResponses(value = { @ApiResponse(responseCode = "200", description = "Document ingested"),
+			@ApiResponse(responseCode = "404", description = "Document not found") })
 	ResponseEntity<Void> startIngestion(@PathVariable Long id);
 }

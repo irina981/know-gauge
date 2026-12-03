@@ -229,7 +229,7 @@ class TenantScopingTest {
 	void doesNotDeleteMissingDocuments() {
 		when(documentRepository.findByTenantIdInAndId(READABLE, 7L)).thenReturn(Optional.empty());
 
-		documents(false).delete(7L);
+		assertThatThrownBy(() -> documents(false).delete(7L)).isInstanceOf(ResourceNotFoundException.class);
 
 		verify(documentRepository, never()).deleteByTenantIdAndId(anyLong(), anyLong());
 	}

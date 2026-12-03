@@ -94,12 +94,10 @@ public class DocumentServiceImpl implements DocumentService {
 	@Override
 	@Transactional
 	public void delete(Long id) {
-		Document document = get(id).orElse(null);
-		if (null != document) {
-			contentScope.requireWritable(document.getTenantId(), "Document " + id);
-			documentRepository.deleteByTenantIdAndId(document.getTenantId(), id);
-			storageService.delete(document.getStorageKey());
-		}
+		Document document = require(id);
+		contentScope.requireWritable(document.getTenantId(), "Document " + id);
+		documentRepository.deleteByTenantIdAndId(document.getTenantId(), id);
+		storageService.delete(document.getStorageKey());
 	}
 
 	@Override
@@ -129,7 +127,7 @@ public class DocumentServiceImpl implements DocumentService {
 	}
 
 	private Document require(Long id) {
-		return get(id).orElseThrow(() -> new IllegalArgumentException("Document not found: " + id));
+		return get(id).orElseThrow(() -> new ResourceNotFoundException("Document not found: " + id));
 	}
 
 	private void validateUniqueNameUnderTopic(Long tenantId, Long topicId, String originalFileName) {
