@@ -54,6 +54,8 @@ KG-<n>: <Summary>
 - Before proposing a commit, check that each change belongs to an existing issue. Work without one: propose a new issue
   (title, project, milestone, labels) and create it after the user approves, before the commit. Never invent a number
   and never reuse an unrelated issue.
+- General work (skills, `CLAUDE.md`, Linear setup, dependency updates, tooling) gets the label `Chore` and no project. Put an
+  issue into a project only when it is part of that project's goal.
 - Changes of several issues in the working tree: one commit per issue.
 - The footer makes the link, not the prefix: Linear reads pushed commits through a GitHub webhook in each repository and
   needs the magic word. Always use `Refs`. Never use a closing word (`Fixes`, `Closes`, `Resolves`, `Implements`, …) before
