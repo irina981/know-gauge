@@ -51,8 +51,11 @@ KG-<n>: <Summary>
 - No issue fits? Propose a new one (title, project, labels) together with the commit message, and create it after the
   user approves. Never invent a number and never reuse an unrelated issue.
 - Changes of several issues in the working tree: one commit per issue.
+- The footer makes the link, not the prefix: Linear reads pushed commits through a GitHub webhook in each repository and
+  needs the magic word. `Fixes` on `main` also sets the issue to Done, so use it only when the work is complete; `Refs` does
+  not.
 - After a push, check that the issue shows the commit; if Linear did not link it, add the commit's GitHub URL to the issue
-  as a link. Set the issue to Done only when its work is complete.
+  as a link.
 
 ## Summary line
 
