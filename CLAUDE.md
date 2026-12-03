@@ -195,7 +195,7 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
   packages, methods, fields and variables say `Tenant` / `tenant` (`TenantInvitation`, `core.service.tenant`,
   `TenantController`), never `Workspace`, and so do URLs (`/api/tenant/**`), JSON fields (`tenantName`), tables,
   columns and constraints (`tenant_invitations`). "Workspace" stays only in text people read: user-facing messages,
-  emails and OpenAPI descriptions. Rename an existing table with a new `V{n}` migration (as `V11` did), never by
+  emails and OpenAPI descriptions. Rename an existing table with a new `V{n}` migration, never by
   editing an applied one.
 - Packages: `com.knowgauge.core.*`, `com.knowgauge.infra.<capability>.<tech>.*`, `com.knowgauge.restapi.*`,
   `com.knowgauge.contract.*`.

@@ -14,7 +14,7 @@ import com.knowgauge.core.port.repository.SettingConfigRepository;
 import com.knowgauge.core.service.settings.ConfigKeys;
 import com.knowgauge.core.service.settings.SettingDefinition;
 
-/** {@code setting_configs} / {@code setting_config_owners} for unit tests, as Flyway seeds them (V7 to V10). */
+/** {@code setting_configs} / {@code setting_config_owners} for unit tests, as Flyway seeds them (V1). */
 public final class SettingConfigs {
 
 	public static final String INVITATIONS_AT_ONCE = "kg.invitations.max-per-request";
@@ -22,7 +22,7 @@ public final class SettingConfigs {
 	private SettingConfigs() {
 	}
 
-	/** The configuration settings a workspace may also set (V10); the ingestion batch size is system-only. */
+	/** The configuration settings a workspace may also set; the ingestion batch size is system-only. */
 	public static final List<String> WORKSPACE_CONFIG = List.of(ConfigKeys.GENERATION_MODEL, ConfigKeys.VERIFICATION_MODEL,
 			ConfigKeys.QUESTIONS_PER_CALL, ConfigKeys.QUESTION_COUNT, ConfigKeys.DIFFICULTY);
 

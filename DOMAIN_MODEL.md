@@ -218,7 +218,7 @@ A snapshot of a question's content. It is **insert-only**: a change to a questio
 
 **Constraints:**
 - UNIQUE(questionId, versionNo)
-- CHECK origin IN ('GENERATED', 'REGENERATED', 'FIX_ACCEPTED', 'MANUAL', 'FLAGS_DISMISSED') (V2)
+- CHECK origin IN ('GENERATED', 'REGENERATED', 'FIX_ACCEPTED', 'MANUAL', 'FLAGS_DISMISSED')
 
 ### 8.1 TestQuestionOption (Answer Option of a Version)
 One of the four options (A–D) of a version. Immutable like its version.
@@ -518,10 +518,9 @@ Maps DocumentChunks to their vectorized embeddings for semantic search.
 
 ## Database Schema
 
-The database schema is defined in two scripts:
+The database schema is defined in one script:
 ```
-src/main/resources/db/migration/V1__create_initial_schema.sql   (content)
-src/main/resources/db/migration/V2__users_and_tenants.sql       (tenants, users, roles)
+src/main/resources/db/migration/V1__create_initial_schema.sql
 ```
 
 ### Design Principles

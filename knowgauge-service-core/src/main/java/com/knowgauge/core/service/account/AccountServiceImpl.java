@@ -21,7 +21,7 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 public class AccountServiceImpl implements AccountService {
 
-	/** {@code external_id} of the system user row (V5 migration). */
+	/** {@code external_id} of the system user row (V1 migration). */
 	static final String SYSTEM_EXTERNAL_ID = "system";
 
 	private static final int MAX_NAME_LENGTH = 200;

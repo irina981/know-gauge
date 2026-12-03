@@ -52,21 +52,13 @@ All Flyway scripts live in `knowgauge-service-rest-api/src/main/resources/db/`:
 
 | Location | DB | Content | Active in |
 |---|---|---|---|
-| `db/migration/V1__create_initial_schema.sql` | main | Content schema: topics, documents, chunks, tests, questions, attempts, settings | all profiles |
-| `db/migration/V2__users_and_tenants.sql` | main | `tenants`, `users` (with the system user 0), `roles`, `user_roles`. Kept apart so user management can become its own service: no content table has a foreign key to them | all profiles |
-| `db/migration/V3__settings_per_tenant.sql` | main | Renames `system_settings` to `settings` with `setting_type` (`SYSTEM`/`TENANT`) and `tenant_id`; gives the library and admins' workspaces no limits (ADR014) | all profiles |
-| `db/migration/V4__tenant_membership_rules.sql` | main | Constraint triggers: a `LIBRARY` tenant has no users, a personal tenant only its owner | all profiles |
-| `db/migration/V5__personal_tenant_type.sql` | main | Renames the tenant type `INDIVIDUAL` to `PERSONAL` (as the UI calls it) and updates the membership rules | all profiles |
-| `db/migration/V7__setting_configs.sql` | main | `setting_configs`: every possible setting key with its type (`CONFIG`/`LIMIT`), referenced by `settings.setting_key`; renames `settings.setting_type`/`tenant_id` to `setting_owner`/`owner_id` (ADR014) | all profiles |
-| `db/migration/V9__setting_config_owners.sql` | main | `setting_config_owners`: which owners (`SYSTEM`, `TENANT`) may have a value of each setting key; `settings (setting_key, setting_owner)` references it, so the database decides what is system-wide and what is per workspace (ADR014) | all profiles |
-| `db/migration/V10__workspace_configuration.sql` | main | Gives the test generation configuration (models, questions per LLM call, default question count and difficulty) a `TENANT` owner, so a workspace may have its own values (ADR014) | all profiles |
+| `db/migration/V1__create_initial_schema.sql` | main | The whole schema: content, tenants, users, roles, invitations, settings | all profiles |
 | `db/dev-migration/R__dev_seed_topics.sql` | main | Repeatable seed of a fixed-ID topic tree (tenant 1) | `local` only (added to `spring.flyway.locations`) |
 | `db/dev-migration/R__dev_library_tenant.sql` | main | Makes tenant 1 the `LIBRARY` tenant "KnowGauge Samples" (ADR010), with no limits (its own value 0, ADR014) | `local` only |
 | `db/pgvector-migration/V1__pgvector_and_embeddings.sql` | vector | `CREATE EXTENSION vector`, `chunk_embeddings`, indexes | all profiles |
 
-> The schema is still `V1` (content) and `V2` (users and tenants), edited in place. This works only while databases are recreated (an
-> existing database fails Flyway's checksum validation after every change). Once a shared or persistent environment
-> exists, add new `V{n}__*.sql` files instead of editing `V1` and `V2`.
+> `V1` is the whole main schema: `V1`–`V11` were merged on 3 December 2026, before the first deployment. From the first
+> deployment on, never edit `V1`–`V3` again; add new `V{n}__*.sql` files.
 
 ## Relational schema (main DB)
 

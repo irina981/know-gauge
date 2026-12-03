@@ -8,15 +8,15 @@ Settings have **levels**. A value is resolved the same way for every workspace (
 
 **the workspace's own value → else the system value → else the properties files.**
 
-- **One table, `settings`** (was `system_settings`, migrations `V3__settings_per_tenant.sql` and
-  `V7__setting_configs.sql`): `setting_owner` (`SYSTEM` or `TENANT`), `owner_id` (NULL for `SYSTEM`, the tenant for
+- **One table, `settings`** (`V1__create_initial_schema.sql`):
+  `setting_owner` (`SYSTEM` or `TENANT`), `owner_id` (NULL for `SYSTEM`, the tenant for
   `TENANT`), `setting_key`, `setting_value`. Constraints keep it consistent: a `SYSTEM` row has no owner id and a
   `TENANT` row has one, one row per (owner, owner id, key) (`UNIQUE NULLS NOT DISTINCT`), and a deleted tenant takes
   its rows with it (a trigger: `owner_id` has no foreign key, as later owners such as a billing plan will have ids
   of their own).
 - **The database decides each setting's type and owners, not the code.** Every possible key is a row of
   `setting_configs` (`setting_key`, `setting_type`) with its allowed owners in `setting_config_owners`
-  (`setting_key`, `setting_owner`; migrations `V7__setting_configs.sql`, `V9__setting_config_owners.sql`), seeded by
+  (`setting_key`, `setting_owner`), seeded by
   Flyway. `setting_type` is `CONFIG` (a configuration value, e.g. the default difficulty or question count) or
   `LIMIT` (a limit on what a workspace or user may use, e.g. storage, tokens, generations at once, invitations sent
   at once). `settings (setting_key, setting_owner)` references `setting_config_owners`, so a value can only be
@@ -91,8 +91,6 @@ Check the caller's role and the tenant type in each limit check.
 * Rejected despite: nothing to store.
 
 ## Supporting Material
-* `knowgauge-service-rest-api/src/main/resources/db/migration/V3__settings_per_tenant.sql`
-* `knowgauge-service-rest-api/src/main/resources/db/migration/V7__setting_configs.sql`
-* `knowgauge-service-rest-api/src/main/resources/db/migration/V9__setting_config_owners.sql`
+* `knowgauge-service-rest-api/src/main/resources/db/migration/V1__create_initial_schema.sql`
 * `TenantSettingsService`, `SystemSettingsService`, `SettingDefinition`, `TenantLimits`
 * ADR010 (tenants), ADR012 (roles), ADR013 (admins view every workspace)

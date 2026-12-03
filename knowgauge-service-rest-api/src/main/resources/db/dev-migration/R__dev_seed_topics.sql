@@ -94,7 +94,7 @@ SET parent_id   = EXCLUDED.parent_id,
     updated_by  = 1,
     updated_at  = now();
 
--- Display order of the root topics (V3__topic_position.sql). Other topics have no position and sort by name.
+-- Display order of the root topics. Other topics have no position and sort by name.
 UPDATE topics
 SET position = CASE id
                  WHEN 6000 THEN 1   -- Corvane Systems (demo company)
