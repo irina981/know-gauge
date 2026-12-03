@@ -14,7 +14,7 @@ public class InvitationProperties {
 	private String linkBaseUrl = "http://localhost:5173";
 
 	/** Most emails accepted in one invite request. */
-	private int maxPerRequest = 200;
+	private int maxPerRequest = 100;
 
 	public String getLinkBaseUrl() {
 		return linkBaseUrl;
