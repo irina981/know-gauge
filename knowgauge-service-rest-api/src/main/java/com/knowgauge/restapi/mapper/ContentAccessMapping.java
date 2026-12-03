@@ -28,4 +28,10 @@ public class ContentAccessMapping {
 	public boolean shared(Long tenantId) {
 		return contentScope.isLibrary(tenantId);
 	}
+
+	/** The library tenant the content belongs to; null for other content. */
+	@Named("libraryTenantId")
+	public Long libraryTenantId(Long tenantId) {
+		return contentScope.isLibrary(tenantId) ? tenantId : null;
+	}
 }

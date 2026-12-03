@@ -75,7 +75,7 @@ not an organization; changes also `403` while an `ADMIN` views another workspace
 
 | Method | Path | Body / params | Result |
 |---|---|---|---|
-| GET | `/topics/{id}` | – | `200 TopicDto`, `404` if not found |
+| GET | `/topics/{id}` | – | `200 TopicDto` (`libraryTenantId`: the shared library it belongs to, `null` for own topics), `404` if not found |
 | GET | `/topics/roots` | – | `200 List<TopicDto>` |
 | GET | `/topics/children/{parentId}` | – | `200 List<TopicDto>` (direct children) |
 | GET | `/topics/descendants/{parentId}` | – | `200 List<TopicDto>` (all descendants, by path prefix) |

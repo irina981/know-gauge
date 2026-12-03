@@ -64,5 +64,6 @@ public interface TopicMapper {
      */
     @Mapping(target = "readOnly", source = "tenantId", qualifiedByName = "readOnly")
     @Mapping(target = "shared", source = "tenantId", qualifiedByName = "shared")
+    @Mapping(target = "libraryTenantId", source = "tenantId", qualifiedByName = "libraryTenantId")
     TopicDto toDto(Topic topic);
 }

@@ -14,5 +14,6 @@ public record TopicDto(
 		@Schema(description = "Display order among sibling topics (lowest first); empty sorts after positioned topics, by name", example = "1") Integer position,
 		@Schema(description = "True when the caller may read but not change the topic (shared library content): hide edit actions, keep test generation") boolean readOnly,
 		@Schema(description = "True when the topic belongs to the shared library (a LIBRARY tenant), whoever is asking") boolean shared,
+		@Schema(description = "The shared library (LIBRARY tenant) the topic belongs to; null for the caller's own topics", example = "1") Long libraryTenantId,
 		@Schema(description = "Direct child topics") List<TopicDto> children) {
 }
