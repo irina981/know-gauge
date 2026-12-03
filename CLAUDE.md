@@ -190,7 +190,7 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
 
 ## Conventions
 
-- Commit messages: the Linear issue as prefix (`KG-45: Summary`) and in the footer (`Refs KG-45` / `Fixes KG-45`),
+- Commit messages: the Linear issue as prefix (`KG-45: Summary`) and in the footer (`Refs KG-45`, never `Fixes`),
   without a type or scope (no `feat(core):`), one capitalised summary line plus a body of `- ` items. **Use the
   `commit` skill ([`.claude/skills/commit/SKILL.md`](.claude/skills/commit/SKILL.md)) for every commit.** Always show
   the proposed message and wait for the user's approval before running `git commit`.

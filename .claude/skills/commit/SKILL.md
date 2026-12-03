@@ -41,8 +41,7 @@ KG-<n>: <Summary>
 2. **One blank line** after the summary.
 3. **A body of one or more items**, each on its own line starting with `- `. Every commit has a body, except a
    trivial docs or typo change where the summary already says everything.
-4. **A footer** after another blank line: `Refs KG-45` (with no colon), or `Fixes KG-45` when the commit completes the issue,
-   so Linear links the commit. Other footers (`BREAKING CHANGE: …`) come before it.
+4. **A footer** after another blank line: `Refs KG-45` (with no colon), so Linear links the commit. Other footers (`BREAKING CHANGE: …`) come before it.
 
 ## Linear issue
 
@@ -52,8 +51,10 @@ KG-<n>: <Summary>
   user approves. Never invent a number and never reuse an unrelated issue.
 - Changes of several issues in the working tree: one commit per issue.
 - The footer makes the link, not the prefix: Linear reads pushed commits through a GitHub webhook in each repository and
-  needs the magic word. `Fixes` on `main` also sets the issue to Done, so use it only when the work is complete; `Refs` does
-  not.
+  needs the magic word. Always use `Refs`. Never use a closing word (`Fixes`, `Closes`, `Resolves`, `Implements`, …) before
+  an issue ID: on `main` it sets the issue to Done, and an issue may need several commits.
+- Set an issue to Done in Linear, not through a commit: when its work is complete and pushed, propose it and wait for the
+  user's approval.
 - After a push, check that the issue shows the commit; if Linear did not link it, add the commit's GitHub URL to the issue
   as a link.
 
