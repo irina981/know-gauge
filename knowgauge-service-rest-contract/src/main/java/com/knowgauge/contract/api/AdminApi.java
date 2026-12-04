@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import com.knowgauge.contract.dto.TenantSettingDto;
 import com.knowgauge.contract.dto.TenantSettingsInput;
 import com.knowgauge.contract.dto.TenantSummaryDto;
+import com.knowgauge.contract.dto.UserSummaryDto;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -23,7 +24,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
-/** Application administration: tenants and their settings. Everything under /api/admin needs the ADMIN role. */
+/** Application administration: tenants, their settings and users. Everything under /api/admin needs the ADMIN role. */
 @Tag(name = "Admin", description = "Application administration (ADMIN role)")
 public interface AdminApi {
 
@@ -42,6 +43,16 @@ public interface AdminApi {
 			@ApiResponse(responseCode = "403", description = "Not an ADMIN") })
 	ResponseEntity<Page<TenantSummaryDto>> tenants(@RequestParam(required = false) String search,
 			@RequestParam(required = false) String type, @PageableDefault(size = 20, sort = "name") Pageable pageable);
+
+	@GetMapping("/api/admin/users")
+	@Operation(summary = "List users (filtered, sorted, paged)", description = "The users of every workspace with their workspace, roles, when they first signed in and were last seen, and the tests they created and the LLM tokens of their calls this calendar month (UTC). search matches the name or email; tenantId keeps the users of one workspace; role keeps the users who have that role (ADMIN, TENANT_ADMIN, TENANT_USER or TENANT_VIEWER); admin=true keeps only application admins, admin=false the others. Sort by name (default), email, tenant (its name), createdAt, lastSeenAt, tests or usage (this month's tokens).")
+	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Users returned"),
+			@ApiResponse(responseCode = "400", description = "Unknown role or sort property"),
+			@ApiResponse(responseCode = "401", description = "Not signed in"),
+			@ApiResponse(responseCode = "403", description = "Not an ADMIN") })
+	ResponseEntity<Page<UserSummaryDto>> users(@RequestParam(required = false) String search,
+			@RequestParam(required = false) Long tenantId, @RequestParam(required = false) String role,
+			@RequestParam(required = false) Boolean admin, @PageableDefault(size = 20, sort = "name") Pageable pageable);
 
 	@GetMapping("/api/admin/tenants/{id}/settings")
 	@Operation(summary = "List a tenant's settings", description = "The tenant-level settings (for now the tenant limits) of one tenant: the system value, the tenant's own value if it has one, and the value in effect (ADR014).")

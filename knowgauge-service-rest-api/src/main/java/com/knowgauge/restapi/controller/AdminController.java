@@ -12,9 +12,13 @@ import com.knowgauge.contract.api.AdminApi;
 import com.knowgauge.contract.dto.TenantSettingDto;
 import com.knowgauge.contract.dto.TenantSettingsInput;
 import com.knowgauge.contract.dto.TenantSummaryDto;
+import com.knowgauge.contract.dto.UserSummaryDto;
 import com.knowgauge.core.model.TenantSearch;
+import com.knowgauge.core.model.UserSearch;
+import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.service.admin.TenantAdminService;
+import com.knowgauge.core.service.admin.UserAdminService;
 import com.knowgauge.core.service.settings.SettingDefinition;
 import com.knowgauge.core.service.settings.TenantSettingsService;
 import com.knowgauge.core.service.tenant.TenantDeletionService;
@@ -30,16 +34,18 @@ import jakarta.annotation.security.RolesAllowed;
 public class AdminController implements AdminApi {
 
 	private final TenantAdminService tenantAdminService;
+	private final UserAdminService userAdminService;
 	private final TenantSettingsService tenantSettingsService;
 	private final AdminMapper adminMapper;
 
 	private final TenantDeletionService deletionService;
 	private final ObjectProvider<AccountResolver> accountResolver;
 
-	public AdminController(TenantAdminService tenantAdminService, TenantSettingsService tenantSettingsService,
-			AdminMapper adminMapper, TenantDeletionService deletionService,
-			ObjectProvider<AccountResolver> accountResolver) {
+	public AdminController(TenantAdminService tenantAdminService, UserAdminService userAdminService,
+			TenantSettingsService tenantSettingsService, AdminMapper adminMapper,
+			TenantDeletionService deletionService, ObjectProvider<AccountResolver> accountResolver) {
 		this.tenantAdminService = tenantAdminService;
+		this.userAdminService = userAdminService;
 		this.tenantSettingsService = tenantSettingsService;
 		this.adminMapper = adminMapper;
 		this.deletionService = deletionService;
@@ -62,6 +68,13 @@ public class AdminController implements AdminApi {
 	public ResponseEntity<Page<TenantSummaryDto>> tenants(String search, String type, Pageable pageable) {
 		TenantSearch filter = new TenantSearch(search, EnumParser.parse(TenantType.class, type));
 		return ResponseEntity.ok(tenantAdminService.listTenants(filter, pageable).map(adminMapper::toDto));
+	}
+
+	@Override
+	public ResponseEntity<Page<UserSummaryDto>> users(String search, Long tenantId, String role, Boolean admin,
+			Pageable pageable) {
+		UserSearch filter = new UserSearch(search, tenantId, EnumParser.parse(Role.class, role), admin);
+		return ResponseEntity.ok(userAdminService.listUsers(filter, pageable).map(adminMapper::toDto));
 	}
 
 	@Override

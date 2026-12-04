@@ -1,9 +1,15 @@
 package com.knowgauge.core.port.repository;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.UserSearch;
+import com.knowgauge.core.model.UserSummary;
 
 public interface UserRepository {
 	User save(User user);
@@ -18,4 +24,11 @@ public interface UserRepository {
 
 	/** @return whether a deleted user (KG-80) had this identity provider subject: their tokens are refused for good */
 	boolean isDeleted(String externalId);
+
+	/**
+	 * Users of every tenant for the admin list (KG-76), without the system user and deleted users, filtered, sorted by
+	 * {@link UserSearch#SORTABLE} properties and paged, with their roles. Tests and tokens count in [usageFrom,
+	 * usageTo).
+	 */
+	Page<UserSummary> findUserSummaries(UserSearch search, Pageable pageable, Instant usageFrom, Instant usageTo);
 }
