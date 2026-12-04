@@ -28,7 +28,8 @@ role in it. There is no membership table and no switching between workspaces.
   - The `TENANT_*` roles are replaced by the invited role. `ADMIN` stays.
   - A personal workspace without an owner gets the user as its owner.
   - **The workspace the user had before keeps its content and has no users afterwards.** Admins can still open it
-    read-only (ADR013). The UI warns about this before accepting.
+    read-only (ADR013). The UI warns about this before accepting. *Changed by ADR021 (KG-68): a personal workspace
+    the user owned is deleted with its content after the move; an organization they leave is kept.*
   - `AccountResolver` drops the user's cached account, so the next request sees the new workspace.
 - **First sign-in:** someone who has never signed in, and whose verified email has a pending invitation, joins that
   workspace (the oldest invitation) instead of getting an empty personal one. Their other invitations stay pending.
@@ -48,7 +49,7 @@ libraries beside the samples. A user still works in exactly one workspace, which
 * Adopted because: the security filter, `ExecutionContext` and every tenant-scoped query stay as they are.
 * Adopted because: invitations reuse the patterns of test invitations (tokens, mail between transactions, resend).
 * Adopted despite: an existing user who accepts leaves their old workspace. Its content stays, but they no longer
-  see it. The UI and the email say so.
+  see it. The UI and the email say so. *(ADR021: a personal one is now deleted.)*
 
 ### Option 2: A membership table and a workspace switcher
 #### Consequences

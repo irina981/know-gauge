@@ -57,7 +57,7 @@ public class SpringMailTenantInvitationMailer implements TenantInvitationMailer 
 		text.append("\nAccept the invitation here:\n").append(mail.link()).append("\n\n")
 				.append("Sign in, or create an account, with this email address (").append(mail.to())
 				.append(").\nIf you already use KnowGauge, accepting moves your account to this workspace; ")
-				.append("your current workspace keeps its content but you will no longer see it.\n")
+				.append("if your current workspace is a personal one, it is deleted with everything in it.\n")
 				.append("\nThis link is personal. Please do not forward it.\n");
 		return text.toString();
 	}

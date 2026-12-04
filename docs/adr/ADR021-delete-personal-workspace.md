@@ -48,6 +48,15 @@ everything in it. Organizations cannot be deleted yet; a shared library never.
   tokens (`401`) for an hour. A new sign-up with the same email gets a new subject and is not affected.
 - The refusal is kept in memory, which is enough for the single app instance of `deploy/`.
 
+**Leaving a personal workspace by joining another** (KG-68, changes ADR015)
+- A user is a member of exactly one workspace, so no workspace should stay behind without users. After accepting a
+  workspace invitation commits, `TenantMembershipServiceImpl` deletes the workspace the user left
+  (`TenantDeletionService.deleteLeftTenant`), with everything above except an account: the user keeps theirs.
+- Only a personal workspace the user owned and that has no users left; an organization they leave keeps its content.
+- No role check: the user has already moved. A failure is logged and does not undo the join; the workspace then stays
+  until an `ADMIN` deletes it. Personal workspaces left before this change are deleted the same way, by an `ADMIN`.
+- The invitation email says so, and the UI's join page must warn before accepting.
+
 ## Context
 The privacy page promised deletion by email, and there was no way to delete an account or its data (KG-13). Every user
 has exactly one workspace (ADR015), and a personal workspace belongs to its one user: keeping an account without its
@@ -79,4 +88,5 @@ admins may), so it is left for later.
 * [ADR015 – Admins create workspaces and invite](ADR015-admins-create-workspaces-and-invite.md)
 * [ADR017 – Permissions per role](ADR017-permissions-per-role.md)
 * [ADR019 – Token usage table](ADR019-token-usage-table.md)
-* Linear: KG-13 (Delete workspace), KG-51 (endpoints with cascades), KG-52 (remove the Keycloak users)
+* Linear: KG-13 (Delete workspace), KG-51 (endpoints with cascades), KG-52 (remove the Keycloak users), KG-68 (leaving
+  by joining another)

@@ -26,6 +26,15 @@ public interface TenantDeletionService {
 	DeletedTenant deleteTenant(Long tenantId);
 
 	/**
+	 * Deletes the personal workspace a user just left by joining another (ADR021, ADR015), with its content. Not an
+	 * endpoint and not checked by role: the user has already moved. Nothing happens unless the tenant is personal, is
+	 * owned by the user and has no users left; an organization the user left is kept.
+	 *
+	 * @return whether it was deleted
+	 */
+	boolean deleteLeftTenant(Long tenantId, Long userId);
+
+	/**
 	 * @param tenantId     the deleted tenant
 	 * @param userSubjects the identity provider's subjects of the deleted users, whose tokens are no longer accepted
 	 */

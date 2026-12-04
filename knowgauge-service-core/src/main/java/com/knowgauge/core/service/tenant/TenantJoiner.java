@@ -22,7 +22,8 @@ import lombok.extern.slf4j.Slf4j;
  * Puts a user into the workspace of an invitation (ADR015), inside the caller's transaction: the user's one tenant
  * becomes the invited one ({@code users.tenant_id}), their tenant roles are replaced by the invited role (an
  * {@link Role#ADMIN} stays one), a personal workspace without an owner gets them as its owner, and the invitation is
- * marked accepted. A workspace the user had before keeps its content; it just has no users any more.
+ * marked accepted. A workspace the user had before has no users any more; after the commit
+ * {@link TenantMembershipServiceImpl} deletes it if it was their personal one (ADR021).
  */
 @Slf4j
 @Component

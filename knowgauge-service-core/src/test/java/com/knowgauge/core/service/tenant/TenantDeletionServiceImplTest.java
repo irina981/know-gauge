@@ -167,6 +167,41 @@ class TenantDeletionServiceImplTest {
 		verify(transactional).deleteRows(TENANT);
 	}
 
+	// ---------------- the workspace a user left by joining another ----------------
+
+	@Test
+	void thePersonalWorkspaceTheOwnerLeftIsDeletedWithoutAnAccount() {
+		workspace(TenantType.PERSONAL);
+		when(users.findByTenantId(TENANT)).thenReturn(List.of());
+
+		assertThat(as(OWNER, Role.TENANT_ADMIN).deleteLeftTenant(TENANT, OWNER)).isTrue();
+
+		verify(identity, never()).deleteUser(anyString());
+		verify(storage).delete("7/a.pdf");
+		verify(transactional).deleteRows(TENANT);
+	}
+
+	@Test
+	void aLeftWorkspaceIsKeptUnlessItIsTheUsersOwnEmptyPersonalOne() {
+		TenantDeletionService service = as(OWNER, Role.TENANT_ADMIN);
+
+		workspace(TenantType.ORGANIZATION);
+		when(users.findByTenantId(TENANT)).thenReturn(List.of());
+		assertThat(service.deleteLeftTenant(TENANT, OWNER)).isFalse();
+
+		workspace(TenantType.PERSONAL);
+		when(users.findByTenantId(TENANT)).thenReturn(List.of());
+		assertThat(service.deleteLeftTenant(TENANT, SOMEONE)).isFalse();
+
+		// Still someone in it (the user did not really leave): kept.
+		workspace(TenantType.PERSONAL);
+		assertThat(service.deleteLeftTenant(TENANT, OWNER)).isFalse();
+
+		when(tenants.findById(TENANT)).thenReturn(Optional.empty());
+		assertThat(service.deleteLeftTenant(TENANT, OWNER)).isFalse();
+		verifyNothingDeleted();
+	}
+
 	private void verifyNothingDeleted() {
 		verify(transactional, never()).deleteEmbeddings(any());
 		verify(transactional, never()).deleteRows(any());

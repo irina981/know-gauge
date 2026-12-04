@@ -1,6 +1,7 @@
 package com.knowgauge.core.service.tenant;
 
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.stereotype.Service;
 
@@ -61,13 +62,33 @@ public class TenantDeletionServiceImpl implements TenantDeletionService {
 		return delete(tenantId);
 	}
 
+	@Override
+	public boolean deleteLeftTenant(Long tenantId, Long userId) {
+		Tenant tenant = tenantRepository.findById(tenantId).orElse(null);
+		if (tenant == null || tenant.getType() != TenantType.PERSONAL
+				|| !Objects.equals(tenant.getOwnerUserId(), userId)) {
+			return false;
+		}
+		List<User> users = userRepository.findByTenantId(tenantId);
+		if (!users.isEmpty()) {
+			log.warn("Tenant {} left by user {} still has users {}; not deleted", tenantId, userId,
+					users.stream().map(User::getId).toList());
+			return false;
+		}
+		delete(tenant, users);
+		return true;
+	}
+
 	private DeletedTenant delete(Long tenantId) {
 		Tenant tenant = tenantRepository.findById(tenantId)
 				.orElseThrow(() -> new ResourceNotFoundException("Workspace not found: " + tenantId));
 		permissions.requireDeleteTenant(tenant);
 		requireDeletable(tenant);
+		return delete(tenant, userRepository.findByTenantId(tenantId));
+	}
 
-		List<User> users = userRepository.findByTenantId(tenantId);
+	private DeletedTenant delete(Tenant tenant, List<User> users) {
+		Long tenantId = tenant.getId();
 		log.info("Deleting tenant {} ({}, {}) with users {} for user {}", tenantId, tenant.getType(), tenant.getName(),
 				users.stream().map(User::getId).toList(), executionContext.userId().orElse(-1));
 

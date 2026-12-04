@@ -27,7 +27,7 @@ public interface TenantInvitationApi {
 	ResponseEntity<TenantInvitationPreviewDto> preview(@PathVariable String token);
 
 	@PostMapping("/api/me/tenant-invitations/{token}/accept")
-	@Operation(summary = "Accept a workspace invitation", description = "Moves the signed-in user into the invited workspace with the invited role (an ADMIN stays one). A workspace the user had before keeps its content, but the user no longer sees it. The invitation must be for the user's verified email. Accepting again is a no-op.")
+	@Operation(summary = "Accept a workspace invitation", description = "Moves the signed-in user into the invited workspace with the invited role (an ADMIN stays one). A personal workspace the user had before is deleted with everything in it (ADR021); an organization they leave keeps its content, but the user no longer sees it. The invitation must be for the user's verified email. Accepting again is a no-op.")
 	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Joined"),
 			@ApiResponse(responseCode = "401", description = "Not signed in"),
 			@ApiResponse(responseCode = "403", description = "Another or an unverified email"),

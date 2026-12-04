@@ -46,7 +46,8 @@ first sign-in, or one an `ADMIN` created and invited them to: a `PERSONAL` tenan
 - Workspace invitations (ADR015, `tenant_invitations`): an `ADMIN` creates a tenant of any type
   (`TenantProvisioningService`) and invites people by email. Accepting (`TenantMembershipService`, `TenantJoiner`)
   moves the user: `users.tenant_id` becomes the invited tenant and the `TENANT_*` roles are replaced by the invited
-  one (`TENANT_ADMIN`). The tenant they leave keeps its content, without users. `AccountResolver.evict` drops the
+  one (`TENANT_ADMIN`). A personal tenant they owned and left is then deleted with its content (ADR021);
+  an organization they leave keeps its content, without users. `AccountResolver.evict` drops the
   cached account. A new library refreshes `ContentScope`'s library ids.
 - Deleting a workspace (ADR021, `TenantDeletionService`): the owner of a personal workspace (`DELETE /api/tenant`) or
   an `ADMIN` (`DELETE /api/admin/tenants/{id}`) deletes it for good, with its embeddings, files, rows and the account

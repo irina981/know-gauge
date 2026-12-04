@@ -42,6 +42,7 @@ class TenantMembershipServiceImplTest {
 	private UserRepository userRepository;
 	private ExecutionContext context;
 	private TenantMembershipServiceImpl service;
+	private TenantDeletionService deletion;
 	private User user;
 	private Tenant workspace;
 	private TenantInvitation invitation;
@@ -62,8 +63,10 @@ class TenantMembershipServiceImplTest {
 		invitation = TenantInvitation.builder().id(7L).tenantId(NEW_TENANT).email("ana@example.com")
 				.role(Role.TENANT_ADMIN).publicToken("tok").build();
 		when(invitationRepository.findByPublicToken("tok")).thenReturn(Optional.of(invitation));
-		service = new TenantMembershipServiceImpl(invitationRepository, tenantRepository, userRepository,
-				new TenantJoiner(userRepository, tenantRepository, invitationRepository), context);
+		deletion = mock(TenantDeletionService.class);
+		service = new TenantMembershipServiceImpl(new TenantMembershipTransactionalServiceImpl(invitationRepository,
+				tenantRepository, userRepository, new TenantJoiner(userRepository, tenantRepository, invitationRepository),
+				context), deletion, context);
 	}
 
 	@Test
@@ -79,6 +82,32 @@ class TenantMembershipServiceImplTest {
 		assertThat(invitation.getAcceptedAt()).isNotNull();
 		// An organization has no owner.
 		verify(tenantRepository, never()).save(any());
+	}
+
+	/** One user, one workspace: the personal one they leave goes, if it is theirs (ADR021). */
+	@Test
+	void theWorkspaceTheUserLeftIsDeletedAfterwards() {
+		service.accept("tok", true);
+
+		verify(deletion).deleteLeftTenant(OLD_TENANT, USER);
+	}
+
+	@Test
+	void aFailedDeletionStillLetsTheUserJoin() {
+		when(deletion.deleteLeftTenant(OLD_TENANT, USER)).thenThrow(new IllegalStateException("storage down"));
+
+		assertThat(service.accept("tok", true).tenantId()).isEqualTo(NEW_TENANT);
+		assertThat(user.getTenantId()).isEqualTo(NEW_TENANT);
+	}
+
+	@Test
+	void nothingIsDeletedWhenTheUserDoesNotMove() {
+		invitation.setAcceptedAt(Instant.now());
+		invitation.setAcceptedUserId(USER);
+
+		service.accept("tok", true);
+
+		verify(deletion, never()).deleteLeftTenant(any(), any());
 	}
 
 	@Test

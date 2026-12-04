@@ -58,6 +58,7 @@ import com.knowgauge.core.model.enums.TestStatus;
 import com.knowgauge.core.model.enums.VersionOrigin;
 import com.knowgauge.core.port.identity.IdentityProvider;
 import com.knowgauge.core.port.notification.InvitationMailer;
+import com.knowgauge.core.port.notification.TenantInvitationMailer;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.TestQuestionRepository;
 import com.knowgauge.core.port.repository.TestRepository;
@@ -110,6 +111,8 @@ class TenantDeletionIT {
 	private InvitationMailer mailer;
 	@MockitoBean
 	private IdentityProvider identity;
+	@MockitoBean
+	private TenantInvitationMailer tenantMailer;
 
 	@Autowired
 	private MockMvc mvc;
@@ -213,6 +216,30 @@ class TenantDeletionIT {
 
 			assertThat(tenants.findById(tenant)).isPresent();
 		}
+	}
+
+	/** KG-68: one user, one workspace. The personal workspace Fay leaves goes with its content; she keeps her account. */
+	@Test
+	void joiningAnOrganizationDeletesThePersonalWorkspaceLeft() throws Exception {
+		String fay = "fay-" + run;
+		long faysOldTenant = signIn(fay);
+		fill(fay, faysOldTenant);
+		signIn(ADMIN);
+		long organization = json.readTree(mvc.perform(post("/api/admin/tenants").with(user(ADMIN))
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("{\"type\":\"ORGANIZATION\",\"name\":\"Org " + run + "\",\"emails\":[\"" + fay + "@example.com\"]}"))
+				.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).findValue("tenant")
+				.findValue("tenantId").asLong();
+		String token = jdbc.queryForObject("SELECT public_token FROM tenant_invitations WHERE tenant_id = ?", String.class,
+				organization);
+
+		mvc.perform(post("/api/me/tenant-invitations/" + token + "/accept").with(user(fay))).andExpect(status().isOk());
+
+		assertThat(rowsOf(faysOldTenant)).isEmpty();
+		verify(storage).delete(startsWith(faysOldTenant + "/"));
+		assertThat(users.findByExternalId(fay).orElseThrow().getTenantId()).isEqualTo(organization);
+		verify(identity, never()).deleteUser(anyString());
+		mvc.perform(get("/api/me").with(user(fay))).andExpect(status().isOk());
 	}
 
 	// ---------------- helpers ----------------
