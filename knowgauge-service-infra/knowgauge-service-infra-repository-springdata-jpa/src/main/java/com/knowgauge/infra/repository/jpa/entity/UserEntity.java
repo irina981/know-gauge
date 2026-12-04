@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.Type;
 
 import com.knowgauge.core.model.UserPreferences;
@@ -27,7 +28,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
+/** A deleted user (KG-80) keeps its row but is left out of every query. */
 @Entity
+@SQLRestriction("deleted_at IS NULL")
 @Getter
 @Setter
 @Table(name = "users")
@@ -56,6 +59,13 @@ public class UserEntity extends AuditableEntity {
 
 	@Column(name = "display_name", length = 200)
 	private String displayName;
+
+	/** Set only by {@code TenantJpaRepositoryAdapter.deleteWithUsersAndContent} (KG-80). */
+	@Column(name = "deleted_at", insertable = false, updatable = false)
+	private Instant deletedAt;
+
+	@Column(name = "deleted_by", insertable = false, updatable = false)
+	private Long deletedBy;
 
 	@Column(name = "last_seen_at")
 	private Instant lastSeenAt;

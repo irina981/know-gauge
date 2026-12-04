@@ -40,4 +40,9 @@ public class UserJpaRepositoryAdapter implements UserRepository {
 	public List<User> findByTenantId(Long tenantId) {
 		return jpaRepository.findByTenantId(tenantId).stream().map(mapper::toDomain).toList();
 	}
+
+	@Override
+	public boolean isDeleted(String externalId) {
+		return jpaRepository.existsDeletedByExternalId(externalId);
+	}
 }

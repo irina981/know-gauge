@@ -114,7 +114,7 @@ public class TenantDeletionServiceImpl implements TenantDeletionService {
 		long embeddings = transactional.deleteEmbeddings(tenantId);
 		List<String> storageKeys = documentRepository.findStorageKeysByTenantId(tenantId);
 		storageKeys.forEach(this::deleteStoredFile);
-		transactional.deleteRows(tenantId);
+		transactional.deleteRows(tenantId, executionContext.userId().stream().boxed().findFirst().orElse(null));
 
 		log.info("Deleted tenant {}: {} users, {} stored files, {} embeddings", tenantId, users.size(),
 				storageKeys.size(), embeddings);

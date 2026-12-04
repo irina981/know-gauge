@@ -154,6 +154,7 @@ class TenantDeletionIT {
 		fill(ana, anasTenant);
 		fill(boris, borisTenant);
 		assertThat(rowsOf(anasTenant)).isNotEmpty();
+		long anaId = users.findByExternalId(ana).orElseThrow().getId();
 
 		mvc.perform(delete("/api/tenant").with(user(ana))).andExpect(status().isNoContent());
 
@@ -164,10 +165,17 @@ class TenantDeletionIT {
 		assertThat(users.findByExternalId(ana)).isEmpty();
 		assertThat(vectorStore.findByTenantIdAndChunkIdAndEmbeddingModel(anasTenant, 1L, MODEL)).isEmpty();
 		verify(storage).delete(startsWith(anasTenant + "/"));
+		// KG-80: the tenant and user rows stay, marked deleted by Ana, and so does the token usage.
+		assertThat(jdbc.queryForObject("SELECT deleted_by FROM tenants WHERE id = ? AND deleted_at IS NOT NULL",
+				Long.class, anasTenant)).isEqualTo(anaId);
+		assertThat(jdbc.queryForObject("SELECT email FROM users WHERE id = ? AND deleted_at IS NOT NULL", String.class,
+				anaId)).isEqualTo(ana + "@example.com");
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM token_usage WHERE tenant_id = ?", Integer.class,
+				anasTenant)).isPositive();
 		verify(storage, never()).delete(startsWith(borisTenant + "/"));
 
 		// Boris keeps everything.
-		assertThat(rowsOf(borisTenant)).containsKeys("topics", "documents", "tests", "attempts", "token_usage");
+		assertThat(rowsOf(borisTenant)).containsKeys("topics", "documents", "tests", "attempts");
 		assertThat(vectorStore.findByTenantIdAndChunkIdAndEmbeddingModel(borisTenant, 1L, MODEL)).isPresent();
 
 		// Ana's token, still valid for a few minutes, signs in nobody: no new account appears.
@@ -294,16 +302,21 @@ class TenantDeletionIT {
 
 	/**
 	 * Rows that still belong to the tenant, by table: every table of the main schema with a tenant id column, the
-	 * tenant itself, its users and its settings. A table added later is checked without changing this test.
+	 * tenant itself, its users and its settings. A table added later is checked without changing this test. Users and
+	 * the tenant count only while not marked deleted, and the token usage, which stays, not at all (KG-80).
 	 */
 	private Map<String, Integer> rowsOf(long tenant) {
 		Map<String, Integer> rows = new java.util.TreeMap<>();
 		List<String> tables = jdbc.queryForList("SELECT table_name FROM information_schema.columns"
 				+ " WHERE table_schema = 'knowgauge' AND column_name = 'tenant_id'", String.class);
 		for (String table : tables) {
-			count(rows, table, "SELECT count(*) FROM " + table + " WHERE tenant_id = ?", tenant);
+			if (table.equals("token_usage")) {
+				continue;
+			}
+			String live = table.equals("users") ? " AND deleted_at IS NULL" : "";
+			count(rows, table, "SELECT count(*) FROM " + table + " WHERE tenant_id = ?" + live, tenant);
 		}
-		count(rows, "tenants", "SELECT count(*) FROM tenants WHERE id = ?", tenant);
+		count(rows, "tenants", "SELECT count(*) FROM tenants WHERE id = ? AND deleted_at IS NULL", tenant);
 		count(rows, "settings", "SELECT count(*) FROM settings WHERE setting_owner = 'TENANT' AND owner_id = ?", tenant);
 		return rows;
 	}

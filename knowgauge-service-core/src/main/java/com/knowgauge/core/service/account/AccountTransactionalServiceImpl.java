@@ -71,6 +71,10 @@ public class AccountTransactionalServiceImpl {
 			}
 			return saved;
 		}
+		// Their token may still be valid for minutes; without this it would sign in a new user (KG-80, ADR021).
+		if (userRepository.isDeleted(externalId)) {
+			throw new IllegalArgumentException("This account was deleted.");
+		}
 		Optional<User> invited = joinInvitedTenant(externalId, email, emailVerified, displayName, now);
 		if (invited.isPresent()) {
 			return invited.get();

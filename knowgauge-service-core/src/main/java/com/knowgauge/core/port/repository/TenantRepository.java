@@ -18,13 +18,15 @@ public interface TenantRepository {
 	Optional<Tenant> findById(Long id);
 
 	/**
-	 * Deletes the tenant with its users and every row of its content (topics, documents, chunks, tests with their
-	 * questions, attempts and invitations, workspace invitations), its settings and its token usage (ADR021).
-	 * Embeddings and stored files are not rows of this database: the caller removes them.
+	 * Deletes every row of the tenant's content (topics, documents, chunks, tests with their questions, attempts and
+	 * invitations, workspace invitations) and its settings (ADR021), and marks the tenant and its users deleted: their
+	 * rows stay, left out of every query, and so does the tenant's token usage (KG-80). Embeddings and stored files are
+	 * not rows of this database: the caller removes them.
 	 *
-	 * @return whether the tenant existed
+	 * @param deletedBy the user who deletes it, or {@code null}
+	 * @return whether the tenant existed and was not deleted yet
 	 */
-	boolean deleteWithUsersAndContent(Long tenantId);
+	boolean deleteWithUsersAndContent(Long tenantId, Long deletedBy);
 
 	/** @return ids of the tenants of the given type, ascending */
 	List<Long> findIdsByType(TenantType type);

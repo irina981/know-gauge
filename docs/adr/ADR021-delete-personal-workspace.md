@@ -21,16 +21,17 @@ everything in it. Organizations cannot be deleted yet; a shared library never.
 - Hard delete, nothing kept for undoing it:
   - every row with the tenant's `tenant_id`: topics, documents, chunks, tests with their questions, versions, events,
     generation runs, attempts, answers, shared links and invitations;
-  - the workspace invitations, the tenant's settings and its `token_usage` (ADR019; triggers on `tenants`);
-  - the users whose tenant it is (their roles cascade);
-  - the tenant;
+  - the workspace invitations and the tenant's settings;
   - its embeddings (`vectors` schema);
   - its documents' files in MinIO.
   - the users' Keycloak users with their sessions (`IdentityProvider.deleteUser`, KG-52), so they can no longer sign
     in. Without a configured identity provider (no client secret) this step is skipped with a warning.
 - Participants' attempts are the workspace's data and go with it: their result links (`/r/{token}`) stop working.
-- Ids of the deleted users stay where other tenants' rows name them without a foreign key (`created_by`, `user_id`,
-  `actor_user_id`), as they do for any user.
+- Soft deleted (KG-80): the tenant and the users whose tenant it is keep their rows, with `deleted_at` and
+  `deleted_by`, their email, names and roles. `@SQLRestriction` on `UserEntity` and `TenantEntity` leaves them out
+  of every JPA query, admin lists included; native SQL must filter `deleted_at IS NULL` itself. The tenant's
+  `token_usage` (ADR019) stays too, so AI cost totals do not change. The ids other rows name keep resolving, and
+  the kept email and name must be on the privacy page (KG-54).
 
 **Order**
 - `TenantDeletionServiceImpl` is not transactional. It deletes the Keycloak users first, then the embeddings (vector
@@ -46,9 +47,9 @@ everything in it. Organizations cannot be deleted yet; a shared library never.
 
 **Tokens of deleted users**
 - An access token stays valid until it expires (5 minutes in the realm), and the first request with an unknown subject
-  creates a new user and workspace (ADR010). `AccountResolver.forgetDeleted` therefore refuses the deleted subjects'
-  tokens (`401`) for an hour. A new sign-up with the same email gets a new subject and is not affected.
-- The refusal is kept in memory, which is enough for the single app instance of `deploy/`.
+  creates a new user and workspace (ADR010). Signing in with a deleted user's subject is therefore
+  refused (`401`) for good: the user's row stays, marked deleted (KG-80). `AccountResolver.forgetDeleted` drops the
+  cached user, so the refusal starts at once. A new sign-up with the same email gets a new subject and is not affected.
 
 **Leaving a personal workspace by joining another** (KG-68, changes ADR015)
 - A user is a member of exactly one workspace, so no workspace should stay behind without users. After accepting a

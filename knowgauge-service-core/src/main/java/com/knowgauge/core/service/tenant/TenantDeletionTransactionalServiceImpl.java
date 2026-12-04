@@ -26,7 +26,7 @@ public class TenantDeletionTransactionalServiceImpl {
 
 	/** @return whether the tenant still existed */
 	@Transactional
-	public boolean deleteRows(Long tenantId) {
-		return tenantRepository.deleteWithUsersAndContent(tenantId);
+	public boolean deleteRows(Long tenantId, Long deletedBy) {
+		return tenantRepository.deleteWithUsersAndContent(tenantId, deletedBy);
 	}
 }

@@ -15,4 +15,7 @@ public interface UserRepository {
 
 	/** @return the users whose one tenant is the given one */
 	List<User> findByTenantId(Long tenantId);
+
+	/** @return whether a deleted user (KG-80) had this identity provider subject: their tokens are refused for good */
+	boolean isDeleted(String externalId);
 }

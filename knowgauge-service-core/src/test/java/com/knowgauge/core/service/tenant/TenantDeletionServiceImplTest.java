@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -85,7 +86,7 @@ class TenantDeletionServiceImplTest {
 		order.verify(transactional).deleteEmbeddings(TENANT);
 		order.verify(storage).delete("7/a.pdf");
 		order.verify(storage).delete("7/b.pdf");
-		order.verify(transactional).deleteRows(TENANT);
+		order.verify(transactional).deleteRows(TENANT, OWNER);
 	}
 
 	@Test
@@ -94,7 +95,7 @@ class TenantDeletionServiceImplTest {
 
 		as(SOMEONE, Role.ADMIN).deleteTenant(TENANT);
 
-		verify(transactional).deleteRows(TENANT);
+		verify(transactional).deleteRows(eq(TENANT), any());
 	}
 
 	@Test
@@ -155,7 +156,7 @@ class TenantDeletionServiceImplTest {
 
 		assertThatThrownBy(() -> as(OWNER, Role.TENANT_ADMIN).deleteOwnTenant())
 				.isInstanceOf(StorageUnavailableException.class);
-		verify(transactional, never()).deleteRows(anyLong());
+		verify(transactional, never()).deleteRows(anyLong(), any());
 	}
 
 	@Test
@@ -176,7 +177,7 @@ class TenantDeletionServiceImplTest {
 		as(OWNER, Role.TENANT_ADMIN).deleteOwnTenant();
 
 		verify(identity, never()).deleteUser(anyString());
-		verify(transactional).deleteRows(TENANT);
+		verify(transactional).deleteRows(eq(TENANT), any());
 	}
 
 	@Test
@@ -186,7 +187,7 @@ class TenantDeletionServiceImplTest {
 
 		as(OWNER, Role.TENANT_ADMIN).deleteOwnTenant();
 
-		verify(transactional).deleteRows(TENANT);
+		verify(transactional).deleteRows(eq(TENANT), any());
 	}
 
 	// ---------------- the workspace a user left by joining another ----------------
@@ -200,7 +201,7 @@ class TenantDeletionServiceImplTest {
 
 		verify(identity, never()).deleteUser(anyString());
 		verify(storage).delete("7/a.pdf");
-		verify(transactional).deleteRows(TENANT);
+		verify(transactional).deleteRows(eq(TENANT), any());
 	}
 
 	@Test
@@ -238,7 +239,7 @@ class TenantDeletionServiceImplTest {
 
 	private void verifyNothingDeleted() {
 		verify(transactional, never()).deleteEmbeddings(any());
-		verify(transactional, never()).deleteRows(any());
+		verify(transactional, never()).deleteRows(any(), any());
 		verify(storage, never()).delete(anyString());
 	}
 }

@@ -74,19 +74,31 @@ public class TenantJpaRepositoryAdapter implements TenantRepository {
 	 * settings and token usage and whose foreign key removes its workspace invitations. TenantDeletionIT checks that no
 	 * table keeps a row with the tenant's id.
 	 */
+	/**
+	 * The content goes for good; its children follow by ON DELETE CASCADE. The users and the tenant stay, marked deleted
+	 * (KG-80), so the cascades and triggers of a deleted tenant (invitations, settings) are done here. Its token usage
+	 * stays.
+	 */
 	private static final List<String> DELETE_STATEMENTS = List.of(
 			"DELETE FROM tests WHERE tenant_id = :tenantId",
 			"DELETE FROM topics WHERE tenant_id = :tenantId",
-			"DELETE FROM users WHERE tenant_id = :tenantId",
-			"DELETE FROM tenants WHERE id = :tenantId");
+			"DELETE FROM tenant_invitations WHERE tenant_id = :tenantId",
+			"DELETE FROM settings WHERE setting_owner = 'TENANT' AND owner_id = :tenantId");
+	private static final String DELETE_USERS = "UPDATE users SET deleted_at = CURRENT_TIMESTAMP, deleted_by = :deletedBy"
+			+ " WHERE tenant_id = :tenantId AND deleted_at IS NULL";
+	private static final String DELETE_TENANT = "UPDATE tenants SET deleted_at = CURRENT_TIMESTAMP, deleted_by = :deletedBy"
+			+ " WHERE id = :tenantId AND deleted_at IS NULL";
 
 	@Override
-	public boolean deleteWithUsersAndContent(Long tenantId) {
+	public boolean deleteWithUsersAndContent(Long tenantId, Long deletedBy) {
 		em.flush();
-		int tenants = 0;
 		for (String statement : DELETE_STATEMENTS) {
-			tenants = em.createNativeQuery(statement).setParameter("tenantId", tenantId).executeUpdate();
+			em.createNativeQuery(statement).setParameter("tenantId", tenantId).executeUpdate();
 		}
+		em.createNativeQuery(DELETE_USERS).setParameter("tenantId", tenantId).setParameter("deletedBy", deletedBy)
+				.executeUpdate();
+		int tenants = em.createNativeQuery(DELETE_TENANT).setParameter("tenantId", tenantId)
+				.setParameter("deletedBy", deletedBy).executeUpdate();
 		em.clear();
 		return tenants > 0;
 	}
