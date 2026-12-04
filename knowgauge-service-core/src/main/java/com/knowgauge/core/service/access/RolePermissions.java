@@ -13,6 +13,7 @@ import com.knowgauge.core.exception.PermissionDeniedException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.Test;
 import com.knowgauge.core.model.enums.Role;
+import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.repository.TestRepository;
 
 /**
@@ -107,9 +108,9 @@ public class RolePermissions {
 	}
 
 	/**
-	 * Who may delete a workspace (ADR021): an {@code ADMIN} any personal one, its owner their own. Unlike the other
-	 * checks this one also refuses work without a signed-in user (security mode {@code fixed}): there the fixed tenant
-	 * is the only one and nobody owns it.
+	 * Who may delete a workspace (ADR021): an {@code ADMIN} any, the owner their personal one, a {@code TENANT_ADMIN}
+	 * of an organization their own organization (KG-51). Unlike the other checks this one also refuses work without a
+	 * signed-in user (security mode {@code fixed}): there the fixed tenant is the only one and nobody owns it.
 	 *
 	 * @throws PermissionDeniedException unless the signed-in user may delete the tenant
 	 */
@@ -119,6 +120,13 @@ public class RolePermissions {
 			throw new PermissionDeniedException("Deleting a workspace needs a signed-in user.");
 		}
 		if (roles.get().contains(Role.ADMIN)) {
+			return;
+		}
+		if (tenant.getType() == TenantType.ORGANIZATION) {
+			if (!roles.get().contains(Role.TENANT_ADMIN)
+					|| !Objects.equals(tenant.getId(), executionContext.tenantId())) {
+				throw new PermissionDeniedException("Only an admin of this organization can delete it.");
+			}
 			return;
 		}
 		OptionalLong userId = executionContext.userId();

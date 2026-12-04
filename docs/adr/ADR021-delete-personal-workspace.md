@@ -5,17 +5,21 @@
 
 ## Decision
 A personal workspace and its user's account are one thing: deleting the workspace deletes the account, for good, with
-everything in it. Organizations cannot be deleted yet; a shared library never.
+everything in it. Deleting an organization deletes the accounts of all its members too (KG-51): a user is a member of
+exactly one workspace and cannot stay without one. A shared library is never deleted.
 
 **Who**
-- The owner deletes their own personal workspace: `DELETE /api/tenant` (the `/api/tenant/**` path that a tenant admin
-  of an organization will use later). The owner is `tenants.owner_user_id`; being `TENANT_ADMIN` is not enough.
-- An `ADMIN` deletes any personal workspace: `DELETE /api/admin/tenants/{id}`.
+- The owner deletes their own personal workspace: `DELETE /api/tenant`. The owner is `tenants.owner_user_id`; being
+  `TENANT_ADMIN` is not enough.
+- A `TENANT_ADMIN` of an organization deletes it, with every member, themselves included: `DELETE /api/tenant`.
+  Members with other roles may not.
+- An `ADMIN` deletes any personal workspace or organization: `DELETE /api/admin/tenants/{id}`.
 - `RolePermissions.requireDeleteTenant` decides (`403` otherwise). Unlike the other checks it also refuses work without a
   signed-in user, so nothing is deleted in security mode `fixed`.
-- An organization or a library is `409` (`TenantDeletionConflictException`), an unknown id `404`.
+- A library is `409` (`TenantDeletionConflictException`), an unknown id `404`.
 - An application admin's account is never deleted (KG-70), so neither is a workspace an `ADMIN` works in or owns:
-  `409` on both endpoints, and `deleteLeftTenant` keeps it. `GET /api/admin/tenants` marks it with `adminAccount`.
+  `409` on both endpoints, and `deleteLeftTenant` keeps it. An organization with an `ADMIN` among its members is
+  therefore not deleted either. `GET /api/admin/tenants` marks it with `adminAccount`.
 
 **What goes**
 - Hard delete, nothing kept for undoing it:
@@ -65,8 +69,8 @@ The privacy page promised deletion by email, and there was no way to delete an a
 has exactly one workspace (ADR015), and a personal workspace belongs to its one user: keeping an account without its
 workspace, or the other way round, has no use.
 
-Deleting an organization raises questions not decided yet (what happens to its members' accounts, who of its tenant
-admins may), so it is left for later.
+Organizations were left out at first. Removing single members of an organization, or keeping their accounts, belongs
+to user management (KG-71), not to deleting the organization.
 
 ## Options Considered
 ### Option 1 (SELECTED): Hard delete, external stores first, rows last

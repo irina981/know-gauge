@@ -30,7 +30,7 @@ import jakarta.annotation.security.RolesAllowed;
 /**
  * The signed-in user's own organization workspace, for its tenant admins (ADR016). Everything under /api/tenant
  * needs the TENANT_ADMIN role (SecurityConfig); the service refuses workspaces that are not organizations, except
- * deleting, which for now is only for a personal workspace (ADR021).
+ * deleting, which is also for the owner of a personal workspace (ADR021).
  */
 @RolesAllowed(Roles.TENANT_ADMIN)
 @RestController

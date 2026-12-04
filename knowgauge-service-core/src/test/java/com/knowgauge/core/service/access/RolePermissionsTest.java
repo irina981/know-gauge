@@ -162,6 +162,25 @@ class RolePermissionsTest {
 		assertThatCode(() -> as(Role.ADMIN).requireDeleteTenant(personalOf(COLLEAGUE))).doesNotThrowAnyException();
 	}
 
+	private static com.knowgauge.core.model.Tenant organization(long id) {
+		return com.knowgauge.core.model.Tenant.builder().id(id).type(TenantType.ORGANIZATION).ownerUserId(COLLEAGUE)
+				.build();
+	}
+
+	@Test
+	void aTenantAdminOfAnOrganizationDeletesIt() {
+		assertThatCode(() -> as(Role.TENANT_ADMIN).requireDeleteTenant(organization(TENANT))).doesNotThrowAnyException();
+		assertThatCode(() -> as(Role.ADMIN).requireDeleteTenant(organization(99L))).doesNotThrowAnyException();
+	}
+
+	@Test
+	void otherMembersAndOtherOrganizationsAdminsDoNot() {
+		assertThatThrownBy(() -> as(Role.TENANT_USER).requireDeleteTenant(organization(TENANT)))
+				.isInstanceOf(PermissionDeniedException.class).hasMessageContaining("organization");
+		assertThatThrownBy(() -> as(Role.TENANT_ADMIN).requireDeleteTenant(organization(99L)))
+				.isInstanceOf(PermissionDeniedException.class);
+	}
+
 	@Test
 	void withoutASignedInUserNoWorkspaceIsDeleted() {
 		assertThatThrownBy(() -> permissions(Optional.empty()).requireDeleteTenant(personalOf(ME)))

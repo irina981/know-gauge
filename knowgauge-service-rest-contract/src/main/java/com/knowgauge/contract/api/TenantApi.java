@@ -87,11 +87,11 @@ public interface TenantApi {
 	ResponseEntity<List<TenantSettingDto>> resetTenantSettings();
 
 	@DeleteMapping("/api/tenant")
-	@Operation(summary = "Delete the current workspace", description = "Deletes the signed-in user's own personal workspace for good, with everything in it (topics, documents and their files, tests, attempts, settings, usage) and the user's account, including the sign-in (ADR021). Only its owner (or an ADMIN) may. Organization workspaces cannot be deleted yet. The user's token is refused afterwards: sign out.")
+	@Operation(summary = "Delete the current workspace", description = "Deletes the signed-in user's own workspace for good, with everything in it (topics, documents and their files, tests, attempts, settings) and the account of every user in it, including the sign-in (ADR021). A personal workspace only its owner may delete, an organization only its TENANT_ADMIN (an ADMIN either). The caller's token is refused afterwards: sign out.")
 	@ApiResponses({ @ApiResponse(responseCode = "204", description = "Workspace and account deleted"),
 			@ApiResponse(responseCode = "401", description = "Not signed in"),
-			@ApiResponse(responseCode = "403", description = "Not the owner of the workspace"),
-			@ApiResponse(responseCode = "409", description = "An organization workspace, or the workspace of an ADMIN, whose account is never deleted"),
+			@ApiResponse(responseCode = "403", description = "Not the owner of the personal workspace, or not a TENANT_ADMIN of the organization"),
+			@ApiResponse(responseCode = "409", description = "A workspace an ADMIN owns or is a member of: an admin's account is never deleted"),
 			@ApiResponse(responseCode = "503", description = "Storage or the sign-in service failed; nothing of the workspace's rows was deleted, try again") })
 	ResponseEntity<Void> deleteTenant();
 }

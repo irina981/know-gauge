@@ -100,7 +100,9 @@ public class TenantDeletionServiceImpl implements TenantDeletionService {
 				|| (tenant.getOwnerUserId() != null && userRepository.findById(tenant.getOwnerUserId())
 						.map(owner -> owner.hasRole(Role.ADMIN)).orElse(false));
 		if (admin) {
-			throw new TenantDeletionConflictException("An application admin's account and workspace cannot be deleted.");
+			throw new TenantDeletionConflictException(tenant.getType() == TenantType.ORGANIZATION
+					? "An application admin is a member of this organization, and an admin's account is never deleted."
+					: "An application admin's account and workspace cannot be deleted.");
 		}
 	}
 
@@ -139,12 +141,10 @@ public class TenantDeletionServiceImpl implements TenantDeletionService {
 		}
 	}
 
+	/** A personal workspace or an organization, with all its users (KG-51); a shared library never. */
 	private static void requireDeletable(Tenant tenant) {
 		if (tenant.getType() == TenantType.LIBRARY) {
 			throw new TenantDeletionConflictException("A shared library cannot be deleted.");
-		}
-		if (tenant.getType() != TenantType.PERSONAL) {
-			throw new TenantDeletionConflictException("Deleting an organization workspace is not possible yet.");
 		}
 	}
 }

@@ -3,25 +3,27 @@ package com.knowgauge.core.service.tenant;
 import java.util.List;
 
 /**
- * Deletes a personal workspace for good (ADR021): its content, embeddings and stored files, and the account of the user
- * in it. Nothing is kept for undoing it. Organizations cannot be deleted yet; a shared library never.
+ * Deletes a personal workspace or an organization for good (ADR021): its content, embeddings and stored files, and the
+ * account of every user in it. Nothing is kept for undoing it. A shared library is never deleted.
  */
 public interface TenantDeletionService {
 
 	/**
-	 * Deletes the signed-in user's own personal workspace, and with it their account.
+	 * Deletes the signed-in user's own workspace, and with it their account and those of the other members.
 	 *
-	 * @throws com.knowgauge.core.exception.PermissionDeniedException       unless the user owns the workspace (or is
-	 *                                                                      an {@code ADMIN})
-	 * @throws com.knowgauge.core.exception.TenantDeletionConflictException for an organization
+	 * @throws com.knowgauge.core.exception.PermissionDeniedException       unless the user owns the personal workspace,
+	 *                                                                      is a {@code TENANT_ADMIN} of the
+	 *                                                                      organization, or is an {@code ADMIN}
+	 * @throws com.knowgauge.core.exception.TenantDeletionConflictException when an {@code ADMIN} owns it or is in it
 	 */
 	DeletedTenant deleteOwnTenant();
 
 	/**
-	 * Deletes any personal workspace, for an {@code ADMIN}, with the account of the user in it, if any.
+	 * Deletes any personal workspace or organization, for an {@code ADMIN}, with the accounts of the users in it.
 	 *
 	 * @throws com.knowgauge.core.exception.ResourceNotFoundException       when there is no such workspace
-	 * @throws com.knowgauge.core.exception.TenantDeletionConflictException for an organization or a library
+	 * @throws com.knowgauge.core.exception.TenantDeletionConflictException for a library, or when an {@code ADMIN} owns
+	 *                                                                      it or is in it
 	 */
 	DeletedTenant deleteTenant(Long tenantId);
 

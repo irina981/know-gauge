@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 
@@ -47,10 +48,12 @@ import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.TestQuestion;
 import com.knowgauge.core.model.TestQuestionOption;
 import com.knowgauge.core.model.TestQuestionVersion;
+import com.knowgauge.core.model.User;
 import com.knowgauge.core.model.enums.AnswerCardinality;
 import com.knowgauge.core.model.enums.Language;
 import com.knowgauge.core.model.enums.OptionLetter;
 import com.knowgauge.core.model.enums.QuestionStatus;
+import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.model.enums.TestCoverageMode;
 import com.knowgauge.core.model.enums.TestDifficulty;
@@ -215,15 +218,54 @@ class TenantDeletionIT {
 	}
 
 	@Test
-	void organizationsAndLibrariesAreNotDeleted() throws Exception {
+	void librariesAreNotDeleted() throws Exception {
 		signIn(ADMIN);
-		for (TenantType type : List.of(TenantType.ORGANIZATION, TenantType.LIBRARY)) {
-			long tenant = tenants.save(Tenant.builder().type(type).name(type + " " + run).build()).getId();
+		long library = tenants.save(Tenant.builder().type(TenantType.LIBRARY).name("Library " + run).build()).getId();
 
-			mvc.perform(delete("/api/admin/tenants/" + tenant).with(user(ADMIN))).andExpect(status().isConflict());
+		mvc.perform(delete("/api/admin/tenants/" + library).with(user(ADMIN))).andExpect(status().isConflict());
 
-			assertThat(tenants.findById(tenant)).isPresent();
-		}
+		assertThat(tenants.findById(library)).isPresent();
+	}
+
+	/** KG-51: an organization goes with every member's account; its tenant admin may delete it, its users may not. */
+	@Test
+	void aTenantAdminDeletesTheirOrganizationWithAllMembers() throws Exception {
+		long organization = organization();
+		String gina = member("gina-" + run, organization, Role.TENANT_ADMIN);
+		String hugo = member("hugo-" + run, organization, Role.TENANT_USER);
+		fill(gina, organization);
+		long ginaId = users.findByExternalId(gina).orElseThrow().getId();
+
+		mvc.perform(delete("/api/tenant").with(user(hugo))).andExpect(status().isForbidden());
+		assertThat(tenants.findById(organization)).isPresent();
+
+		mvc.perform(delete("/api/tenant").with(user(gina))).andExpect(status().isNoContent());
+
+		assertThat(rowsOf(organization)).isEmpty();
+		verify(identity).deleteUser(gina);
+		verify(identity).deleteUser(hugo);
+		assertThat(users.findByExternalId(gina)).isEmpty();
+		assertThat(users.findByExternalId(hugo)).isEmpty();
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE tenant_id = ? AND deleted_by = ?",
+				Integer.class, organization, ginaId)).isEqualTo(2);
+		mvc.perform(get("/api/me").with(user(hugo))).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void anAdminDeletesAnOrganizationUnlessAnAdminIsInIt() throws Exception {
+		signIn(ADMIN);
+		long organization = organization();
+		String ivan = member("ivan-" + run, organization, Role.TENANT_USER);
+
+		mvc.perform(delete("/api/admin/tenants/" + organization).with(user(ADMIN))).andExpect(status().isNoContent());
+
+		assertThat(tenants.findById(organization)).isEmpty();
+		verify(identity).deleteUser(ivan);
+
+		long withAdmin = organization();
+		member("jana-" + run, withAdmin, Role.ADMIN, Role.TENANT_USER);
+		mvc.perform(delete("/api/admin/tenants/" + withAdmin).with(user(ADMIN))).andExpect(status().isConflict());
+		assertThat(tenants.findById(withAdmin)).isPresent();
 	}
 
 	/** KG-68: one user, one workspace. The personal workspace Fay leaves goes with its content; she keeps her account. */
@@ -326,6 +368,18 @@ class TenantDeletionIT {
 		if (count != null && count > 0) {
 			rows.put(table, count);
 		}
+	}
+
+	private long organization() {
+		return tenants.save(Tenant.builder().type(TenantType.ORGANIZATION).name("Org " + run + "-" + System.nanoTime())
+				.build()).getId();
+	}
+
+	/** A user already in {@code organization}, as after accepting an invitation, who has not signed in yet. */
+	private String member(String subject, long organization, Role... roles) {
+		users.save(User.builder().externalId(subject).tenantId(organization).roles(EnumSet.copyOf(List.of(roles)))
+				.email(subject + "@example.com").displayName(subject).build());
+		return subject;
 	}
 
 	private long signIn(String subject) throws Exception {

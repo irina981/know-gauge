@@ -108,11 +108,36 @@ class TenantDeletionServiceImplTest {
 	}
 
 	@Test
-	void organizationsAndLibrariesAreNotDeleted() {
+	void anOrganizationGoesWithEveryMembersAccount() {
 		workspace(TenantType.ORGANIZATION);
-		assertThatThrownBy(() -> as(SOMEONE, Role.ADMIN).deleteTenant(TENANT))
-				.isInstanceOf(TenantDeletionConflictException.class).hasMessageContaining("organization");
+		when(users.findByTenantId(TENANT)).thenReturn(List.of(
+				User.builder().id(OWNER).tenantId(TENANT).externalId("ana-subject").roles(Set.of(Role.TENANT_ADMIN))
+						.build(),
+				User.builder().id(SOMEONE).tenantId(TENANT).externalId("boris-subject").roles(Set.of(Role.TENANT_USER))
+						.build()));
 
+		TenantDeletionService.DeletedTenant deleted = as(OWNER, Role.TENANT_ADMIN).deleteOwnTenant();
+
+		assertThat(deleted.userSubjects()).containsExactlyInAnyOrder("ana-subject", "boris-subject");
+		verify(identity).deleteUser("ana-subject");
+		verify(identity).deleteUser("boris-subject");
+		verify(transactional).deleteRows(TENANT, OWNER);
+	}
+
+	@Test
+	void anOrganizationWithAnApplicationAdminInItIsKept() {
+		workspace(TenantType.ORGANIZATION);
+		when(users.findByTenantId(TENANT)).thenReturn(List.of(User.builder().id(SOMEONE).tenantId(TENANT)
+				.externalId("admin-subject").roles(Set.of(Role.ADMIN, Role.TENANT_USER)).build()));
+
+		assertThatThrownBy(() -> as(OWNER, Role.ADMIN).deleteTenant(TENANT))
+				.isInstanceOf(TenantDeletionConflictException.class).hasMessageContaining("organization");
+		verify(identity, never()).deleteUser(anyString());
+		verifyNothingDeleted();
+	}
+
+	@Test
+	void librariesAreNotDeleted() {
 		workspace(TenantType.LIBRARY);
 		assertThatThrownBy(() -> as(SOMEONE, Role.ADMIN).deleteTenant(TENANT))
 				.isInstanceOf(TenantDeletionConflictException.class).hasMessageContaining("library");
