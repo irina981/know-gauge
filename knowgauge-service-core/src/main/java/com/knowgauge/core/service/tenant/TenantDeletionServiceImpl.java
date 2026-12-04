@@ -11,6 +11,7 @@ import com.knowgauge.core.exception.TenantDeletionConflictException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
 import com.knowgauge.core.model.enums.TenantType;
+import com.knowgauge.core.port.identity.IdentityProvider;
 import com.knowgauge.core.port.repository.DocumentRepository;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.UserRepository;
@@ -20,8 +21,8 @@ import com.knowgauge.core.service.access.RolePermissions;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Not transactional: the external deletions (embeddings in their own schema, stored files) run first and the rows
- * last, in one short transaction. A failure on the way leaves the tenant in place, so the same call can be repeated;
+ * Not transactional: the external deletions (the users' sign-ins, embeddings in their own schema, stored files) run
+ * first and the rows last, in one short transaction. A failure on the way leaves the tenant in place, so the same call can be repeated;
  * each step skips what an earlier attempt already removed (ADR021).
  */
 @Slf4j
@@ -32,17 +33,19 @@ public class TenantDeletionServiceImpl implements TenantDeletionService {
 	private final UserRepository userRepository;
 	private final DocumentRepository documentRepository;
 	private final StorageService storageService;
+	private final IdentityProvider identityProvider;
 	private final RolePermissions permissions;
 	private final ExecutionContext executionContext;
 	private final TenantDeletionTransactionalServiceImpl transactional;
 
 	public TenantDeletionServiceImpl(TenantRepository tenantRepository, UserRepository userRepository,
-			DocumentRepository documentRepository, StorageService storageService, RolePermissions permissions,
-			ExecutionContext executionContext, TenantDeletionTransactionalServiceImpl transactional) {
+			DocumentRepository documentRepository, StorageService storageService, IdentityProvider identityProvider,
+			RolePermissions permissions, ExecutionContext executionContext, TenantDeletionTransactionalServiceImpl transactional) {
 		this.tenantRepository = tenantRepository;
 		this.userRepository = userRepository;
 		this.documentRepository = documentRepository;
 		this.storageService = storageService;
+		this.identityProvider = identityProvider;
 		this.permissions = permissions;
 		this.executionContext = executionContext;
 		this.transactional = transactional;
@@ -68,6 +71,8 @@ public class TenantDeletionServiceImpl implements TenantDeletionService {
 		log.info("Deleting tenant {} ({}, {}) with users {} for user {}", tenantId, tenant.getType(), tenant.getName(),
 				users.stream().map(User::getId).toList(), executionContext.userId().orElse(-1));
 
+		// First: if this fails, nothing is deleted and the user can still sign in and try again.
+		users.forEach(this::deleteSignIn);
 		long embeddings = transactional.deleteEmbeddings(tenantId);
 		List<String> storageKeys = documentRepository.findStorageKeysByTenantId(tenantId);
 		storageKeys.forEach(this::deleteStoredFile);
@@ -76,6 +81,15 @@ public class TenantDeletionServiceImpl implements TenantDeletionService {
 		log.info("Deleted tenant {}: {} users, {} stored files, {} embeddings", tenantId, users.size(),
 				storageKeys.size(), embeddings);
 		return new DeletedTenant(tenantId, users.stream().map(User::getExternalId).toList());
+	}
+
+	private void deleteSignIn(User user) {
+		if (identityProvider.isEnabled()) {
+			identityProvider.deleteUser(user.getExternalId());
+		} else {
+			log.warn("Identity provider not configured: the sign-in of user {} ({}) was not deleted", user.getId(),
+					user.getExternalId());
+		}
 	}
 
 	/** A file already gone (an earlier, interrupted deletion) is fine. */

@@ -63,6 +63,12 @@ public class KeycloakIdentityProvider implements IdentityProvider {
 		return created ? Outcome.CREATED : Outcome.SENT_AGAIN;
 	}
 
+	/** Needs the service account's {@code manage-users} role (setup-realms.sh), which also covers creating users. */
+	@Override
+	public void deleteUser(String externalId) {
+		send(admin(accessToken(), "/users/" + encode(externalId)).DELETE().build(), "delete a user", 204, 404);
+	}
+
 	private String accessToken() {
 		String form = "grant_type=client_credentials&client_id=" + encode(properties.getClientId()) + "&client_secret="
 				+ encode(properties.getClientSecret());

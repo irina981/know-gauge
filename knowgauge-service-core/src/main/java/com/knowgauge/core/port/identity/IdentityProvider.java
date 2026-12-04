@@ -22,4 +22,13 @@ public interface IdentityProvider {
 	 * @throws com.knowgauge.core.exception.IdentityProviderException when the provider fails
 	 */
 	Outcome createAndInvite(String email, String firstName, String lastName, String returnUrl);
+
+	/**
+	 * Deletes a user with their sessions, so they can no longer sign in (ADR021). A user the provider does not know
+	 * (already deleted) is fine.
+	 *
+	 * @param externalId the provider's id of the user: the token's subject ({@code users.external_id})
+	 * @throws com.knowgauge.core.exception.IdentityProviderException when the provider fails
+	 */
+	void deleteUser(String externalId);
 }

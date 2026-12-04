@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
 import com.knowgauge.core.context.ExecutionContext;
+import com.knowgauge.core.exception.IdentityProviderException;
 import com.knowgauge.core.exception.PermissionDeniedException;
 import com.knowgauge.core.exception.ResourceNotFoundException;
 import com.knowgauge.core.exception.StorageNotFoundException;
@@ -30,6 +31,7 @@ import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
+import com.knowgauge.core.port.identity.IdentityProvider;
 import com.knowgauge.core.port.repository.DocumentRepository;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.TestRepository;
@@ -48,6 +50,7 @@ class TenantDeletionServiceImplTest {
 	private final UserRepository users = mock(UserRepository.class);
 	private final DocumentRepository documents = mock(DocumentRepository.class);
 	private final StorageService storage = mock(StorageService.class);
+	private final IdentityProvider identity = mock(IdentityProvider.class);
 	private final ExecutionContext context = mock(ExecutionContext.class);
 	private final TenantDeletionTransactionalServiceImpl transactional = mock(TenantDeletionTransactionalServiceImpl.class);
 
@@ -56,10 +59,12 @@ class TenantDeletionServiceImplTest {
 		when(context.userId()).thenReturn(OptionalLong.of(userId));
 		RolePermissions permissions = new RolePermissions(() -> Optional.of(Set.of(role)), context,
 				mock(TestRepository.class));
-		return new TenantDeletionServiceImpl(tenants, users, documents, storage, permissions, context, transactional);
+		return new TenantDeletionServiceImpl(tenants, users, documents, storage, identity, permissions, context,
+				transactional);
 	}
 
 	private void workspace(TenantType type) {
+		when(identity.isEnabled()).thenReturn(true);
 		when(tenants.findById(TENANT)).thenReturn(
 				Optional.of(Tenant.builder().id(TENANT).type(type).name("Ana's workspace").ownerUserId(OWNER).build()));
 		when(users.findByTenantId(TENANT))
@@ -68,14 +73,15 @@ class TenantDeletionServiceImplTest {
 	}
 
 	@Test
-	void theOwnerDeletesFilesAndEmbeddingsBeforeTheRows() {
+	void theOwnerDeletesTheSignInThenFilesAndEmbeddingsThenTheRows() {
 		workspace(TenantType.PERSONAL);
 
 		TenantDeletionService.DeletedTenant deleted = as(OWNER, Role.TENANT_ADMIN).deleteOwnTenant();
 
 		assertThat(deleted.tenantId()).isEqualTo(TENANT);
 		assertThat(deleted.userSubjects()).containsExactly("ana-subject");
-		InOrder order = inOrder(transactional, storage);
+		InOrder order = inOrder(identity, transactional, storage);
+		order.verify(identity).deleteUser("ana-subject");
 		order.verify(transactional).deleteEmbeddings(TENANT);
 		order.verify(storage).delete("7/a.pdf");
 		order.verify(storage).delete("7/b.pdf");
@@ -128,6 +134,27 @@ class TenantDeletionServiceImplTest {
 		assertThatThrownBy(() -> as(OWNER, Role.TENANT_ADMIN).deleteOwnTenant())
 				.isInstanceOf(StorageUnavailableException.class);
 		verify(transactional, never()).deleteRows(anyLong());
+	}
+
+	@Test
+	void aFailingIdentityProviderDeletesNothing() {
+		workspace(TenantType.PERSONAL);
+		doThrow(new IdentityProviderException("Keycloak is down")).when(identity).deleteUser("ana-subject");
+
+		assertThatThrownBy(() -> as(OWNER, Role.TENANT_ADMIN).deleteOwnTenant())
+				.isInstanceOf(IdentityProviderException.class);
+		verifyNothingDeleted();
+	}
+
+	@Test
+	void withoutAnIdentityProviderTheDataIsStillDeleted() {
+		workspace(TenantType.PERSONAL);
+		when(identity.isEnabled()).thenReturn(false);
+
+		as(OWNER, Role.TENANT_ADMIN).deleteOwnTenant();
+
+		verify(identity, never()).deleteUser(anyString());
+		verify(transactional).deleteRows(TENANT);
 	}
 
 	@Test

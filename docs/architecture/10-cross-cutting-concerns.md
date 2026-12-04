@@ -50,7 +50,7 @@ first sign-in, or one an `ADMIN` created and invited them to: a `PERSONAL` tenan
   cached account. A new library refreshes `ContentScope`'s library ids.
 - Deleting a workspace (ADR021, `TenantDeletionService`): the owner of a personal workspace (`DELETE /api/tenant`) or
   an `ADMIN` (`DELETE /api/admin/tenants/{id}`) deletes it for good, with its embeddings, files, rows and the account
-  of its user; organizations not yet, libraries never. Embeddings and files go first, the rows last in one
+  of its user, its Keycloak user first; organizations not yet, libraries never. Embeddings and files go first, the rows last in one
   transaction, so a failed deletion can be repeated. `AccountResolver.forgetDeleted` refuses the deleted users'
   tokens. `TenantDeletionIT` checks that no table keeps a row with the tenant's id.
 - Every repository port method that reads or writes tenant data is filtered by tenant. Writes take the one tenant

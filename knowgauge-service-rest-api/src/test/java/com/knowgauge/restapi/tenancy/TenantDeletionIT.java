@@ -56,6 +56,7 @@ import com.knowgauge.core.model.enums.TestCoverageMode;
 import com.knowgauge.core.model.enums.TestDifficulty;
 import com.knowgauge.core.model.enums.TestStatus;
 import com.knowgauge.core.model.enums.VersionOrigin;
+import com.knowgauge.core.port.identity.IdentityProvider;
 import com.knowgauge.core.port.notification.InvitationMailer;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.TestQuestionRepository;
@@ -66,8 +67,8 @@ import com.knowgauge.core.port.storage.StorageService.StoredObject;
 import com.knowgauge.core.port.vectorstore.VectorStore;
 
 /**
- * Deleting a personal workspace with its account (ADR021), against real PostgreSQL schemas; storage and mail are
- * mocked. Each test signs in fresh users, so the workspaces of one test don't meet another's.
+ * Deleting a personal workspace with its account (ADR021), against real PostgreSQL schemas; storage, mail and the
+ * identity provider are mocked. Each test signs in fresh users, so the workspaces of one test don't meet another's.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -107,6 +108,8 @@ class TenantDeletionIT {
 	private StorageService storage;
 	@MockitoBean
 	private InvitationMailer mailer;
+	@MockitoBean
+	private IdentityProvider identity;
 
 	@Autowired
 	private MockMvc mvc;
@@ -134,7 +137,8 @@ class TenantDeletionIT {
 		jdbc = new JdbcTemplate(dataSource);
 		when(storage.put(anyString(), any(), anyLong(), any()))
 				.thenAnswer(inv -> new StoredObject(inv.getArgument(0), "etag", null, inv.getArgument(2), "application/pdf"));
-		clearInvocations(storage);
+		when(identity.isEnabled()).thenReturn(true);
+		clearInvocations(storage, identity);
 		run++;
 	}
 
@@ -152,6 +156,8 @@ class TenantDeletionIT {
 
 		assertThat(rowsOf(anasTenant)).isEmpty();
 		assertThat(tenants.findById(anasTenant)).isEmpty();
+		verify(identity).deleteUser(ana);
+		verify(identity, never()).deleteUser(boris);
 		assertThat(users.findByExternalId(ana)).isEmpty();
 		assertThat(vectorStore.findByTenantIdAndChunkIdAndEmbeddingModel(anasTenant, 1L, MODEL)).isEmpty();
 		verify(storage).delete(startsWith(anasTenant + "/"));
@@ -177,6 +183,7 @@ class TenantDeletionIT {
 
 		assertThat(rowsOf(carlsTenant)).isEmpty();
 		assertThat(users.findByExternalId(carl)).isEmpty();
+		verify(identity).deleteUser(carl);
 		mvc.perform(delete("/api/admin/tenants/" + carlsTenant).with(user(ADMIN))).andExpect(status().isNotFound());
 	}
 
@@ -193,6 +200,7 @@ class TenantDeletionIT {
 
 		assertThat(tenants.findById(dorasTenant)).isPresent();
 		assertThat(users.findByExternalId(dora)).isPresent();
+		verify(identity, never()).deleteUser(anyString());
 	}
 
 	@Test

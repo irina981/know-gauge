@@ -24,15 +24,20 @@ everything in it. Organizations cannot be deleted yet; a shared library never.
   - the tenant;
   - its embeddings (`vectors` schema);
   - its documents' files in MinIO.
+  - the users' Keycloak users with their sessions (`IdentityProvider.deleteUser`, KG-52), so they can no longer sign
+    in. Without a configured identity provider (no client secret) this step is skipped with a warning.
 - Participants' attempts are the workspace's data and go with it: their result links (`/r/{token}`) stop working.
 - Ids of the deleted users stay where other tenants' rows name them without a foreign key (`created_by`, `user_id`,
   `actor_user_id`), as they do for any user.
 
 **Order**
-- `TenantDeletionServiceImpl` is not transactional. It deletes the embeddings (vector transaction), then the files, then
-  all rows in one short transaction of the main schema (`TenantRepository.deleteWithUsersAndContent`).
+- `TenantDeletionServiceImpl` is not transactional. It deletes the Keycloak users first, then the embeddings (vector
+  transaction), then the files, then all rows in one short transaction of the main schema
+  (`TenantRepository.deleteWithUsersAndContent`).
 - Whatever fails stops the deletion before the rows: the tenant is still there, and the same call can simply be
-  repeated. A file that is already gone counts as deleted.
+  repeated. A file or Keycloak user that is already gone counts as deleted.
+- The Keycloak user goes first: if Keycloak fails, nothing is deleted and the owner can still sign in and try again. If
+  a later step fails, the owner's token works until it expires, and after that an `ADMIN` repeats the deletion.
 - Content tables have no foreign key to `tenants` (V1), so the repository deletes the parents (`tests`, `topics`) by
   `tenant_id` and lets `ON DELETE CASCADE` take the children. `TenantDeletionIT` checks every table with a `tenant_id`
   column, so a table added later is covered without changing the test.
@@ -74,4 +79,4 @@ admins may), so it is left for later.
 * [ADR015 – Admins create workspaces and invite](ADR015-admins-create-workspaces-and-invite.md)
 * [ADR017 – Permissions per role](ADR017-permissions-per-role.md)
 * [ADR019 – Token usage table](ADR019-token-usage-table.md)
-* Linear: KG-13 (Delete workspace), KG-51 (endpoints with cascades)
+* Linear: KG-13 (Delete workspace), KG-51 (endpoints with cascades), KG-52 (remove the Keycloak users)
