@@ -64,6 +64,20 @@ exactly one workspace and cannot stay without one. A shared library is never del
   until an `ADMIN` deletes it. Personal workspaces left before this change are deleted the same way, by an `ADMIN`.
 - The invitation email says so, and the UI's join page must warn before accepting.
 
+**Leaving an organization** (KG-77)
+- A member leaves their organization, whatever their role: `POST /api/me/leave`, from Settings → Profile. A user has
+  one workspace and cannot stay without one, so leaving deletes their account, not a workspace: the Keycloak user
+  first, then the `users` row is soft deleted (`deleted_by` = the user), in one short transaction
+  (`TenantLeavingServiceImpl`). Their tokens are refused at once, as above.
+- Everything they created stays in the organization: topics, documents, tests, attempts, invitations, events and
+  token usage. The `created_by` ids keep naming the kept row, so the API still gives the creator's name, with
+  `createdByLeft` on tests (`UserRepository.findDeletedUserName`); the UI shows "Name (left)".
+- `409` (`TenantLeavingConflictException`) for the last `TENANT_ADMIN` (another one comes from an invitation as
+  `TENANT_ADMIN` or a role change, KG-74), for a personal workspace (deleted, not left) and for an `ADMIN` (KG-70).
+  Refused without a signed-in user (mode `fixed`).
+- Two last admins leaving at the same moment could both pass the check; the organization is then left without a
+  tenant admin until an `ADMIN` invites one. Accepted for now: rare, and recoverable.
+
 ## Context
 The privacy page promised deletion by email, and there was no way to delete an account or its data (KG-13). Every user
 has exactly one workspace (ADR015), and a personal workspace belongs to its one user: keeping an account without its

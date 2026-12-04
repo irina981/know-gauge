@@ -2,6 +2,7 @@ package com.knowgauge.contract.api;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
@@ -43,4 +44,13 @@ public interface AccountApi {
 	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Usage returned"),
 			@ApiResponse(responseCode = "401", description = "Not signed in (security mode oidc)") })
 	ResponseEntity<UsageSummaryDto> usage();
+
+	@PostMapping("/api/me/leave")
+	@Operation(summary = "Leave the organization", description = "The signed-in member leaves their organization, whatever their role in it (KG-77): their account is deleted, the sign-in for good, and everything they created (topics, documents, tests, attempts) stays in the organization, still naming them as its creator. The caller's token is refused afterwards: sign out.")
+	@ApiResponses({ @ApiResponse(responseCode = "204", description = "Left; the account is deleted"),
+			@ApiResponse(responseCode = "401", description = "Not signed in"),
+			@ApiResponse(responseCode = "403", description = "Sign-in is off (security mode fixed)"),
+			@ApiResponse(responseCode = "409", description = "Not an organization, the last TENANT_ADMIN of it, or an ADMIN, whose account is never deleted"),
+			@ApiResponse(responseCode = "503", description = "The sign-in service failed; nothing changed, try again") })
+	ResponseEntity<Void> leaveTenant();
 }

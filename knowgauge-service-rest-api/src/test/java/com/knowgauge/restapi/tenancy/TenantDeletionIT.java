@@ -292,6 +292,57 @@ class TenantDeletionIT {
 		mvc.perform(get("/api/me").with(user(fay))).andExpect(status().isOk());
 	}
 
+	/** KG-77: a member leaves; their account goes, what they created stays and still names them. */
+	@Test
+	void aMemberLeavesTheOrganizationAndTheirContentStays() throws Exception {
+		long organization = organization();
+		String kim = member("kim-" + run, organization, Role.TENANT_ADMIN);
+		String leo = member("leo-" + run, organization, Role.TENANT_USER);
+		fill(kim, organization);
+		long leoId = users.findByExternalId(leo).orElseThrow().getId();
+		jdbc.update("UPDATE tests SET created_by = ? WHERE tenant_id = ?", leoId, organization);
+		jdbc.update("UPDATE topics SET created_by = ? WHERE tenant_id = ?", leoId, organization);
+		Map<String, Integer> before = rowsOf(organization);
+
+		mvc.perform(post("/api/me/leave").with(user(leo))).andExpect(status().isNoContent());
+
+		verify(identity).deleteUser(leo);
+		verify(identity, never()).deleteUser(kim);
+		assertThat(users.findByExternalId(leo)).isEmpty();
+		assertThat(jdbc.queryForObject("SELECT deleted_by FROM users WHERE id = ? AND deleted_at IS NOT NULL",
+				Long.class, leoId)).isEqualTo(leoId);
+		before.computeIfPresent("users", (table, count) -> count - 1);
+		assertThat(rowsOf(organization)).isEqualTo(before);
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM token_usage WHERE tenant_id = ?", Integer.class,
+				organization)).isPositive();
+		mvc.perform(get("/api/me").with(user(leo))).andExpect(status().isUnauthorized());
+
+		var testList = json.readTree(mvc.perform(get("/api/tests").with(user(kim))).andExpect(status().isOk())
+				.andReturn().getResponse().getContentAsString());
+		assertThat(testList.findValuesAsText("createdByName")).containsOnly(leo);
+		assertThat(testList.findValues("createdByLeft")).allMatch(value -> value.asBoolean());
+	}
+
+	/** KG-77: the last tenant admin stays until there is another; a personal workspace is deleted, not left. */
+	@Test
+	void theLastTenantAdminCannotLeave() throws Exception {
+		long organization = organization();
+		String mia = member("mia-" + run, organization, Role.TENANT_ADMIN);
+		member("ned-" + run, organization, Role.TENANT_VIEWER);
+
+		mvc.perform(post("/api/me/leave").with(user(mia))).andExpect(status().isConflict());
+		assertThat(users.findByExternalId(mia)).isPresent();
+
+		member("ola-" + run, organization, Role.TENANT_ADMIN);
+		mvc.perform(post("/api/me/leave").with(user(mia))).andExpect(status().isNoContent());
+		assertThat(users.findByExternalId(mia)).isEmpty();
+
+		String pia = "pia-" + run;
+		signIn(pia);
+		mvc.perform(post("/api/me/leave").with(user(pia))).andExpect(status().isConflict());
+		verify(identity, never()).deleteUser(pia);
+	}
+
 	// ---------------- helpers ----------------
 
 	/** A topic, an ingested-looking document with an embedding, a published test with an attempt and an invitation. */

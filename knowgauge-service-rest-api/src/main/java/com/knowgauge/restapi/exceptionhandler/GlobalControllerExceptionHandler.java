@@ -46,6 +46,7 @@ import com.knowgauge.core.exception.ReadOnlyContentException;
 import com.knowgauge.core.exception.ResourceNotFoundException;
 import com.knowgauge.core.exception.AttemptConflictException;
 import com.knowgauge.core.exception.TenantDeletionConflictException;
+import com.knowgauge.core.exception.TenantLeavingConflictException;
 import com.knowgauge.core.exception.TenantInvitationConflictException;
 import com.knowgauge.core.exception.TenantInvitationForbiddenException;
 import com.knowgauge.core.exception.TenantAccessDeniedException;
@@ -336,6 +337,15 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
 			TenantDeletionConflictException ex) {
 		HttpErrorInfo responseBody = createHttpErrorInfo(HttpStatus.CONFLICT, request, ex);
 		log.warn("Workspace deletion refused: {}", ex.getMessage());
+		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.CONFLICT, request);
+	}
+
+	// Leaving an organization (KG-77)
+	@ExceptionHandler(TenantLeavingConflictException.class)
+	public ResponseEntity<Object> handleTenantLeavingConflictException(WebRequest request,
+			TenantLeavingConflictException ex) {
+		HttpErrorInfo responseBody = createHttpErrorInfo(HttpStatus.CONFLICT, request, ex);
+		log.warn("Leaving the organization refused: {}", ex.getMessage());
 		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.CONFLICT, request);
 	}
 

@@ -37,6 +37,7 @@ public interface TestMapper {
 	 * -> List<TopicDto> automatically.
 	 */
 	@Mapping(target = "createdByName", source = "createdBy", qualifiedByName = "userName")
+	@Mapping(target = "createdByLeft", source = "createdBy", qualifiedByName = "userLeft")
 	@Mapping(target = "readOnly", source = ".", qualifiedByName = "testReadOnly")
 	TestDto toDto(Test test);
 }

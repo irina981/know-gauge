@@ -19,4 +19,8 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, Long> {
 	/** Native: the entity's restriction hides deleted users from JPQL (KG-80). */
 	@Query(value = "SELECT EXISTS (SELECT 1 FROM users WHERE external_id = :externalId AND deleted_at IS NOT NULL)", nativeQuery = true)
 	boolean existsDeletedByExternalId(String externalId);
+
+	/** Native, as above: the display name, else the email, of a deleted user. */
+	@Query(value = "SELECT COALESCE(display_name, email) FROM users WHERE id = :id AND deleted_at IS NOT NULL", nativeQuery = true)
+	Optional<String> findDeletedUserName(Long id);
 }

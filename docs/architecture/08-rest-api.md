@@ -74,6 +74,7 @@ not an organization, except `DELETE /api/tenant`, which is also for the owner of
 | GET | `/me/preferences` | – | `200 UserPreferencesDto {theme}` (`LIGHT`/`DARK`/`SYSTEM`; `null` = never chosen, the app default). Stored as JSON in `users.preferences_json`. All `null` when there is no user row (mode `fixed`) |
 | PUT | `/me/preferences` | `UserPreferencesDto` | `200 UserPreferencesDto`. Replaces all settings. `400` unknown value, `404` no user row (mode `fixed`) |
 | GET | `/me/usage` | – | `200 UsageSummaryDto`: the own tenant's topics, documents (and ingested), storage bytes, plus this calendar month (UTC): tests created, AI-written question versions (`GENERATED` + `REGENERATED`), submitted attempts and LLM input/output tokens from `generation_runs`. The shared library is not counted; embedding tokens are not tracked yet |
+| POST | `/me/leave` | – | `204`: the signed-in member, of any role, leaves their organization (KG-77, ADR021): their Keycloak user is deleted and their `users` row soft deleted; their token is refused afterwards. What they created stays, and `TestDto.createdByLeft` marks its creator. `403` mode `fixed`, `409` the last `TENANT_ADMIN`, a personal workspace, or an `ADMIN` (KG-70), `503` the sign-in service failed (nothing changed) |
 
 ## Content – `ContentController` (`/api/content`)
 

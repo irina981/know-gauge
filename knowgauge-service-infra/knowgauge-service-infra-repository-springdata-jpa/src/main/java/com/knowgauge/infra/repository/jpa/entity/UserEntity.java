@@ -60,7 +60,10 @@ public class UserEntity extends AuditableEntity {
 	@Column(name = "display_name", length = 200)
 	private String displayName;
 
-	/** Set only by {@code TenantJpaRepositoryAdapter.deleteWithUsersAndContent} (KG-80). */
+	/**
+	 * Set only by native updates: {@code TenantJpaRepositoryAdapter.deleteWithUsersAndContent} (KG-80) and
+	 * {@code UserJpaRepositoryAdapter.softDelete} (KG-77).
+	 */
 	@Column(name = "deleted_at", insertable = false, updatable = false)
 	private Instant deletedAt;
 

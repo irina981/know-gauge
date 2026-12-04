@@ -88,6 +88,21 @@ public class UserJpaRepositoryAdapter implements UserRepository {
 	}
 
 	@Override
+	public Optional<String> findDeletedUserName(Long id) {
+		return jpaRepository.findDeletedUserName(id);
+	}
+
+	@Override
+	public boolean softDelete(Long id, Long deletedBy) {
+		em.flush();
+		int users = em.createNativeQuery("UPDATE users SET deleted_at = CURRENT_TIMESTAMP, deleted_by = :deletedBy"
+				+ " WHERE id = :id AND deleted_at IS NULL").setParameter("id", id).setParameter("deletedBy", deletedBy)
+				.executeUpdate();
+		em.clear();
+		return users > 0;
+	}
+
+	@Override
 	public Page<UserSummary> findUserSummaries(UserSearch search, Pageable pageable, Instant usageFrom,
 			Instant usageTo) {
 		StringBuilder where = new StringBuilder(" where 1 = 1");

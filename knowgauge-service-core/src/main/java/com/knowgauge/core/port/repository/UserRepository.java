@@ -26,6 +26,22 @@ public interface UserRepository {
 	boolean isDeleted(String externalId);
 
 	/**
+	 * The name of a deleted user (KG-80), whose row the other queries leave out: someone who left their organization
+	 * (KG-77) stays named on what they created.
+	 *
+	 * @return the display name, else the email; empty when the user is not deleted or unknown
+	 */
+	Optional<String> findDeletedUserName(Long id);
+
+	/**
+	 * Soft deletes one user (KG-77): {@code deleted_at} and {@code deleted_by} are set, the row with its email, name and
+	 * roles stays.
+	 *
+	 * @return whether the user was there and not deleted yet
+	 */
+	boolean softDelete(Long id, Long deletedBy);
+
+	/**
 	 * Users of every tenant for the admin list (KG-76), without the system user and deleted users, filtered, sorted by
 	 * {@link UserSearch#SORTABLE} properties and paged, with their roles. Tests and tokens count in [usageFrom,
 	 * usageTo).
