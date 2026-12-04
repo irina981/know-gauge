@@ -20,6 +20,14 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.experimental.SuperBuilder;
 
+/**
+ * How one LLM call for a test was made: prompt as sent, chunks, raw response.
+ * Deleted with its test or question.
+ * <p>
+ * Its tokens are also written to {@link TokenUsageEntity}, on purpose: that
+ * row is kept after the test is deleted and is what limits and usage sum
+ * (ADR019). Don't count usage from this table.
+ */
 @Entity
 @Table(name = "generation_runs")
 @Getter

@@ -17,7 +17,14 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Insert-only (ADR019). */
+/**
+ * Tokens of one AI call, for limits and usage (ADR019). Insert-only.
+ * <p>
+ * Shares tenant, purpose, model, tokens and test with {@link GenerationRunEntity}
+ * on purpose: this row outlives its test or document and also covers
+ * embeddings, while a generation run holds the prompt and response and is
+ * deleted with its test. Sum this table for usage, never generation runs.
+ */
 @Entity
 @Table(name = "token_usage")
 @Getter

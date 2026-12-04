@@ -78,9 +78,20 @@ All Flyway scripts live in `knowgauge-service-rest-api/src/main/resources/db/`:
 | `test_question_version_options` | FK version (cascade), `UNIQUE(version_id, option_letter)`, letter CHECK | `text`, `correct`, `flagged`, `suggested_text`, `flag_reason`. Insert-only |
 | `test_events` | FK test and question (cascade), event-type CHECK | **Append-only** history: actor, from/to version, comment, `payload_json JSONB` |
 | `generation_runs` | FK test and question (cascade), purpose/status CHECKs | One row per LLM call: model, prompt template, chunks, prompt as sent, request params, raw response, tokens, finish reason |
+| `token_usage` | No FKs (`test_id`, `document_id` are plain numbers), purpose CHECK, index `(tenant_id, occurred_at)` | One row per AI call, embeddings included: tenant, user, purpose, model, tokens, cost at that moment ([ADR019](../adr/ADR019-token-usage-table.md)). Insert-only; only deleting the tenant removes rows |
 | `test_used_chunks` / `test_covered_topics` / `test_covered_documents` | Composite PKs, cascade FKs | `@ManyToMany` join tables on `TestEntity` |
 | `attempts`, `attempt_answers`, `attempt_answer_chosen_options` | Cascades, CHECKs. `attempt_answers.question_version_id` FK → versions | Written by `AttemptServiceImpl`; `uk_attempt_answers_attempt_question` also guards against a double submit |
 | `test_invitations` | FK test (cascade), unique token, unique `(test_id, email)`. `attempts.invitation_id` FK (set null) with a partial unique index: one attempt per invitation | Written by `InvitationTransactionalServiceImpl`; `tests.public_token` (nullable until shared, `SharedLinkService`) and `attempts.public_token` (unique) hold the link tokens |
+
+> **`generation_runs` and `token_usage` share data on purpose.** Each LLM call writes a row to both, with the same
+> tenant, purpose, model, tokens and test. They have different purposes and are kept for different lengths of time:
+> - `generation_runs` records **how a test was made**: prompt as sent, chunks, raw response. It holds the user's text,
+>   so it is deleted with its test or question.
+> - `token_usage` records **what was used**: limits, the usage pages and the admin list sum it. It outlives tests and
+>   documents (otherwise deleting a test would lower the usage) and also counts embeddings, which have no test.
+>
+> Neither can replace the other ([ADR019](../adr/ADR019-token-usage-table.md), option 3). Never sum `generation_runs`
+> for usage or limits.
 
 Slots and versions reference each other (`current_version_id` ↔ `question_id`). New questions are therefore
 saved in three steps inside one transaction: slot, then version 1, then the slot's pointer.
