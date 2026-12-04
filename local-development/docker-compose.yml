@@ -72,7 +72,7 @@ services:
 
   # Sign-in (ADR010): Keycloak with the knowgauge realm imported on the first start from ../keycloak/knowgauge-realm.json,
   # the template shared with deploy/ (its ${VAR:default} placeholders are filled from the environment below), plus the
-  # local demo users alice / bob from keycloak/knowgauge-users-0.json. Used when the app runs with
+  # local demo users from keycloak/knowgauge-users-0.json. Used when the app runs with
   # KG_SECURITY_MODE=oidc. Admin console: http://localhost:8180 (KC_BOOTSTRAP_ADMIN_*, master realm).
   # Registration and password-reset emails go to Mailpit. Its tables are in the keycloak schema of the shared Postgres;
   # the realm is imported only while it does not exist there (delete the db_data volume to import it again).

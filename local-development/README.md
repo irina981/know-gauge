@@ -118,7 +118,6 @@ password → sign in. The one-shot service `keycloak-setup` prepares an existing
 |---|---|---|
 | `admin@knowgauge.local` (`KG_ADMIN_EMAIL`) | `admin-pass` (`KG_ADMIN_PASSWORD`) | `ADMIN` (granted by the app at sign-in, `kg.account.admin-emails`) + `TENANT_ADMIN` of their own tenant |
 | `alice@knowgauge.local` | `alice-pass` | `TENANT_ADMIN` of their own tenant |
-| `bob@knowgauge.local` | `bob-pass` | `TENANT_ADMIN` of their own tenant |
 | `olivia@brightline.local` | `olivia-pass` | `TENANT_ADMIN` of the seeded organization **Brightline Logistics** (`R__dev_workspaces.sql`) |
 | `uma@brightline.local` | `uma-pass` | `TENANT_USER` of Brightline Logistics |
 | `victor@brightline.local` | `victor-pass` | `TENANT_VIEWER` of Brightline Logistics |
@@ -133,7 +132,7 @@ To call the API without the UI, get a token for a local user and send it as `Aut
 into Swagger UI's **Authorize**):
 
 ```bash
-curl -s -d grant_type=password -d client_id=knowgauge-ui -d username=bob@knowgauge.local -d password=bob-pass http://localhost:8180/realms/knowgauge/protocol/openid-connect/token
+curl -s -d grant_type=password -d client_id=knowgauge-ui -d username=alice@knowgauge.local -d password=alice-pass http://localhost:8180/realms/knowgauge/protocol/openid-connect/token
 ```
 
 ## Useful URLs
