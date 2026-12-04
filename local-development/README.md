@@ -122,6 +122,7 @@ password → sign in. The one-shot service `keycloak-setup` prepares an existing
 | `uma@brightline.local` | `uma-pass` | `TENANT_USER` of Brightline Logistics |
 | `victor@brightline.local` | `victor-pass` | `TENANT_VIEWER` of Brightline Logistics |
 | `petra@knowgauge.local` | `petra-pass` | `TENANT_ADMIN` of a personal workspace with topics and documents |
+| `nina@knowgauge.local` | `nina-pass` | `TENANT_ADMIN` of a second personal workspace with topics and documents |
 
 The Keycloak admin console (http://localhost:8180, master realm) has its own login: `KC_BOOTSTRAP_ADMIN_USERNAME` /
 `KC_BOOTSTRAP_ADMIN_PASSWORD`, `admin` / `admin` by default. The realm is imported only when it doesn't exist yet:

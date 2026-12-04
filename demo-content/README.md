@@ -8,7 +8,7 @@ Sources for the sample documents that the `local` profile uploads at startup (`D
 | `office-guides/` | Corvane Systems › Office Guides (9000) | 3 office guides with the same 4 subjects each, written for **focused** tests |
 | `gradovi-srbije/` | Gradovi Srbije (10000) | 4 Serbian city guides (Latin script) with the same 4 sections each; real facts |
 | `english-lessons/` | English Lessons (B1–B2) (12000) | 4 English lessons for intermediate learners with the same 4 sections each |
-| `brightline/` | *Organization Brightline Logistics* (`R__dev_workspaces.sql`, 900110–900200) | 3 procedures for **Brightline Logistics**, a fictional logistics company: the seeded organization workspace, not the shared library |
+| `brightline/` | *Organization Brightline Logistics* (`R__dev_workspaces.sql`, topics 2–4) | 3 procedures for **Brightline Logistics**, a fictional logistics company: the seeded organization workspace, not the shared library |
 | `algorithms/` | *Not seeded for now* (was Programming › Algorithms for Coding Interviews, 5000) | 4 documents of interview algorithm patterns; every pattern has idea, when to use it, complexity, sample tasks. Sources only; see `TODO.md` 3.1 |
 | – | AI in Day-to-Day Work (11000) | 9 tutorials in 3 sub-topics, provided as PDFs only (no source folder); see "AI in Day-to-Day Work" below |
 | – | Programming › Java (2000) | 7 lessons provided as PDFs only (no source folder); see "Java" below |

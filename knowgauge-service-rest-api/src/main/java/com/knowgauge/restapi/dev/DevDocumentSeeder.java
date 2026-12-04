@@ -28,9 +28,10 @@ public class DevDocumentSeeder {
 	/** The tenant of the seeded topic tree (R__dev_seed_topics.sql). */
 	private static final long DEV_TENANT_ID = 1L;
 
-	/** The seeded organization and personal workspace (R__dev_workspaces.sql). */
-	private static final long DEV_ORGANIZATION_ID = 900001L;
-	private static final long DEV_PERSONAL_ID = 900002L;
+	/** The seeded organization and personal workspaces (R__dev_workspaces.sql). */
+	private static final long DEV_ORGANIZATION_ID = 2L;
+	private static final long DEV_PERSONAL_ID = 3L;
+	private static final long DEV_SECOND_PERSONAL_ID = 4L;
 
 	@Bean
 	CommandLineRunner seedDocuments(DocumentService documentService, DocumentRepository documentRepository,
@@ -50,6 +51,8 @@ public class DevDocumentSeeder {
 					DEV_ORGANIZATION_ID, ORGANIZATION_DOCUMENTS));
 			executionContext.runAsSystem(DEV_PERSONAL_ID,
 					() -> seedAll(documentService, documentRepository, DEV_PERSONAL_ID, PERSONAL_DOCUMENTS));
+			executionContext.runAsSystem(DEV_SECOND_PERSONAL_ID, () -> seedAll(documentService, documentRepository,
+					DEV_SECOND_PERSONAL_ID, SECOND_PERSONAL_DOCUMENTS));
 		};
 	}
 
@@ -153,16 +156,21 @@ public class DevDocumentSeeder {
 
 	/** Documents of the seeded organization (sources in demo-content/brightline). */
 	private static final List<SeedDocument> ORGANIZATION_DOCUMENTS = List.of(
-			new SeedDocument(900110L, "Warehouse Safety Rules", "Brightline - Warehouse Safety Rules.pdf"),
-			new SeedDocument(900120L, "Packing and Shipping Guide", "Brightline - Packing and Shipping Guide.pdf"),
-			new SeedDocument(900200L, "Claims and Returns Procedure", "Brightline - Claims and Returns Procedure.pdf"));
+			new SeedDocument(2L, "Warehouse Safety Rules", "Brightline - Warehouse Safety Rules.pdf"),
+			new SeedDocument(3L, "Packing and Shipping Guide", "Brightline - Packing and Shipping Guide.pdf"),
+			new SeedDocument(4L, "Claims and Returns Procedure", "Brightline - Claims and Returns Procedure.pdf"));
 
-	/** Documents of the seeded personal workspace: copies of two library documents. */
+	/** Documents of Petra's personal workspace: copies of two library documents. */
 	private static final List<SeedDocument> PERSONAL_DOCUMENTS = List.of(
-			new SeedDocument(900300L, "Modern Java: Streams, Records, Optionals",
+			new SeedDocument(5L, "Modern Java: Streams, Records, Optionals",
 					"Java - 02 Modern Java Streams Records Optionals.pdf"),
-			new SeedDocument(900400L, "Prompting: From Vague Requests to Useful Outputs",
+			new SeedDocument(6L, "Prompting: From Vague Requests to Useful Outputs",
 					"AI at Work - 02 Prompting for Useful Results.pdf"));
+
+	/** Documents of Nina's personal workspace: copies of two library documents. */
+	private static final List<SeedDocument> SECOND_PERSONAL_DOCUMENTS = List.of(
+			new SeedDocument(7L, "System Design Fundamentals", "System Design - 01 System Design Fundamentals.pdf"),
+			new SeedDocument(8L, "Lesson 2 – Work and Careers", "English Lessons - Lesson 2 Work.pdf"));
 
 	private void seedAll(DocumentService documentService, DocumentRepository documentRepository, long tenantId,
 			List<SeedDocument> documents) {

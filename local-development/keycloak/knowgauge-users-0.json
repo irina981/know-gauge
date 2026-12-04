@@ -76,6 +76,19 @@
         { "type": "password", "value": "petra-pass", "temporary": false }
       ],
       "realmRoles": ["default-roles-knowgauge"]
+    },
+    {
+      "id": "0e000000-0000-4000-8000-000000000005",
+      "username": "nina@knowgauge.local",
+      "email": "nina@knowgauge.local",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Nina",
+      "lastName": "Personal",
+      "credentials": [
+        { "type": "password", "value": "nina-pass", "temporary": false }
+      ],
+      "realmRoles": ["default-roles-knowgauge"]
     }
   ]
 }

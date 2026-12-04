@@ -16,6 +16,5 @@ FROM (VALUES ('kg.settings.tenant.monthly-token-limit'),
              ('kg.settings.tenant.pages-per-document')) AS k(setting_key)
 ON CONFLICT ON CONSTRAINT uq_settings_key DO NOTHING;
 
--- Personal tenants created on sign-in get ids after the library, and below the seeded workspaces'
--- (R__dev_workspaces.sql).
-SELECT setval(pg_get_serial_sequence('tenants', 'id'), GREATEST((SELECT MAX(id) FROM tenants WHERE id < 900000), 1));
+-- Tenants created later get ids after the library (R__dev_workspaces.sql moves it past its own tenants too).
+SELECT setval(pg_get_serial_sequence('tenants', 'id'), (SELECT MAX(id) FROM tenants));
