@@ -1,0 +1,77 @@
+# ADR021 - Delete a personal workspace with its account
+* Date: Dec 4, 2026
+* Status: ACCEPTED
+* Author: Irina Mijatovic
+
+## Decision
+A personal workspace and its user's account are one thing: deleting the workspace deletes the account, for good, with
+everything in it. Organizations cannot be deleted yet; a shared library never.
+
+**Who**
+- The owner deletes their own personal workspace: `DELETE /api/tenant` (the `/api/tenant/**` path that a tenant admin
+  of an organization will use later). The owner is `tenants.owner_user_id`; being `TENANT_ADMIN` is not enough.
+- An `ADMIN` deletes any personal workspace, their own included: `DELETE /api/admin/tenants/{id}`.
+- `RolePermissions.requireDeleteTenant` decides (`403` otherwise). Unlike the other checks it also refuses work without a
+  signed-in user, so nothing is deleted in security mode `fixed`.
+- An organization or a library is `409` (`TenantDeletionConflictException`), an unknown id `404`.
+
+**What goes**
+- Hard delete, nothing kept for undoing it:
+  - every row with the tenant's `tenant_id`: topics, documents, chunks, tests with their questions, versions, events,
+    generation runs, attempts, answers, shared links and invitations;
+  - the workspace invitations, the tenant's settings and its `token_usage` (ADR019; triggers on `tenants`);
+  - the users whose tenant it is (their roles cascade);
+  - the tenant;
+  - its embeddings (`vectors` schema);
+  - its documents' files in MinIO.
+- Participants' attempts are the workspace's data and go with it: their result links (`/r/{token}`) stop working.
+- Ids of the deleted users stay where other tenants' rows name them without a foreign key (`created_by`, `user_id`,
+  `actor_user_id`), as they do for any user.
+
+**Order**
+- `TenantDeletionServiceImpl` is not transactional. It deletes the embeddings (vector transaction), then the files, then
+  all rows in one short transaction of the main schema (`TenantRepository.deleteWithUsersAndContent`).
+- Whatever fails stops the deletion before the rows: the tenant is still there, and the same call can simply be
+  repeated. A file that is already gone counts as deleted.
+- Content tables have no foreign key to `tenants` (V1), so the repository deletes the parents (`tests`, `topics`) by
+  `tenant_id` and lets `ON DELETE CASCADE` take the children. `TenantDeletionIT` checks every table with a `tenant_id`
+  column, so a table added later is covered without changing the test.
+
+**Tokens of deleted users**
+- An access token stays valid until it expires (5 minutes in the realm), and the first request with an unknown subject
+  creates a new user and workspace (ADR010). `AccountResolver.forgetDeleted` therefore refuses the deleted subjects'
+  tokens (`401`) for an hour. A new sign-up with the same email gets a new subject and is not affected.
+- The refusal is kept in memory, which is enough for the single app instance of `deploy/`.
+
+## Context
+The privacy page promised deletion by email, and there was no way to delete an account or its data (KG-13). Every user
+has exactly one workspace (ADR015), and a personal workspace belongs to its one user: keeping an account without its
+workspace, or the other way round, has no use.
+
+Deleting an organization raises questions not decided yet (what happens to its members' accounts, who of its tenant
+admins may), so it is left for later.
+
+## Options Considered
+### Option 1 (SELECTED): Hard delete, external stores first, rows last
+#### Consequences
+* Adopted because: nothing personal stays behind, and a failure leaves a workspace that can be deleted again.
+* Adopted despite: a failure after some files are gone leaves a workspace with documents whose files are missing, until
+  the deletion is repeated.
+
+### Option 2: Soft delete (mark the tenant deleted, clean up later)
+#### Consequences
+* Rejected because: every query would have to skip deleted tenants, and the data would stay longer than the user
+  expects.
+* Rejected despite: an accidental deletion could be undone.
+
+### Option 3: Rows first, then embeddings and files
+#### Consequences
+* Rejected because: after the rows are gone nothing points to the leftovers, so a failure leaves them for good.
+
+## Supporting Material
+* [ADR010 – Keycloak sign-in and personal tenants](ADR010-keycloak-sign-in-and-personal-tenants.md)
+* [ADR011 – One Postgres with three schemas](ADR011-one-postgres-with-three-schemas.md) (no cross-schema transaction)
+* [ADR015 – Admins create workspaces and invite](ADR015-admins-create-workspaces-and-invite.md)
+* [ADR017 – Permissions per role](ADR017-permissions-per-role.md)
+* [ADR019 – Token usage table](ADR019-token-usage-table.md)
+* Linear: KG-13 (Delete workspace), KG-51 (endpoints with cascades)

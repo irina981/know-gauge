@@ -88,6 +88,11 @@ public class PgVectorStore implements VectorStore {
 	}
 
 	@Override
+	public long deleteByTenantId(Long tenantId) {
+		return jpaRepository.deleteByTenantId(tenantId);
+	}
+
+	@Override
 	public List<ChunkEmbedding> saveAll(List<ChunkEmbedding> embeddings) {
 		return jpaRepository.saveAll(embeddings.stream().map(mapper::toEntity).toList()).stream().map(mapper::toDomain)
 				.toList();

@@ -1,0 +1,148 @@
+package com.knowgauge.core.service.tenant;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.Set;
+
+import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
+
+import com.knowgauge.core.context.ExecutionContext;
+import com.knowgauge.core.exception.PermissionDeniedException;
+import com.knowgauge.core.exception.ResourceNotFoundException;
+import com.knowgauge.core.exception.StorageNotFoundException;
+import com.knowgauge.core.exception.StorageUnavailableException;
+import com.knowgauge.core.exception.TenantDeletionConflictException;
+import com.knowgauge.core.model.Tenant;
+import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.Role;
+import com.knowgauge.core.model.enums.TenantType;
+import com.knowgauge.core.port.repository.DocumentRepository;
+import com.knowgauge.core.port.repository.TenantRepository;
+import com.knowgauge.core.port.repository.TestRepository;
+import com.knowgauge.core.port.repository.UserRepository;
+import com.knowgauge.core.port.storage.StorageService;
+import com.knowgauge.core.service.access.RolePermissions;
+
+/** Deleting a personal workspace with its account (ADR021). */
+class TenantDeletionServiceImplTest {
+
+	private static final long TENANT = 7L;
+	private static final long OWNER = 70L;
+	private static final long SOMEONE = 71L;
+
+	private final TenantRepository tenants = mock(TenantRepository.class);
+	private final UserRepository users = mock(UserRepository.class);
+	private final DocumentRepository documents = mock(DocumentRepository.class);
+	private final StorageService storage = mock(StorageService.class);
+	private final ExecutionContext context = mock(ExecutionContext.class);
+	private final TenantDeletionTransactionalServiceImpl transactional = mock(TenantDeletionTransactionalServiceImpl.class);
+
+	private TenantDeletionService as(long userId, Role role) {
+		when(context.tenantId()).thenReturn(TENANT);
+		when(context.userId()).thenReturn(OptionalLong.of(userId));
+		RolePermissions permissions = new RolePermissions(() -> Optional.of(Set.of(role)), context,
+				mock(TestRepository.class));
+		return new TenantDeletionServiceImpl(tenants, users, documents, storage, permissions, context, transactional);
+	}
+
+	private void workspace(TenantType type) {
+		when(tenants.findById(TENANT)).thenReturn(
+				Optional.of(Tenant.builder().id(TENANT).type(type).name("Ana's workspace").ownerUserId(OWNER).build()));
+		when(users.findByTenantId(TENANT))
+				.thenReturn(List.of(User.builder().id(OWNER).tenantId(TENANT).externalId("ana-subject").build()));
+		when(documents.findStorageKeysByTenantId(TENANT)).thenReturn(List.of("7/a.pdf", "7/b.pdf"));
+	}
+
+	@Test
+	void theOwnerDeletesFilesAndEmbeddingsBeforeTheRows() {
+		workspace(TenantType.PERSONAL);
+
+		TenantDeletionService.DeletedTenant deleted = as(OWNER, Role.TENANT_ADMIN).deleteOwnTenant();
+
+		assertThat(deleted.tenantId()).isEqualTo(TENANT);
+		assertThat(deleted.userSubjects()).containsExactly("ana-subject");
+		InOrder order = inOrder(transactional, storage);
+		order.verify(transactional).deleteEmbeddings(TENANT);
+		order.verify(storage).delete("7/a.pdf");
+		order.verify(storage).delete("7/b.pdf");
+		order.verify(transactional).deleteRows(TENANT);
+	}
+
+	@Test
+	void anAdminDeletesSomeoneElsesWorkspace() {
+		workspace(TenantType.PERSONAL);
+
+		as(SOMEONE, Role.ADMIN).deleteTenant(TENANT);
+
+		verify(transactional).deleteRows(TENANT);
+	}
+
+	@Test
+	void anotherUserDeletesNothing() {
+		workspace(TenantType.PERSONAL);
+
+		assertThatThrownBy(() -> as(SOMEONE, Role.TENANT_ADMIN).deleteOwnTenant())
+				.isInstanceOf(PermissionDeniedException.class);
+		verifyNothingDeleted();
+	}
+
+	@Test
+	void organizationsAndLibrariesAreNotDeleted() {
+		workspace(TenantType.ORGANIZATION);
+		assertThatThrownBy(() -> as(SOMEONE, Role.ADMIN).deleteTenant(TENANT))
+				.isInstanceOf(TenantDeletionConflictException.class).hasMessageContaining("organization");
+
+		workspace(TenantType.LIBRARY);
+		assertThatThrownBy(() -> as(SOMEONE, Role.ADMIN).deleteTenant(TENANT))
+				.isInstanceOf(TenantDeletionConflictException.class).hasMessageContaining("library");
+		verifyNothingDeleted();
+	}
+
+	@Test
+	void anUnknownWorkspaceIsNotFound() {
+		when(tenants.findById(TENANT)).thenReturn(Optional.empty());
+
+		assertThatThrownBy(() -> as(SOMEONE, Role.ADMIN).deleteTenant(TENANT))
+				.isInstanceOf(ResourceNotFoundException.class);
+	}
+
+	@Test
+	void aFailingStorageKeepsTheRowsSoTheCallCanBeRepeated() {
+		workspace(TenantType.PERSONAL);
+		doThrow(new StorageUnavailableException("down", null)).when(storage).delete("7/b.pdf");
+
+		assertThatThrownBy(() -> as(OWNER, Role.TENANT_ADMIN).deleteOwnTenant())
+				.isInstanceOf(StorageUnavailableException.class);
+		verify(transactional, never()).deleteRows(anyLong());
+	}
+
+	@Test
+	void aFileAlreadyGoneIsFine() {
+		workspace(TenantType.PERSONAL);
+		doThrow(new StorageNotFoundException("gone", null)).when(storage).delete("7/a.pdf");
+
+		as(OWNER, Role.TENANT_ADMIN).deleteOwnTenant();
+
+		verify(transactional).deleteRows(TENANT);
+	}
+
+	private void verifyNothingDeleted() {
+		verify(transactional, never()).deleteEmbeddings(any());
+		verify(transactional, never()).deleteRows(any());
+		verify(storage, never()).delete(anyString());
+	}
+}

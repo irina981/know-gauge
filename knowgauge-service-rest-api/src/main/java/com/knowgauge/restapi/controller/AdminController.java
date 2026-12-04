@@ -2,6 +2,7 @@ package com.knowgauge.restapi.controller;
 
 import java.util.List;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -16,8 +17,13 @@ import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.service.admin.TenantAdminService;
 import com.knowgauge.core.service.settings.SettingDefinition;
 import com.knowgauge.core.service.settings.TenantSettingsService;
+import com.knowgauge.core.service.tenant.TenantDeletionService;
 import com.knowgauge.restapi.mapper.AdminMapper;
+import com.knowgauge.restapi.security.AccountResolver;
+import com.knowgauge.restapi.security.Roles;
 import com.knowgauge.restapi.util.EnumParser;
+
+import jakarta.annotation.security.RolesAllowed;
 
 /** Application administration. Everything under /api/admin needs the ADMIN role (SecurityConfig, ADR012). */
 @RestController
@@ -27,11 +33,24 @@ public class AdminController implements AdminApi {
 	private final TenantSettingsService tenantSettingsService;
 	private final AdminMapper adminMapper;
 
+	private final TenantDeletionService deletionService;
+	private final ObjectProvider<AccountResolver> accountResolver;
+
 	public AdminController(TenantAdminService tenantAdminService, TenantSettingsService tenantSettingsService,
-			AdminMapper adminMapper) {
+			AdminMapper adminMapper, TenantDeletionService deletionService,
+			ObjectProvider<AccountResolver> accountResolver) {
 		this.tenantAdminService = tenantAdminService;
 		this.tenantSettingsService = tenantSettingsService;
 		this.adminMapper = adminMapper;
+		this.deletionService = deletionService;
+		this.accountResolver = accountResolver;
+	}
+
+	@Override
+	@RolesAllowed(Roles.ADMIN)
+	public ResponseEntity<Void> deleteTenant(Long id) {
+		TenantController.forgetDeletedUsers(accountResolver, deletionService.deleteTenant(id));
+		return ResponseEntity.noContent().build();
 	}
 
 	@Override

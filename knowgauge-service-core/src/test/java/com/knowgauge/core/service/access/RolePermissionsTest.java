@@ -137,4 +137,34 @@ class RolePermissionsTest {
 				.isInstanceOf(PermissionDeniedException.class).hasMessageContaining("admin of this workspace");
 		assertThat(forAdmin.canWrite(TENANT)).isTrue();
 	}
+
+	// ---------------- deleting a workspace (ADR021) ----------------
+
+	private static com.knowgauge.core.model.Tenant personalOf(Long owner) {
+		return com.knowgauge.core.model.Tenant.builder().id(TENANT).type(TenantType.PERSONAL).ownerUserId(owner).build();
+	}
+
+	@Test
+	void theOwnerDeletesTheirWorkspace() {
+		assertThatCode(() -> as(Role.TENANT_ADMIN).requireDeleteTenant(personalOf(ME))).doesNotThrowAnyException();
+	}
+
+	@Test
+	void nobodyElseInTheWorkspaceDeletesIt() {
+		assertThatThrownBy(() -> as(Role.TENANT_ADMIN).requireDeleteTenant(personalOf(COLLEAGUE)))
+				.isInstanceOf(PermissionDeniedException.class).hasMessageContaining("owner");
+		assertThatThrownBy(() -> as(Role.TENANT_ADMIN).requireDeleteTenant(personalOf(null)))
+				.isInstanceOf(PermissionDeniedException.class);
+	}
+
+	@Test
+	void anApplicationAdminDeletesAnyWorkspace() {
+		assertThatCode(() -> as(Role.ADMIN).requireDeleteTenant(personalOf(COLLEAGUE))).doesNotThrowAnyException();
+	}
+
+	@Test
+	void withoutASignedInUserNoWorkspaceIsDeleted() {
+		assertThatThrownBy(() -> permissions(Optional.empty()).requireDeleteTenant(personalOf(ME)))
+				.isInstanceOf(PermissionDeniedException.class).hasMessageContaining("signed-in");
+	}
 }

@@ -1,0 +1,298 @@
+package com.knowgauge.restapi.tenancy;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.startsWith;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+import javax.sql.DataSource;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.utility.DockerImageName;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.knowgauge.core.model.ChunkEmbedding;
+import com.knowgauge.core.model.Tenant;
+import com.knowgauge.core.model.TestQuestion;
+import com.knowgauge.core.model.TestQuestionOption;
+import com.knowgauge.core.model.TestQuestionVersion;
+import com.knowgauge.core.model.enums.AnswerCardinality;
+import com.knowgauge.core.model.enums.Language;
+import com.knowgauge.core.model.enums.OptionLetter;
+import com.knowgauge.core.model.enums.QuestionStatus;
+import com.knowgauge.core.model.enums.TenantType;
+import com.knowgauge.core.model.enums.TestCoverageMode;
+import com.knowgauge.core.model.enums.TestDifficulty;
+import com.knowgauge.core.model.enums.TestStatus;
+import com.knowgauge.core.model.enums.VersionOrigin;
+import com.knowgauge.core.port.notification.InvitationMailer;
+import com.knowgauge.core.port.repository.TenantRepository;
+import com.knowgauge.core.port.repository.TestQuestionRepository;
+import com.knowgauge.core.port.repository.TestRepository;
+import com.knowgauge.core.port.repository.UserRepository;
+import com.knowgauge.core.port.storage.StorageService;
+import com.knowgauge.core.port.storage.StorageService.StoredObject;
+import com.knowgauge.core.port.vectorstore.VectorStore;
+
+/**
+ * Deleting a personal workspace with its account (ADR021), against real PostgreSQL schemas; storage and mail are
+ * mocked. Each test signs in fresh users, so the workspaces of one test don't meet another's.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class TenantDeletionIT {
+
+	private static final String MODEL = "test-embedding-model";
+	private static final String ADMIN = "admin-subject";
+
+	private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(
+			DockerImageName.parse("pgvector/pgvector:pg15").asCompatibleSubstituteFor("postgres"));
+
+	@DynamicPropertySource
+	static void properties(DynamicPropertyRegistry registry) {
+		POSTGRES.start();
+		registry.add("spring.datasource.url", () -> url("knowgauge"));
+		registry.add("spring.datasource.username", POSTGRES::getUsername);
+		registry.add("spring.datasource.password", POSTGRES::getPassword);
+		registry.add("kg.pgvector.datasource.url", () -> url("vectors"));
+		registry.add("kg.pgvector.datasource.username", POSTGRES::getUsername);
+		registry.add("kg.pgvector.datasource.password", POSTGRES::getPassword);
+		registry.add("kg.storage.endpoint", () -> "http://localhost:1");
+		registry.add("kg.storage.accessKey", () -> "unused");
+		registry.add("kg.storage.secretKey", () -> "unused");
+		registry.add("kg.security.mode", () -> "oidc");
+		registry.add("kg.security.oidc.issuer-uri", () -> "http://localhost:1/realms/knowgauge");
+		registry.add("kg.invitations.link-base-url", () -> "http://localhost");
+		registry.add("kg.account.admin-emails", () -> ADMIN + "@example.com");
+	}
+
+	private static String url(String schema) {
+		return "jdbc:postgresql://" + POSTGRES.getHost() + ":" + POSTGRES.getFirstMappedPort() + "/"
+				+ POSTGRES.getDatabaseName() + "?currentSchema=" + schema;
+	}
+
+	@MockitoBean
+	private StorageService storage;
+	@MockitoBean
+	private InvitationMailer mailer;
+
+	@Autowired
+	private MockMvc mvc;
+	@Autowired
+	private ObjectMapper json;
+	@Autowired
+	private UserRepository users;
+	@Autowired
+	private TenantRepository tenants;
+	@Autowired
+	private TestRepository tests;
+	@Autowired
+	private TestQuestionRepository questions;
+	@Autowired
+	private VectorStore vectorStore;
+	@Autowired
+	@Qualifier("dataSource")
+	private DataSource dataSource;
+
+	private JdbcTemplate jdbc;
+	private int run;
+
+	@BeforeEach
+	void setUp() {
+		jdbc = new JdbcTemplate(dataSource);
+		when(storage.put(anyString(), any(), anyLong(), any()))
+				.thenAnswer(inv -> new StoredObject(inv.getArgument(0), "etag", null, inv.getArgument(2), "application/pdf"));
+		clearInvocations(storage);
+		run++;
+	}
+
+	@Test
+	void theOwnerDeletesTheirWorkspaceWithEverythingInIt() throws Exception {
+		String ana = "ana-" + run;
+		String boris = "boris-" + run;
+		long anasTenant = signIn(ana);
+		long borisTenant = signIn(boris);
+		fill(ana, anasTenant);
+		fill(boris, borisTenant);
+		assertThat(rowsOf(anasTenant)).isNotEmpty();
+
+		mvc.perform(delete("/api/tenant").with(user(ana))).andExpect(status().isNoContent());
+
+		assertThat(rowsOf(anasTenant)).isEmpty();
+		assertThat(tenants.findById(anasTenant)).isEmpty();
+		assertThat(users.findByExternalId(ana)).isEmpty();
+		assertThat(vectorStore.findByTenantIdAndChunkIdAndEmbeddingModel(anasTenant, 1L, MODEL)).isEmpty();
+		verify(storage).delete(startsWith(anasTenant + "/"));
+		verify(storage, never()).delete(startsWith(borisTenant + "/"));
+
+		// Boris keeps everything.
+		assertThat(rowsOf(borisTenant)).containsKeys("topics", "documents", "tests", "attempts", "token_usage");
+		assertThat(vectorStore.findByTenantIdAndChunkIdAndEmbeddingModel(borisTenant, 1L, MODEL)).isPresent();
+
+		// Ana's token, still valid for a few minutes, signs in nobody: no new account appears.
+		mvc.perform(get("/api/me").with(user(ana))).andExpect(status().isUnauthorized());
+		assertThat(users.findByExternalId(ana)).isEmpty();
+	}
+
+	@Test
+	void anAdminDeletesAPersonalWorkspace() throws Exception {
+		String carl = "carl-" + run;
+		long carlsTenant = signIn(carl);
+		fill(carl, carlsTenant);
+		signIn(ADMIN);
+
+		mvc.perform(delete("/api/admin/tenants/" + carlsTenant).with(user(ADMIN))).andExpect(status().isNoContent());
+
+		assertThat(rowsOf(carlsTenant)).isEmpty();
+		assertThat(users.findByExternalId(carl)).isEmpty();
+		mvc.perform(delete("/api/admin/tenants/" + carlsTenant).with(user(ADMIN))).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void nobodyButTheOwnerAndAnAdminDeletesIt() throws Exception {
+		String dora = "dora-" + run;
+		String eve = "eve-" + run;
+		long dorasTenant = signIn(dora);
+		signIn(eve);
+
+		mvc.perform(delete("/api/admin/tenants/" + dorasTenant).with(user(eve))).andExpect(status().isForbidden());
+		mvc.perform(delete("/api/tenant").header("X-KG-Tenant", dorasTenant).with(user(eve)))
+				.andExpect(status().isForbidden());
+
+		assertThat(tenants.findById(dorasTenant)).isPresent();
+		assertThat(users.findByExternalId(dora)).isPresent();
+	}
+
+	@Test
+	void organizationsAndLibrariesAreNotDeleted() throws Exception {
+		signIn(ADMIN);
+		for (TenantType type : List.of(TenantType.ORGANIZATION, TenantType.LIBRARY)) {
+			long tenant = tenants.save(Tenant.builder().type(type).name(type + " " + run).build()).getId();
+
+			mvc.perform(delete("/api/admin/tenants/" + tenant).with(user(ADMIN))).andExpect(status().isConflict());
+
+			assertThat(tenants.findById(tenant)).isPresent();
+		}
+	}
+
+	// ---------------- helpers ----------------
+
+	/** A topic, an ingested-looking document with an embedding, a published test with an attempt and an invitation. */
+	private void fill(String subject, long tenant) throws Exception {
+		long topic = id(subject, post("/api/content/topics").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"name\":\"Topic of " + subject + "\"}"));
+		long document = id(subject, multipart("/api/content/documents")
+				.file(new MockMultipartFile("file", subject + ".pdf", "application/pdf", subject.getBytes()))
+				.file(new MockMultipartFile("meta", "", "application/json",
+						("{\"topicId\":" + topic + ",\"title\":\"Document\"}").getBytes())));
+		float[] vector = new float[1536];
+		vector[0] = 1f;
+		vectorStore.save(ChunkEmbedding.builder().tenantId(tenant).topicId(topic).documentId(document)
+				.documentVersion(1).chunkId(1L).chunkChecksum("c").embedding(vector).embeddingModel(MODEL).build());
+
+		long test = saveTest(tenant);
+		id(subject, post("/api/tests/" + test + "/attempts"));
+		mvc.perform(post("/api/tests/" + test + "/invitations").with(user(subject))
+				.contentType(MediaType.APPLICATION_JSON).content("{\"emails\":[\"guest@example.com\"]}"))
+				.andExpect(status().isOk());
+		jdbc.update("INSERT INTO token_usage (tenant_id, occurred_at, purpose, model, input_tokens, output_tokens)"
+				+ " VALUES (?, now(), 'TEST_GENERATION', 'model', 1, 1)", tenant);
+		String key = jdbc.queryForObject(
+				"SELECT setting_key FROM setting_config_owners WHERE setting_owner = 'TENANT' LIMIT 1", String.class);
+		jdbc.update("INSERT INTO settings (setting_owner, owner_id, setting_key, setting_value) VALUES ('TENANT', ?, ?, '1')"
+				+ " ON CONFLICT DO NOTHING", tenant, key);
+	}
+
+	private long saveTest(long tenant) {
+		long testId = tests.save(com.knowgauge.core.model.Test.builder().tenantId(tenant).name("Test")
+				.status(TestStatus.PUBLISHED).difficulty(TestDifficulty.MEDIUM)
+				.coverageMode(TestCoverageMode.BALANCED_PER_DOC_CHUNKS).avoidRepeats(false).questionCount(1)
+				.minMultipleCorrectQuestionsCount(0).answerCardinality(AnswerCardinality.SINGLE_CORRECT)
+				.language(Language.EN).generationParams(Map.of()).build()).getId();
+		TestQuestionVersion content = new TestQuestionVersion();
+		content.setTenantId(tenant);
+		content.setVersionNo(1);
+		content.setOrigin(VersionOrigin.GENERATED);
+		content.setQuestionText("Which one?");
+		content.setSourceChunkIds(List.of());
+		content.setCreatedAt(Instant.now());
+		for (OptionLetter letter : OptionLetter.values()) {
+			content.addOption(TestQuestionOption.builder().letter(letter).text("Option " + letter)
+					.correct(letter == OptionLetter.A).build());
+		}
+		questions.saveNewWithInitialVersions(List.of(TestQuestion.builder().tenantId(tenant).testId(testId)
+				.questionIndex(0).status(QuestionStatus.OK).currentVersion(content).build()));
+		return testId;
+	}
+
+	/**
+	 * Rows that still belong to the tenant, by table: every table of the main schema with a tenant id column, the
+	 * tenant itself, its users and its settings. A table added later is checked without changing this test.
+	 */
+	private Map<String, Integer> rowsOf(long tenant) {
+		Map<String, Integer> rows = new java.util.TreeMap<>();
+		List<String> tables = jdbc.queryForList("SELECT table_name FROM information_schema.columns"
+				+ " WHERE table_schema = 'knowgauge' AND column_name = 'tenant_id'", String.class);
+		for (String table : tables) {
+			count(rows, table, "SELECT count(*) FROM " + table + " WHERE tenant_id = ?", tenant);
+		}
+		count(rows, "tenants", "SELECT count(*) FROM tenants WHERE id = ?", tenant);
+		count(rows, "settings", "SELECT count(*) FROM settings WHERE setting_owner = 'TENANT' AND owner_id = ?", tenant);
+		return rows;
+	}
+
+	private void count(Map<String, Integer> rows, String table, String sql, long tenant) {
+		Integer count = jdbc.queryForObject(sql, Integer.class, tenant);
+		if (count != null && count > 0) {
+			rows.put(table, count);
+		}
+	}
+
+	private long signIn(String subject) throws Exception {
+		mvc.perform(get("/api/me").with(user(subject))).andExpect(status().isOk());
+		return users.findByExternalId(subject).orElseThrow().getTenantId();
+	}
+
+	private long id(String subject, MockHttpServletRequestBuilder builder) throws Exception {
+		String body = mvc.perform(builder.with(user(subject))).andExpect(status().isCreated()).andReturn().getResponse()
+				.getContentAsString();
+		return json.readTree(body).findValue("id").asLong();
+	}
+
+	private static RequestPostProcessor user(String subject) {
+		return jwt().jwt(token -> token.subject(subject).claim("email", subject + "@example.com")
+				.claim("email_verified", true).claim("name", subject));
+	}
+}

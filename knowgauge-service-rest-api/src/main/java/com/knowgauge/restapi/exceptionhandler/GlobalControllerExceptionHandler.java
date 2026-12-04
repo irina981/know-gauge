@@ -45,6 +45,7 @@ import com.knowgauge.core.exception.PermissionDeniedException;
 import com.knowgauge.core.exception.ReadOnlyContentException;
 import com.knowgauge.core.exception.ResourceNotFoundException;
 import com.knowgauge.core.exception.AttemptConflictException;
+import com.knowgauge.core.exception.TenantDeletionConflictException;
 import com.knowgauge.core.exception.TenantInvitationConflictException;
 import com.knowgauge.core.exception.TenantInvitationForbiddenException;
 import com.knowgauge.core.exception.TenantAccessDeniedException;
@@ -326,6 +327,15 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
 	public ResponseEntity<Object> handleReviewConflictException(WebRequest request, ReviewConflictException ex) {
 		HttpErrorInfo responseBody = createHttpErrorInfo(HttpStatus.CONFLICT, request, ex);
 		log.warn("Review conflict: {}", ex.getMessage());
+		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.CONFLICT, request);
+	}
+
+	// Deleting a workspace (ADR021)
+	@ExceptionHandler(TenantDeletionConflictException.class)
+	public ResponseEntity<Object> handleTenantDeletionConflictException(WebRequest request,
+			TenantDeletionConflictException ex) {
+		HttpErrorInfo responseBody = createHttpErrorInfo(HttpStatus.CONFLICT, request, ex);
+		log.warn("Workspace deletion refused: {}", ex.getMessage());
 		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.CONFLICT, request);
 	}
 

@@ -38,6 +38,7 @@ Who calls the API depends on the security mode (`kg.security.mode`, ADR010):
 | POST | `/tenants/{id}/invitations` | `TenantInviteInput {emails[], message, role}` | `200 TenantInvitationDto[]`: any number to an organization, one to a personal workspace without an owner and without an invitation to someone else, none to a library. `role` is `TENANT_ADMIN` (default), `TENANT_USER` or `TENANT_VIEWER`; a personal workspace takes only `TENANT_ADMIN` (ADR016). An address invited before gets its link again, with the new role. `400` other role, `409` personal workspace already taken |
 | POST | `/tenants/{id}/invitations/{invitationId}/resend` | – | `200 TenantInvitationDto`, same link. `409` already accepted |
 | DELETE | `/tenants/{id}/invitations/{invitationId}` | – | `204`: the link stops working. `409` already accepted |
+| DELETE | `/tenants/{id}` | – | `204`: deletes a personal workspace for good with its content, embeddings, files and the account of its user (ADR021). `404` unknown, `409` an organization or a library, `503` storage failed (nothing of the rows deleted; repeat) |
 
 An `ADMIN` reads any user's workspace through the normal APIs (ADR013): send the tenant id in the `X-KG-Tenant`
 header on `GET` requests under `/api/` (not `/api/me`, `/api/admin/**` or `/api/public/**`). The request then works
@@ -48,7 +49,8 @@ get `403`, unknown tenants `404`.
 ## Workspace – `TenantController` (`/api/tenant`, `TENANT_ADMIN` role)
 
 The signed-in user's own **organization** workspace (ADR016). Every endpoint returns `403` for a workspace that is
-not an organization; changes also `403` while an `ADMIN` views another workspace (ADR013).
+not an organization, except `DELETE /api/tenant`, which is for a personal workspace only; changes also `403` while an
+`ADMIN` views another workspace (ADR013).
 
 | Method | Path | Body / params | Result |
 |---|---|---|---|
@@ -60,6 +62,7 @@ not an organization; changes also `403` while an `ADMIN` views another workspace
 | GET | `/settings` | – | `200 TenantSettingDto[]`: the workspace's **configuration** (`CONFIG` settings with a `TENANT` owner, ADR014), never its limits |
 | PUT | `/settings` | `TenantSettingsInput {values}` | `200 TenantSettingDto[]`: saves the workspace's own values; empty removes one. `400` a value does not fit, `403` a limit |
 | DELETE | `/settings` | – | `200 TenantSettingDto[]`: removes the workspace's own configuration values; its limits stay |
+| DELETE | `/` (`/api/tenant`) | – | `204`: the owner deletes their personal workspace and with it their account (ADR021); their token is refused afterwards. `403` not the owner, `409` an organization, `503` storage failed (repeat) |
 
 ## Account – `AccountController` (`/api`)
 

@@ -29,6 +29,9 @@ public interface DocumentJpaRepository extends JpaRepository<DocumentEntity, Lon
 	void updateStorageKey(@Param("tenantId") Long tenantId, @Param("id") Long id,
 			@Param("storageKey") String storageKey);
 
+	@Query("select d.storageKey from DocumentEntity d where d.tenantId = :tenantId and d.storageKey is not null")
+	List<String> findStorageKeysByTenantId(@Param("tenantId") Long tenantId);
+
 	@Modifying
 	@Query("""
 			update DocumentEntity d

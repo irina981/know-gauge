@@ -281,6 +281,18 @@ class TenantIsolationIT {
 		mvc.perform(get("/api/admin/tenants").with(user(BORIS))).andExpect(status().isForbidden());
 	}
 
+	/** Deleting a workspace takes no resource id of a tenant's own (ADR021): only an ADMIN names one. */
+	@Test
+	void borisCannotDeleteAnasWorkspace() throws Exception {
+		mvc.perform(request(HttpMethod.DELETE, "/api/admin/tenants/" + anasTenant).with(user(BORIS)))
+				.andExpect(status().isForbidden());
+		mvc.perform(request(HttpMethod.DELETE, "/api/tenant").header("X-KG-Tenant", anasTenant).with(user(BORIS)))
+				.andExpect(status().isForbidden());
+
+		verify(storage, never()).delete(anyString());
+		assertAnasDataIsUntouched();
+	}
+
 	@Test
 	void withoutATokenNothingIsRead() throws Exception {
 		mvc.perform(get("/api/tests/" + draftTest)).andExpect(status().isUnauthorized());

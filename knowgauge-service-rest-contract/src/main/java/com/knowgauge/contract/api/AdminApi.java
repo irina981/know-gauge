@@ -65,4 +65,13 @@ public interface AdminApi {
 			@ApiResponse(responseCode = "403", description = "Not an ADMIN"),
 			@ApiResponse(responseCode = "404", description = "No such tenant") })
 	ResponseEntity<List<TenantSettingDto>> resetTenantSettings(@PathVariable Long id);
+
+	@DeleteMapping("/api/admin/tenants/{id}")
+	@Operation(summary = "Delete a tenant", description = "Deletes a personal workspace for good, with everything in it (topics, documents and their files, tests, attempts, settings, usage) and the account of the user in it, including the sign-in (ADR021). Organizations cannot be deleted yet, libraries never.")
+	@ApiResponses({ @ApiResponse(responseCode = "204", description = "Tenant deleted"),
+			@ApiResponse(responseCode = "403", description = "Not an ADMIN"),
+			@ApiResponse(responseCode = "404", description = "No such tenant"),
+			@ApiResponse(responseCode = "409", description = "An organization or a library"),
+			@ApiResponse(responseCode = "503", description = "Storage or the sign-in service failed; nothing of the tenant's rows was deleted, try again") })
+	ResponseEntity<Void> deleteTenant(@PathVariable Long id);
 }

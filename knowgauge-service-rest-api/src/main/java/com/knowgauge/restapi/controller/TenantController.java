@@ -3,6 +3,7 @@ package com.knowgauge.restapi.controller;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -16,6 +17,9 @@ import com.knowgauge.core.model.User;
 import com.knowgauge.core.model.UserUsage;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.service.tenant.OrganizationTenantService;
+import com.knowgauge.core.service.tenant.TenantDeletionService;
+import com.knowgauge.core.service.tenant.TenantDeletionService.DeletedTenant;
+import com.knowgauge.restapi.security.AccountResolver;
 import com.knowgauge.restapi.mapper.AccountMapper;
 import com.knowgauge.restapi.mapper.TenantInvitationMapper;
 import com.knowgauge.restapi.security.Roles;
@@ -25,7 +29,8 @@ import jakarta.annotation.security.RolesAllowed;
 
 /**
  * The signed-in user's own organization workspace, for its tenant admins (ADR016). Everything under /api/tenant
- * needs the TENANT_ADMIN role (SecurityConfig); the service refuses workspaces that are not organizations.
+ * needs the TENANT_ADMIN role (SecurityConfig); the service refuses workspaces that are not organizations, except
+ * deleting, which for now is only for a personal workspace (ADR021).
  */
 @RolesAllowed(Roles.TENANT_ADMIN)
 @RestController
@@ -35,11 +40,29 @@ public class TenantController implements TenantApi {
 	private final TenantInvitationMapper tenantInvitationMapper;
 	private final AccountMapper accountMapper;
 
+	private final TenantDeletionService deletionService;
+	private final ObjectProvider<AccountResolver> accountResolver;
+
 	public TenantController(OrganizationTenantService tenantService, TenantInvitationMapper tenantInvitationMapper,
-			AccountMapper accountMapper) {
+			AccountMapper accountMapper, TenantDeletionService deletionService,
+			ObjectProvider<AccountResolver> accountResolver) {
 		this.accountMapper = accountMapper;
 		this.tenantService = tenantService;
 		this.tenantInvitationMapper = tenantInvitationMapper;
+		this.deletionService = deletionService;
+		this.accountResolver = accountResolver;
+	}
+
+	/** The owner of a personal workspace is its TENANT_ADMIN; the service checks the ownership (ADR021). */
+	@Override
+	public ResponseEntity<Void> deleteTenant() {
+		forgetDeletedUsers(accountResolver, deletionService.deleteOwnTenant());
+		return ResponseEntity.noContent().build();
+	}
+
+	/** Refuses the deleted users' tokens from now on. Also used by {@link AdminController}. */
+	static void forgetDeletedUsers(ObjectProvider<AccountResolver> accountResolver, DeletedTenant deleted) {
+		accountResolver.ifAvailable(resolver -> deleted.userSubjects().forEach(resolver::forgetDeleted));
 	}
 
 	@Override

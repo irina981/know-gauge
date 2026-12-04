@@ -37,6 +37,9 @@ public interface DocumentRepository {
 
 	void updateStorageKey(Long tenantId, Long id, String storageKey);
 
+	/** @return the storage keys of all of the tenant's documents that have one */
+	List<String> findStorageKeysByTenantId(Long tenantId);
+
 	/** Claims an UPLOADED or FAILED document. */
 	int markIngesting(Long tenantId, Long documentId, Instant startedAt);
 

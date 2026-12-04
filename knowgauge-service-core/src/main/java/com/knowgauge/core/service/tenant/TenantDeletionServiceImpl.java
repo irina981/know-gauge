@@ -1,0 +1,98 @@
+package com.knowgauge.core.service.tenant;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.knowgauge.core.context.ExecutionContext;
+import com.knowgauge.core.exception.ResourceNotFoundException;
+import com.knowgauge.core.exception.StorageNotFoundException;
+import com.knowgauge.core.exception.TenantDeletionConflictException;
+import com.knowgauge.core.model.Tenant;
+import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.TenantType;
+import com.knowgauge.core.port.repository.DocumentRepository;
+import com.knowgauge.core.port.repository.TenantRepository;
+import com.knowgauge.core.port.repository.UserRepository;
+import com.knowgauge.core.port.storage.StorageService;
+import com.knowgauge.core.service.access.RolePermissions;
+
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Not transactional: the external deletions (embeddings in their own schema, stored files) run first and the rows
+ * last, in one short transaction. A failure on the way leaves the tenant in place, so the same call can be repeated;
+ * each step skips what an earlier attempt already removed (ADR021).
+ */
+@Slf4j
+@Service
+public class TenantDeletionServiceImpl implements TenantDeletionService {
+
+	private final TenantRepository tenantRepository;
+	private final UserRepository userRepository;
+	private final DocumentRepository documentRepository;
+	private final StorageService storageService;
+	private final RolePermissions permissions;
+	private final ExecutionContext executionContext;
+	private final TenantDeletionTransactionalServiceImpl transactional;
+
+	public TenantDeletionServiceImpl(TenantRepository tenantRepository, UserRepository userRepository,
+			DocumentRepository documentRepository, StorageService storageService, RolePermissions permissions,
+			ExecutionContext executionContext, TenantDeletionTransactionalServiceImpl transactional) {
+		this.tenantRepository = tenantRepository;
+		this.userRepository = userRepository;
+		this.documentRepository = documentRepository;
+		this.storageService = storageService;
+		this.permissions = permissions;
+		this.executionContext = executionContext;
+		this.transactional = transactional;
+	}
+
+	@Override
+	public DeletedTenant deleteOwnTenant() {
+		return delete(executionContext.tenantId());
+	}
+
+	@Override
+	public DeletedTenant deleteTenant(Long tenantId) {
+		return delete(tenantId);
+	}
+
+	private DeletedTenant delete(Long tenantId) {
+		Tenant tenant = tenantRepository.findById(tenantId)
+				.orElseThrow(() -> new ResourceNotFoundException("Workspace not found: " + tenantId));
+		permissions.requireDeleteTenant(tenant);
+		requireDeletable(tenant);
+
+		List<User> users = userRepository.findByTenantId(tenantId);
+		log.info("Deleting tenant {} ({}, {}) with users {} for user {}", tenantId, tenant.getType(), tenant.getName(),
+				users.stream().map(User::getId).toList(), executionContext.userId().orElse(-1));
+
+		long embeddings = transactional.deleteEmbeddings(tenantId);
+		List<String> storageKeys = documentRepository.findStorageKeysByTenantId(tenantId);
+		storageKeys.forEach(this::deleteStoredFile);
+		transactional.deleteRows(tenantId);
+
+		log.info("Deleted tenant {}: {} users, {} stored files, {} embeddings", tenantId, users.size(),
+				storageKeys.size(), embeddings);
+		return new DeletedTenant(tenantId, users.stream().map(User::getExternalId).toList());
+	}
+
+	/** A file already gone (an earlier, interrupted deletion) is fine. */
+	private void deleteStoredFile(String storageKey) {
+		try {
+			storageService.delete(storageKey);
+		} catch (StorageNotFoundException e) {
+			log.info("Stored file {} was already deleted", storageKey);
+		}
+	}
+
+	private static void requireDeletable(Tenant tenant) {
+		if (tenant.getType() == TenantType.LIBRARY) {
+			throw new TenantDeletionConflictException("A shared library cannot be deleted.");
+		}
+		if (tenant.getType() != TenantType.PERSONAL) {
+			throw new TenantDeletionConflictException("Deleting an organization workspace is not possible yet.");
+		}
+	}
+}

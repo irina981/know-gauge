@@ -76,6 +76,11 @@ public interface ChunkEmbeddingJpaRepository extends JpaRepository<ChunkEmbeddin
 			""")
 	long deleteByTenantIdAndChunkId(@Param("tenantId") Long tenantId, @Param("chunkId") Long chunkId);
 
+	/** All of a deleted tenant's embeddings (ADR021); explicit JPQL for the same reason as above. */
+	@Modifying(clearAutomatically = true, flushAutomatically = true)
+	@Query("delete from ChunkEmbeddingEntity e where e.tenantId = :tenantId")
+	long deleteByTenantId(@Param("tenantId") Long tenantId);
+
 	// -------------------------------------------------
 	// Optional: drift / consistency checks
 	// -------------------------------------------------

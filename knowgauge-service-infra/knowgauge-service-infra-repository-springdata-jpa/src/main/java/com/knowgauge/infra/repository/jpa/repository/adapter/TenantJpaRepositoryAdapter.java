@@ -62,6 +62,30 @@ public class TenantJpaRepositoryAdapter implements TenantRepository {
 		return jpaRepository.findById(id).map(mapper::toDomain);
 	}
 
+	/**
+	 * Content tables have no foreign key to tenants (V1), so the tenant's rows go first, parents only: their children
+	 * follow by ON DELETE CASCADE (tests take questions, versions, runs, events, invitations and attempts; topics take
+	 * documents, sections and chunks). Then the users (their roles cascade) and the tenant, whose triggers remove its
+	 * settings and token usage and whose foreign key removes its workspace invitations. TenantDeletionIT checks that no
+	 * table keeps a row with the tenant's id.
+	 */
+	private static final List<String> DELETE_STATEMENTS = List.of(
+			"DELETE FROM tests WHERE tenant_id = :tenantId",
+			"DELETE FROM topics WHERE tenant_id = :tenantId",
+			"DELETE FROM users WHERE tenant_id = :tenantId",
+			"DELETE FROM tenants WHERE id = :tenantId");
+
+	@Override
+	public boolean deleteWithUsersAndContent(Long tenantId) {
+		em.flush();
+		int tenants = 0;
+		for (String statement : DELETE_STATEMENTS) {
+			tenants = em.createNativeQuery(statement).setParameter("tenantId", tenantId).executeUpdate();
+		}
+		em.clear();
+		return tenants > 0;
+	}
+
 	@Override
 	public List<Long> findIdsByType(TenantType type) {
 		return jpaRepository.findIdsByType(type);

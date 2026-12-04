@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import com.knowgauge.core.context.CurrentRolesProvider;
 import com.knowgauge.core.context.ExecutionContext;
 import com.knowgauge.core.exception.PermissionDeniedException;
+import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.Test;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.port.repository.TestRepository;
@@ -102,6 +103,27 @@ public class RolePermissions {
 			throw new PermissionDeniedException(roles.get().contains(Role.TENANT_USER)
 					? "You can change only the tests you created. Ask an admin of this workspace."
 					: "A viewer cannot change tests.");
+		}
+	}
+
+	/**
+	 * Who may delete a workspace (ADR021): an {@code ADMIN} any personal one, its owner their own. Unlike the other
+	 * checks this one also refuses work without a signed-in user (security mode {@code fixed}): there the fixed tenant
+	 * is the only one and nobody owns it.
+	 *
+	 * @throws PermissionDeniedException unless the signed-in user may delete the tenant
+	 */
+	public void requireDeleteTenant(Tenant tenant) {
+		Optional<Set<Role>> roles = rolesProvider.currentRoles();
+		if (roles.isEmpty()) {
+			throw new PermissionDeniedException("Deleting a workspace needs a signed-in user.");
+		}
+		if (roles.get().contains(Role.ADMIN)) {
+			return;
+		}
+		OptionalLong userId = executionContext.userId();
+		if (userId.isEmpty() || !Objects.equals(tenant.getOwnerUserId(), userId.getAsLong())) {
+			throw new PermissionDeniedException("Only the owner of this workspace or an admin can delete it.");
 		}
 	}
 

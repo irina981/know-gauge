@@ -51,6 +51,11 @@ public class DocumentJpaRepositoryAdapter implements DocumentRepository {
 	}
 
 	@Override
+	public List<String> findStorageKeysByTenantId(Long tenantId) {
+		return jpaRepository.findStorageKeysByTenantId(tenantId);
+	}
+
+	@Override
 	public void deleteByTenantIdAndId(Long tenantId, Long id) {
 		jpaRepository.deleteByTenantIdAndId(tenantId, id);
 	}

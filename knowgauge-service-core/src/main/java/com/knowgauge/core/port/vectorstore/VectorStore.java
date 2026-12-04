@@ -25,6 +25,9 @@ public interface VectorStore {
 
 	long deleteByTenantIdAndChunkId(Long tenantId, Long chunkId);
 
+	/** Deletes all of the tenant's embeddings, of every embedding model (ADR021). */
+	long deleteByTenantId(Long tenantId);
+
 	List<DocChunkCount> loadDocChunkCounts(Collection<Long> tenantIds, String embeddingModel, Collection<Long> documentIds);
 
 	/** Chunk embeddings per embedding model, across all tenants (System settings page), by model name. */
