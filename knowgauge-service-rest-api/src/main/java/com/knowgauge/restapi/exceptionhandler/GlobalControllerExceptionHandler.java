@@ -340,12 +340,12 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
 		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.CONFLICT, request);
 	}
 
-	// Leaving an organization (KG-77)
+	// Leaving a workspace (KG-77)
 	@ExceptionHandler(TenantLeavingConflictException.class)
 	public ResponseEntity<Object> handleTenantLeavingConflictException(WebRequest request,
 			TenantLeavingConflictException ex) {
 		HttpErrorInfo responseBody = createHttpErrorInfo(HttpStatus.CONFLICT, request, ex);
-		log.warn("Leaving the organization refused: {}", ex.getMessage());
+		log.warn("Leaving the workspace refused: {}", ex.getMessage());
 		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.CONFLICT, request);
 	}
 

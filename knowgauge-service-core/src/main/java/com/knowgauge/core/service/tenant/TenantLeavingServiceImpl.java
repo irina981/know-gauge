@@ -51,7 +51,7 @@ public class TenantLeavingServiceImpl implements TenantLeavingService {
 	public LeftTenant leave() {
 		OptionalLong userId = executionContext.userId();
 		if (rolesProvider.currentRoles().isEmpty() || userId.isEmpty()) {
-			throw new PermissionDeniedException("Leaving an organization needs a signed-in user.");
+			throw new PermissionDeniedException("Leaving a workspace needs a signed-in user.");
 		}
 		User user = userRepository.findById(userId.getAsLong())
 				.orElseThrow(() -> new ResourceNotFoundException("User not found: " + userId.getAsLong()));
@@ -74,12 +74,12 @@ public class TenantLeavingServiceImpl implements TenantLeavingService {
 		}
 		if (tenant.getType() != TenantType.ORGANIZATION) {
 			throw new TenantLeavingConflictException(
-					"Only an organization can be left. A personal workspace is deleted instead.");
+					"A personal workspace cannot be left; delete your account instead.");
 		}
 		if (user.hasRole(Role.TENANT_ADMIN) && userRepository.findByTenantId(tenant.getId()).stream()
 				.noneMatch(other -> !Objects.equals(other.getId(), user.getId()) && other.hasRole(Role.TENANT_ADMIN))) {
 			throw new TenantLeavingConflictException(
-					"You are the last admin of this organization. Make someone else an admin first, or delete the organization.");
+					"You are the last admin of this workspace. Make someone else an admin first, or delete the workspace.");
 		}
 	}
 
