@@ -91,7 +91,7 @@ public interface TenantApi {
 	@ApiResponses({ @ApiResponse(responseCode = "204", description = "Workspace and account deleted"),
 			@ApiResponse(responseCode = "401", description = "Not signed in"),
 			@ApiResponse(responseCode = "403", description = "Not the owner of the workspace"),
-			@ApiResponse(responseCode = "409", description = "An organization workspace"),
+			@ApiResponse(responseCode = "409", description = "An organization workspace, or the workspace of an ADMIN, whose account is never deleted"),
 			@ApiResponse(responseCode = "503", description = "Storage or the sign-in service failed; nothing of the workspace's rows was deleted, try again") })
 	ResponseEntity<Void> deleteTenant();
 }

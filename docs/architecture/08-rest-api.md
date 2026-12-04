@@ -32,13 +32,13 @@ Who calls the API depends on the security mode (`kg.security.mode`, ADR010):
 
 | Method | Path | Body / params | Result |
 |---|---|---|---|
-| GET | `/tenants` | – | `200 TenantSummaryDto[] {tenantId, name, type, ownerUserId, ownerName, ownerEmail, createdAt, topics, documents}`: every tenant (user libraries and the shared library), by name. `403` without `ADMIN` |
+| GET | `/tenants` | – | `200 TenantSummaryDto[] {tenantId, name, type, ownerUserId, ownerName, ownerEmail, createdAt, topics, documents, adminAccount}`: every tenant (user libraries and the shared library), by name. `403` without `ADMIN` |
 | POST | `/tenants` | `TenantCreateInput {type, name, emails[], message}` | `201 TenantCreatedDto {tenant, invitations[]}`: a new workspace (ADR015). `PERSONAL` needs exactly one address, `ORGANIZATION` at least one, `LIBRARY` none (no limits, readable by everyone). Invitees become `TENANT_ADMIN` on accepting; a failed send is kept on the invitation. `400` wrong number of invitees, invalid address or missing name |
 | GET | `/tenants/{id}/invitations` | – | `200 TenantInvitationDto[] {id, tenantId, email, role, link, createdAt, sentAt, sendCount, sendError, acceptedAt}`, oldest first |
 | POST | `/tenants/{id}/invitations` | `TenantInviteInput {emails[], message, role}` | `200 TenantInvitationDto[]`: any number to an organization, one to a personal workspace without an owner and without an invitation to someone else, none to a library. `role` is `TENANT_ADMIN` (default), `TENANT_USER` or `TENANT_VIEWER`; a personal workspace takes only `TENANT_ADMIN` (ADR016). An address invited before gets its link again, with the new role. `400` other role, `409` personal workspace already taken |
 | POST | `/tenants/{id}/invitations/{invitationId}/resend` | – | `200 TenantInvitationDto`, same link. `409` already accepted |
 | DELETE | `/tenants/{id}/invitations/{invitationId}` | – | `204`: the link stops working. `409` already accepted |
-| DELETE | `/tenants/{id}` | – | `204`: deletes a personal workspace for good with its content, embeddings, files and the account of its user (ADR021). `404` unknown, `409` an organization or a library, `503` storage failed (nothing of the rows deleted; repeat) |
+| DELETE | `/tenants/{id}` | – | `204`: deletes a personal workspace for good with its content, embeddings, files and the account of its user (ADR021). `404` unknown, `409` an organization, a library or an `ADMIN`'s workspace (KG-70), `503` storage failed (nothing of the rows deleted; repeat) |
 
 An `ADMIN` reads any user's workspace through the normal APIs (ADR013): send the tenant id in the `X-KG-Tenant`
 header on `GET` requests under `/api/` (not `/api/me`, `/api/admin/**` or `/api/public/**`). The request then works
@@ -62,7 +62,7 @@ not an organization, except `DELETE /api/tenant`, which is for a personal worksp
 | GET | `/settings` | – | `200 TenantSettingDto[]`: the workspace's **configuration** (`CONFIG` settings with a `TENANT` owner, ADR014), never its limits |
 | PUT | `/settings` | `TenantSettingsInput {values}` | `200 TenantSettingDto[]`: saves the workspace's own values; empty removes one. `400` a value does not fit, `403` a limit |
 | DELETE | `/settings` | – | `200 TenantSettingDto[]`: removes the workspace's own configuration values; its limits stay |
-| DELETE | `/` (`/api/tenant`) | – | `204`: the owner deletes their personal workspace and with it their account (ADR021); their token is refused afterwards. `403` not the owner, `409` an organization, `503` storage failed (repeat) |
+| DELETE | `/` (`/api/tenant`) | – | `204`: the owner deletes their personal workspace and with it their account (ADR021); their token is refused afterwards. `403` not the owner, `409` an organization or an `ADMIN`'s workspace (KG-70), `503` storage failed (repeat) |
 
 ## Account – `AccountController` (`/api`)
 

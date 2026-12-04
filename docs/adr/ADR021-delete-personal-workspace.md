@@ -10,10 +10,12 @@ everything in it. Organizations cannot be deleted yet; a shared library never.
 **Who**
 - The owner deletes their own personal workspace: `DELETE /api/tenant` (the `/api/tenant/**` path that a tenant admin
   of an organization will use later). The owner is `tenants.owner_user_id`; being `TENANT_ADMIN` is not enough.
-- An `ADMIN` deletes any personal workspace, their own included: `DELETE /api/admin/tenants/{id}`.
+- An `ADMIN` deletes any personal workspace: `DELETE /api/admin/tenants/{id}`.
 - `RolePermissions.requireDeleteTenant` decides (`403` otherwise). Unlike the other checks it also refuses work without a
   signed-in user, so nothing is deleted in security mode `fixed`.
 - An organization or a library is `409` (`TenantDeletionConflictException`), an unknown id `404`.
+- An application admin's account is never deleted (KG-70), so neither is a workspace an `ADMIN` works in or owns:
+  `409` on both endpoints, and `deleteLeftTenant` keeps it. `GET /api/admin/tenants` marks it with `adminAccount`.
 
 **What goes**
 - Hard delete, nothing kept for undoing it:

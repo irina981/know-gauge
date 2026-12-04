@@ -21,5 +21,6 @@ public record TenantSummaryDto(
 		@Schema(description = "LLM tokens (input + output) of the tenant this calendar month (UTC)") long tokensThisMonth,
 		@Schema(description = "LLM tokens the tenant may use per month (its own limit, else the system one); null when there is none. At the limit new tests and regenerations are refused") Long tokenLimit,
 		@Schema(description = "Tests one user of the tenant may generate at once; null when there is no limit") Integer concurrentGenerationsLimit,
-		@Schema(description = "Whether the tenant has limits of its own, overriding the system settings (ADR014)") boolean ownLimits) {
+		@Schema(description = "Whether the tenant has limits of its own, overriding the system settings (ADR014)") boolean ownLimits,
+		@Schema(description = "Whether an application admin works in the tenant or owns it; it cannot be deleted then (KG-70)") boolean adminAccount) {
 }

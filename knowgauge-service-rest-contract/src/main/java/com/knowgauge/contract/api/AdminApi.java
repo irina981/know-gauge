@@ -71,7 +71,7 @@ public interface AdminApi {
 	@ApiResponses({ @ApiResponse(responseCode = "204", description = "Tenant deleted"),
 			@ApiResponse(responseCode = "403", description = "Not an ADMIN"),
 			@ApiResponse(responseCode = "404", description = "No such tenant"),
-			@ApiResponse(responseCode = "409", description = "An organization or a library"),
+			@ApiResponse(responseCode = "409", description = "An organization, a library or the workspace of an ADMIN, whose account is never deleted"),
 			@ApiResponse(responseCode = "503", description = "Storage or the sign-in service failed; nothing of the tenant's rows was deleted, try again") })
 	ResponseEntity<Void> deleteTenant(@PathVariable Long id);
 }

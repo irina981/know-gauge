@@ -38,8 +38,13 @@ public class TenantJpaRepositoryAdapter implements TenantRepository {
 	/** AI tokens (input + output) of the tenant's calls in the usage period. */
 	private static final String TOKENS = "(select coalesce(sum(tu.inputTokens + tu.outputTokens), 0L)"
 			+ " from TokenUsageEntity tu where tu.tenantId = t.id and tu.occurredAt >= :usageFrom and tu.occurredAt < :usageTo)";
+	/** Whether an application admin works in the tenant or owns it: it is never deleted (KG-70). */
+	private static final String ADMIN_ACCOUNT = "case when exists (select 1 from UserEntity au join au.roles ar"
+			+ " where ar = com.knowgauge.core.model.enums.Role.ADMIN and (au.tenantId = t.id or au.id = t.ownerUserId))"
+			+ " then true else false end";
 	private static final String SELECT = "select new com.knowgauge.core.model.TenantSummary(t.id, t.name, t.type,"
-			+ " t.ownerUserId, u.displayName, u.email, t.createdAt, " + TOPICS + ", " + DOCUMENTS + ", " + INVITATIONS + ", " + STORAGE + ", " + TOKENS + ")";
+			+ " t.ownerUserId, u.displayName, u.email, t.createdAt, " + TOPICS + ", " + DOCUMENTS + ", " + INVITATIONS + ", " + STORAGE + ", " + TOKENS
+			+ ", " + ADMIN_ACCOUNT + ")";
 
 	@PersistenceContext
 	private EntityManager em;

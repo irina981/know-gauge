@@ -11,6 +11,7 @@ import com.knowgauge.core.exception.StorageNotFoundException;
 import com.knowgauge.core.exception.TenantDeletionConflictException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.identity.IdentityProvider;
 import com.knowgauge.core.port.repository.DocumentRepository;
@@ -69,6 +70,10 @@ public class TenantDeletionServiceImpl implements TenantDeletionService {
 				|| !Objects.equals(tenant.getOwnerUserId(), userId)) {
 			return false;
 		}
+		if (userRepository.findById(userId).map(user -> user.hasRole(Role.ADMIN)).orElse(false)) {
+			log.info("Tenant {} left by admin user {} is kept: an admin's workspace is never deleted", tenantId, userId);
+			return false;
+		}
 		List<User> users = userRepository.findByTenantId(tenantId);
 		if (!users.isEmpty()) {
 			log.warn("Tenant {} left by user {} still has users {}; not deleted", tenantId, userId,
@@ -84,7 +89,19 @@ public class TenantDeletionServiceImpl implements TenantDeletionService {
 				.orElseThrow(() -> new ResourceNotFoundException("Workspace not found: " + tenantId));
 		permissions.requireDeleteTenant(tenant);
 		requireDeletable(tenant);
-		return delete(tenant, userRepository.findByTenantId(tenantId));
+		List<User> users = userRepository.findByTenantId(tenantId);
+		requireNoAdmin(tenant, users);
+		return delete(tenant, users);
+	}
+
+	/** The application admins' accounts, and with them their workspaces, are never deleted (KG-70). */
+	private void requireNoAdmin(Tenant tenant, List<User> users) {
+		boolean admin = users.stream().anyMatch(user -> user.hasRole(Role.ADMIN))
+				|| (tenant.getOwnerUserId() != null && userRepository.findById(tenant.getOwnerUserId())
+						.map(owner -> owner.hasRole(Role.ADMIN)).orElse(false));
+		if (admin) {
+			throw new TenantDeletionConflictException("An application admin's account and workspace cannot be deleted.");
+		}
 	}
 
 	private DeletedTenant delete(Tenant tenant, List<User> users) {

@@ -119,6 +119,28 @@ class TenantDeletionServiceImplTest {
 	}
 
 	@Test
+	void anApplicationAdminsWorkspaceIsNeverDeleted() {
+		workspace(TenantType.PERSONAL);
+		User admin = User.builder().id(OWNER).tenantId(TENANT).externalId("ana-subject")
+				.roles(Set.of(Role.ADMIN, Role.TENANT_ADMIN)).build();
+		when(users.findByTenantId(TENANT)).thenReturn(List.of(admin));
+
+		assertThatThrownBy(() -> as(OWNER, Role.ADMIN).deleteOwnTenant())
+				.isInstanceOf(TenantDeletionConflictException.class).hasMessageContaining("admin");
+		assertThatThrownBy(() -> as(SOMEONE, Role.ADMIN).deleteTenant(TENANT))
+				.isInstanceOf(TenantDeletionConflictException.class);
+
+		// Also when the admin owns it without working in it.
+		when(users.findByTenantId(TENANT)).thenReturn(List.of());
+		when(users.findById(OWNER)).thenReturn(Optional.of(admin));
+		assertThatThrownBy(() -> as(SOMEONE, Role.ADMIN).deleteTenant(TENANT))
+				.isInstanceOf(TenantDeletionConflictException.class);
+
+		verify(identity, never()).deleteUser(anyString());
+		verifyNothingDeleted();
+	}
+
+	@Test
 	void anUnknownWorkspaceIsNotFound() {
 		when(tenants.findById(TENANT)).thenReturn(Optional.empty());
 
@@ -199,6 +221,18 @@ class TenantDeletionServiceImplTest {
 
 		when(tenants.findById(TENANT)).thenReturn(Optional.empty());
 		assertThat(service.deleteLeftTenant(TENANT, OWNER)).isFalse();
+		verifyNothingDeleted();
+	}
+
+	@Test
+	void theWorkspaceAnAdminLeftIsKept() {
+		workspace(TenantType.PERSONAL);
+		when(users.findByTenantId(TENANT)).thenReturn(List.of());
+		when(users.findById(OWNER)).thenReturn(Optional.of(
+				User.builder().id(OWNER).externalId("ana-subject").roles(Set.of(Role.ADMIN, Role.TENANT_ADMIN)).build()));
+
+		assertThat(as(OWNER, Role.ADMIN).deleteLeftTenant(TENANT, OWNER)).isFalse();
+
 		verifyNothingDeleted();
 	}
 
