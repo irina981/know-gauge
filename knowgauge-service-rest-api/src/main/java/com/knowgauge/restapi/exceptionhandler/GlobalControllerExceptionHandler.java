@@ -47,6 +47,7 @@ import com.knowgauge.core.exception.ResourceNotFoundException;
 import com.knowgauge.core.exception.AttemptConflictException;
 import com.knowgauge.core.exception.TenantDeletionConflictException;
 import com.knowgauge.core.exception.TenantMemberRemovalConflictException;
+import com.knowgauge.core.exception.TenantRoleChangeConflictException;
 import com.knowgauge.core.exception.TenantInvitationConflictException;
 import com.knowgauge.core.exception.TenantInvitationForbiddenException;
 import com.knowgauge.core.exception.TenantAccessDeniedException;
@@ -346,6 +347,15 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
 			TenantMemberRemovalConflictException ex) {
 		HttpErrorInfo responseBody = createHttpErrorInfo(HttpStatus.CONFLICT, request, ex);
 		log.warn("Leaving or removing refused: {}", ex.getMessage());
+		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.CONFLICT, request);
+	}
+
+	// Changing a user's role in a workspace (KG-75)
+	@ExceptionHandler(TenantRoleChangeConflictException.class)
+	public ResponseEntity<Object> handleTenantRoleChangeConflictException(WebRequest request,
+			TenantRoleChangeConflictException ex) {
+		HttpErrorInfo responseBody = createHttpErrorInfo(HttpStatus.CONFLICT, request, ex);
+		log.warn("Role change refused: {}", ex.getMessage());
 		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.CONFLICT, request);
 	}
 

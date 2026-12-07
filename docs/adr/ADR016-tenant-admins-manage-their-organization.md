@@ -10,7 +10,10 @@ only to them, right before About:
 - **Users** (`/workspace/users`): the users of the workspace with their roles, and its open invitations. They invite
   people by email as **`TENANT_ADMIN`, `TENANT_USER` or `TENANT_VIEWER`** (one role per invitation), resend and
   revoke invitations. Inviting an address again gives its pending invitation the new role. Joining works as in
-  ADR015: the invitee leaves their current workspace and gets the invited role there.
+  ADR015: the invitee leaves their current workspace and gets the invited role there. Afterwards they change a
+  user's role from the row's actions menu (KG-75, `PUT /api/tenant/users/{id}/role`): the user's one workspace role
+  is replaced, an `ADMIN` role is kept, and the change applies at once, also to tokens already issued. The last
+  `TENANT_ADMIN` keeps the role (`409`); a tenant admin may step down while another one is left.
 - **Workspace settings** (`/workspace/settings`): the workspace's **configuration only**, the `CONFIG` settings
   with a `TENANT` owner (ADR014), e.g. the models and the defaults of new tests. Its **limits are neither shown nor
   changed** there: only an `ADMIN` sets them on the Workspaces page, and later a billing plan will. Resetting removes

@@ -34,7 +34,7 @@ identity provider, which may change later, and to allow more roles per user with
 * Adopted despite: the first admin needs a bootstrap rule (`kg.account.admin-emails`), and there is no screen yet
   to grant or revoke roles. Until there is, it is done in SQL on `user_roles`.
 * Adopted despite: a role change applies once the cached account expires (`kg.security.oidc.account-cache-minutes`,
-  10 minutes).
+  10 minutes). A tenant admin's change on the Users page (KG-75) forgets the cached account, so it applies at once.
 
 ### Option 2: Keycloak decides, the app copies the token's roles into `user_roles`
 #### Consequences

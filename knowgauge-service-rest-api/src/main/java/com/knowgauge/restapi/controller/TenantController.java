@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.knowgauge.contract.api.TenantApi;
 import com.knowgauge.contract.dto.TenantInvitationDto;
 import com.knowgauge.contract.dto.TenantInviteInput;
+import com.knowgauge.contract.dto.TenantRoleInput;
 import com.knowgauge.contract.dto.TenantSettingDto;
 import com.knowgauge.contract.dto.TenantSettingsInput;
 import com.knowgauge.contract.dto.TenantUserDto;
@@ -22,6 +23,7 @@ import com.knowgauge.core.service.tenant.TenantDeletionService;
 import com.knowgauge.core.service.tenant.TenantDeletionService.DeletedTenant;
 import com.knowgauge.core.service.tenant.TenantMemberRemovalService;
 import com.knowgauge.core.service.tenant.TenantMemberRemovalService.RemovedMember;
+import com.knowgauge.core.service.tenant.TenantMemberRoleService;
 import com.knowgauge.restapi.security.AccountResolver;
 import com.knowgauge.restapi.mapper.AccountMapper;
 import com.knowgauge.restapi.mapper.TenantInvitationMapper;
@@ -45,13 +47,16 @@ public class TenantController implements TenantApi {
 
 	private final TenantDeletionService deletionService;
 	private final TenantMemberRemovalService removalService;
+	private final TenantMemberRoleService roleService;
 	private final ObjectProvider<AccountResolver> accountResolver;
 
 	public TenantController(OrganizationTenantService tenantService, TenantInvitationMapper tenantInvitationMapper,
 			AccountMapper accountMapper, TenantDeletionService deletionService,
-			TenantMemberRemovalService removalService, ObjectProvider<AccountResolver> accountResolver) {
+			TenantMemberRemovalService removalService, TenantMemberRoleService roleService,
+			ObjectProvider<AccountResolver> accountResolver) {
 		this.accountMapper = accountMapper;
 		this.removalService = removalService;
+		this.roleService = roleService;
 		this.tenantService = tenantService;
 		this.tenantInvitationMapper = tenantInvitationMapper;
 		this.deletionService = deletionService;
@@ -85,6 +90,14 @@ public class TenantController implements TenantApi {
 	public ResponseEntity<Void> removeTenantUser(Long userId) {
 		RemovedMember removed = removalService.remove(userId);
 		accountResolver.ifAvailable(resolver -> resolver.forgetDeleted(removed.userSubject()));
+		return ResponseEntity.noContent().build();
+	}
+
+	/** The cached account is forgotten, so the new role applies to the user's next request (KG-75). */
+	@Override
+	public ResponseEntity<Void> changeTenantUserRole(Long userId, TenantRoleInput input) {
+		User changed = roleService.changeRole(userId, EnumParser.parse(Role.class, input.role()));
+		accountResolver.ifAvailable(resolver -> resolver.evict(changed.getExternalId()));
 		return ResponseEntity.noContent().build();
 	}
 

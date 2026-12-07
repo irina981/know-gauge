@@ -73,7 +73,7 @@ exactly one workspace and cannot stay without one. A shared library is never del
   token usage. The `created_by` ids keep naming the kept row, so the API still gives the creator's name, with
   `createdByLeft` on tests (`UserRepository.findDeletedUserName`); the UI shows "Name (left)".
 - `409` (`TenantMemberRemovalConflictException`) for the last `TENANT_ADMIN` (another one comes from an invitation as
-  `TENANT_ADMIN` or a role change, KG-74), for a personal workspace (deleted, not left), for an `ADMIN` (KG-70) and,
+  `TENANT_ADMIN` or a role change, KG-75), for a personal workspace (deleted, not left), for an `ADMIN` (KG-70) and,
   as for removing (KG-65, below), for a user who created tests that have attempts.
   Refused without a signed-in user (mode `fixed`).
 - Two last admins leaving at the same moment could both pass the check; the organization is then left without a

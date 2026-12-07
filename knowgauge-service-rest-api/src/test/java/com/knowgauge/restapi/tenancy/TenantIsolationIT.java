@@ -319,6 +319,25 @@ class TenantIsolationIT {
 		}
 	}
 
+	/** Changing a role (KG-75) also names a user of the caller's own organization only. */
+	@Test
+	void borisCannotChangeAnasRole() throws Exception {
+		Tenant borisWorkspace = tenants.findById(borisTenant).orElseThrow();
+		TenantType type = borisWorkspace.getType();
+		borisWorkspace.setType(TenantType.ORGANIZATION);
+		tenants.save(borisWorkspace);
+		try {
+			User ana = users.findByExternalId(ANA).orElseThrow();
+			mvc.perform(request(HttpMethod.PUT, "/api/tenant/users/" + ana.getId() + "/role")
+					.contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"TENANT_VIEWER\"}").with(user(BORIS)))
+					.andExpect(status().isNotFound());
+			assertThat(users.findByExternalId(ANA).orElseThrow().getRoles()).isEqualTo(ana.getRoles());
+		} finally {
+			borisWorkspace.setType(type);
+			tenants.save(borisWorkspace);
+		}
+	}
+
 	@Test
 	void withoutATokenNothingIsRead() throws Exception {
 		mvc.perform(get("/api/tests/" + draftTest)).andExpect(status().isUnauthorized());

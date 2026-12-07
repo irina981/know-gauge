@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 import com.knowgauge.contract.dto.TenantInvitationDto;
 import com.knowgauge.contract.dto.TenantInviteInput;
+import com.knowgauge.contract.dto.TenantRoleInput;
 import com.knowgauge.contract.dto.TenantSettingDto;
 import com.knowgauge.contract.dto.TenantSettingsInput;
 import com.knowgauge.contract.dto.TenantUserDto;
@@ -45,6 +46,16 @@ public interface TenantApi {
 			@ApiResponse(responseCode = "409", description = "Yourself, the last TENANT_ADMIN, an application admin, or a user who created tests that have attempts"),
 			@ApiResponse(responseCode = "503", description = "The sign-in service failed; nothing was removed, try again") })
 	ResponseEntity<Void> removeTenantUser(@PathVariable Long userId);
+
+	@PutMapping("/api/tenant/users/{userId}/role")
+	@Operation(summary = "Change a user's role in the workspace", description = "Replaces the user's workspace role with TENANT_ADMIN, TENANT_USER or TENANT_VIEWER (exactly one, ADR017); an application admin keeps the ADMIN role. Takes effect at once, also for tokens already issued. What the user created stays. A tenant admin may give up the role while another one is left. An invited address that has not joined gets its role by being invited again.")
+	@ApiResponses({ @ApiResponse(responseCode = "204", description = "Role changed, or the user had it already"),
+			@ApiResponse(responseCode = "400", description = "Not a workspace role"),
+			@ApiResponse(responseCode = "401", description = "Not signed in"),
+			@ApiResponse(responseCode = "403", description = "Not a TENANT_ADMIN, not an organization workspace, or another user's workspace viewed with X-KG-Tenant"),
+			@ApiResponse(responseCode = "404", description = "No such user in this workspace"),
+			@ApiResponse(responseCode = "409", description = "The last TENANT_ADMIN would lose the role") })
+	ResponseEntity<Void> changeTenantUserRole(@PathVariable Long userId, @RequestBody @Valid TenantRoleInput input);
 
 	@GetMapping("/api/tenant/invitations")
 	@Operation(summary = "List the workspace's invitations", description = "Oldest first, with the role each gives and whether it was delivered and accepted. An ADMIN reads those of any workspace with X-KG-Tenant (ADR013).")
