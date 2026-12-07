@@ -121,8 +121,9 @@ class UserActivationIT {
 		mvc.perform(get("/api/me").with(user(ben))).andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("deactivated")));
 		mvc.perform(get("/api/tenant/users").with(user(ana))).andExpect(status().isOk())
-				.andExpect(jsonPath("$[?(@.id == " + benId + ")].deactivatedByName").value(ana))
-				.andExpect(jsonPath("$[?(@.id == " + benId + ")].deactivatedAt").isNotEmpty());
+				.andExpect(jsonPath("$[?(@.id == " + benId + ")].status").value("DEACTIVATED"));
+		User deactivated = users.findById(benId).orElseThrow();
+		assertThat(deactivated.getUpdatedBy()).isEqualTo(idOf(ana));
 
 		mvc.perform(post("/api/tenant/users/" + benId + "/activate").with(user(ana)))
 				.andExpect(status().isNoContent());
@@ -175,10 +176,10 @@ class UserActivationIT {
 				.andExpect(status().isNoContent());
 		verify(identity).setEnabled(hana, false);
 		mvc.perform(get("/api/me").with(user(hana))).andExpect(status().isForbidden());
-		mvc.perform(get("/api/admin/users").param("active", "false").param("search", "hana-" + run)
+		mvc.perform(get("/api/admin/users").param("status", "DEACTIVATED").param("search", "hana-" + run)
 				.with(user(admin))).andExpect(status().isOk())
 				.andExpect(jsonPath("$.content[0].userId").value(hanaId))
-				.andExpect(jsonPath("$.content[0].deactivatedByName").value(admin));
+				.andExpect(jsonPath("$.content[0].status").value("DEACTIVATED"));
 
 		mvc.perform(post("/api/admin/users/" + idOf(ivan) + "/deactivate").with(user(admin)))
 				.andExpect(status().isConflict());

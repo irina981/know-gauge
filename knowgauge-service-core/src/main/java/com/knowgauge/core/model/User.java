@@ -5,6 +5,7 @@ import java.util.EnumSet;
 import java.util.Set;
 
 import com.knowgauge.core.model.enums.Role;
+import com.knowgauge.core.model.enums.UserStatus;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -50,19 +51,17 @@ public class User extends AuditableObject {
 	private UserPreferences preferences;
 
 	/**
-	 * When the user was deactivated (KG-73); {@code null} while active. Changed only through
-	 * {@code UserRepository.setDeactivated}, never by saving the user.
+	 * Whether the user may use KnowGauge (KG-73). Changed only through {@code UserRepository.setStatus}, never by
+	 * saving the user; who changed it last, and when, is in {@code updatedBy} / {@code updatedAt}.
 	 */
-	private Instant deactivatedAt;
-
-	/** The user who deactivated them; {@code null} while active. */
-	private Long deactivatedBy;
+	@Builder.Default
+	private UserStatus status = UserStatus.ACTIVE;
 
 	public boolean hasRole(Role role) {
 		return roles != null && roles.contains(role);
 	}
 
 	public boolean isActive() {
-		return deactivatedAt == null;
+		return status != UserStatus.DEACTIVATED;
 	}
 }

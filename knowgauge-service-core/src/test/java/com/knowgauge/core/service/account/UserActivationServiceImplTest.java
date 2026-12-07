@@ -12,7 +12,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.time.Instant;
+
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -35,6 +35,7 @@ import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
+import com.knowgauge.core.model.enums.UserStatus;
 import com.knowgauge.core.port.identity.IdentityProvider;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.UserRepository;
@@ -63,7 +64,7 @@ class UserActivationServiceImplTest {
 		when(context.tenantId()).thenReturn(ORG);
 		when(users.findByTenantId(ORG)).thenReturn(members);
 		when(transactional.deactivate(anyLong(), anyLong())).thenReturn(true);
-		when(transactional.activate(anyLong())).thenReturn(true);
+		when(transactional.activate(anyLong(), anyLong())).thenReturn(true);
 		tenant(ORG, TenantType.ORGANIZATION);
 		tenant(PERSONAL, TenantType.PERSONAL);
 	}
@@ -109,36 +110,36 @@ class UserActivationServiceImplTest {
 
 		assertThatThrownBy(() -> signedInAs(ANA, Role.TENANT_ADMIN).deactivateInOwnTenant(BOB))
 				.isInstanceOf(IdentityProviderException.class);
-		verify(transactional).activate(BOB);
+		verify(transactional).activate(BOB, ANA);
 	}
 
 	@Test
 	void reactivatingEnablesTheSignInFirst() {
 		user(ANA, ORG, Role.TENANT_ADMIN);
-		user(BOB, ORG, Role.TENANT_USER).setDeactivatedAt(Instant.now());
+		user(BOB, ORG, Role.TENANT_USER).setStatus(UserStatus.DEACTIVATED);
 
 		signedInAs(ANA, Role.TENANT_ADMIN).activateInOwnTenant(BOB);
 
 		InOrder order = inOrder(identity, transactional);
 		order.verify(identity).setEnabled("subject-71", true);
-		order.verify(transactional).activate(BOB);
+		order.verify(transactional).activate(BOB, ANA);
 	}
 
 	@Test
 	void aFailedEnableLeavesTheUserDeactivated() {
 		user(ANA, ORG, Role.TENANT_ADMIN);
-		user(BOB, ORG, Role.TENANT_USER).setDeactivatedAt(Instant.now());
+		user(BOB, ORG, Role.TENANT_USER).setStatus(UserStatus.DEACTIVATED);
 		doThrow(new IdentityProviderException("down")).when(identity).setEnabled("subject-71", true);
 
 		assertThatThrownBy(() -> signedInAs(ANA, Role.TENANT_ADMIN).activateInOwnTenant(BOB))
 				.isInstanceOf(IdentityProviderException.class);
-		verify(transactional, never()).activate(anyLong());
+		verify(transactional, never()).activate(anyLong(), anyLong());
 	}
 
 	@Test
 	void anUnchangedStateCallsNothing() {
 		user(ANA, ORG, Role.TENANT_ADMIN);
-		user(BOB, ORG, Role.TENANT_USER).setDeactivatedAt(Instant.now());
+		user(BOB, ORG, Role.TENANT_USER).setStatus(UserStatus.DEACTIVATED);
 		user(CARL, ORG, Role.TENANT_USER);
 		UserActivationService service = signedInAs(ANA, Role.TENANT_ADMIN);
 
@@ -152,7 +153,7 @@ class UserActivationServiceImplTest {
 	void neverYourselfAnApplicationAdminOrTheLastActiveTenantAdmin() {
 		user(ANA, ORG, Role.TENANT_ADMIN);
 		user(BOB, ORG, Role.TENANT_ADMIN, Role.ADMIN);
-		user(CARL, ORG, Role.TENANT_ADMIN).setDeactivatedAt(Instant.now());
+		user(CARL, ORG, Role.TENANT_ADMIN).setStatus(UserStatus.DEACTIVATED);
 		UserActivationService service = signedInAs(BOB, Role.TENANT_ADMIN, Role.ADMIN);
 
 		assertThatThrownBy(() -> service.deactivateInOwnTenant(BOB))

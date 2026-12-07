@@ -10,6 +10,7 @@ import org.springframework.data.domain.Pageable;
 import com.knowgauge.core.model.User;
 import com.knowgauge.core.model.UserSearch;
 import com.knowgauge.core.model.UserSummary;
+import com.knowgauge.core.model.enums.UserStatus;
 
 public interface UserRepository {
 	User save(User user);
@@ -42,13 +43,13 @@ public interface UserRepository {
 	boolean softDelete(Long id, Long deletedBy);
 
 	/**
-	 * Deactivates one user (KG-73), or reactivates them: {@code deactivated_at} and {@code deactivated_by} are set to now
-	 * and {@code deactivatedBy}, or cleared. Only this changes them; saving a user leaves them as they are.
+	 * Sets one user's status (KG-73), with {@code updated_at} / {@code updated_by} set to now and {@code changedBy}.
+	 * Only this changes the status; saving a user leaves it as it is.
 	 *
-	 * @param deactivatedBy the user who deactivates them; {@code null} reactivates
+	 * @param changedBy the user who changes it
 	 * @return whether the user was there and changed
 	 */
-	boolean setDeactivated(Long id, Long deactivatedBy);
+	boolean setStatus(Long id, UserStatus status, Long changedBy);
 
 	/**
 	 * Users of every tenant for the admin list (KG-76), without the system user and deleted users, filtered, sorted by

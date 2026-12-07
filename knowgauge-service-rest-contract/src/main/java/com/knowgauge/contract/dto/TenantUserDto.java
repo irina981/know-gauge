@@ -15,6 +15,5 @@ public record TenantUserDto(
 		@Schema(description = "When the user was last seen; null if never") Instant lastSeenAt,
 		@Schema(description = "What the user did and used in this workspace this month") UserUsageDto usage,
 		@Schema(description = "Whether the user created tests that have attempts; such a user cannot be removed (KG-65)") boolean hasTestsWithAttempts,
-		@Schema(description = "When the user was deactivated (KG-73); null while active") Instant deactivatedAt,
-		@Schema(description = "Who deactivated the user; null while active or if that user is no longer in the workspace") String deactivatedByName) {
+		@Schema(description = "Whether the user may use KnowGauge (KG-73)", allowableValues = { "ACTIVE", "DEACTIVATED" }) String status) {
 }

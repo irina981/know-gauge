@@ -56,6 +56,10 @@ public class AccountTransactionalServiceImpl {
 		Optional<User> existing = userRepository.findByExternalId(externalId);
 		if (existing.isPresent()) {
 			User user = existing.get();
+			// Their requests are refused (KG-73): nothing to note, and updated_at / updated_by keep who deactivated them.
+			if (!user.isActive()) {
+				return user;
+			}
 			// The provider owns these: keep them as it reports them now.
 			if (email != null && !Objects.equals(email, user.getEmail())) {
 				user.setEmail(email);

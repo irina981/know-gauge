@@ -3,7 +3,6 @@ package com.knowgauge.restapi.controller;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +18,7 @@ import com.knowgauge.contract.dto.TenantUserDto;
 import com.knowgauge.core.model.User;
 import com.knowgauge.core.model.UserUsage;
 import com.knowgauge.core.model.enums.Role;
+import com.knowgauge.core.model.enums.UserStatus;
 import com.knowgauge.core.service.account.UserActivationService;
 import com.knowgauge.core.service.tenant.OrganizationTenantService;
 import com.knowgauge.core.service.tenant.TenantDeletionService;
@@ -84,10 +84,9 @@ public class TenantController implements TenantApi {
 		List<User> users = tenantService.users();
 		Map<Long, UserUsage> usage = tenantService.usageByUser();
 		Set<Long> withAttempts = removalService.usersWithTestAttempts();
-		Map<Long, User> byId = users.stream().collect(Collectors.toMap(User::getId, user -> user));
 		return ResponseEntity.ok(users.stream()
 				.map(user -> toDto(user, usage.getOrDefault(user.getId(), UserUsage.none(user.getId())),
-						withAttempts.contains(user.getId()), nameOf(byId, user.getDeactivatedBy())))
+						withAttempts.contains(user.getId())))
 				.toList());
 	}
 
@@ -162,16 +161,10 @@ public class TenantController implements TenantApi {
 		return ResponseEntity.ok(tenantService.resetSettings().stream().map(AdminController::toDto).toList());
 	}
 
-	private TenantUserDto toDto(User user, UserUsage usage, boolean hasTestsWithAttempts, String deactivatedByName) {
+	private TenantUserDto toDto(User user, UserUsage usage, boolean hasTestsWithAttempts) {
 		List<String> roles = user.getRoles().stream().sorted().map(Role::name).toList();
 		return new TenantUserDto(user.getId(), user.getEmail(), user.getDisplayName(), roles, user.getCreatedAt(),
-				user.getLastSeenAt(), accountMapper.toDto(usage), hasTestsWithAttempts, user.getDeactivatedAt(),
-				deactivatedByName);
-	}
-
-	/** The workspace's users by id, to name who deactivated whom: a tenant admin of the same workspace (KG-73). */
-	private static String nameOf(Map<Long, User> users, Long userId) {
-		User user = userId == null ? null : users.get(userId);
-		return user == null ? null : user.getDisplayName() != null ? user.getDisplayName() : user.getEmail();
+				user.getLastSeenAt(), accountMapper.toDto(usage), hasTestsWithAttempts,
+				user.isActive() ? UserStatus.ACTIVE.name() : UserStatus.DEACTIVATED.name());
 	}
 }

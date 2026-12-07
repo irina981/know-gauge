@@ -16,6 +16,7 @@ import com.knowgauge.contract.dto.UserSummaryDto;
 import com.knowgauge.core.model.TenantSearch;
 import com.knowgauge.core.model.UserSearch;
 import com.knowgauge.core.model.enums.Role;
+import com.knowgauge.core.model.enums.UserStatus;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.service.admin.TenantAdminService;
 import com.knowgauge.core.service.admin.UserAdminService;
@@ -77,8 +78,9 @@ public class AdminController implements AdminApi {
 
 	@Override
 	public ResponseEntity<Page<UserSummaryDto>> users(String search, Long tenantId, String role, Boolean admin,
-			Boolean active, Pageable pageable) {
-		UserSearch filter = new UserSearch(search, tenantId, EnumParser.parse(Role.class, role), admin, active);
+			String status, Pageable pageable) {
+		UserSearch filter = new UserSearch(search, tenantId, EnumParser.parse(Role.class, role), admin,
+				EnumParser.parse(UserStatus.class, status));
 		return ResponseEntity.ok(userAdminService.listUsers(filter, pageable).map(adminMapper::toDto));
 	}
 

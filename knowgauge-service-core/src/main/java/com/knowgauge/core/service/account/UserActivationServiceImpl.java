@@ -94,7 +94,7 @@ public class UserActivationServiceImpl implements UserActivationService {
 		try {
 			setSignInEnabled(user, false);
 		} catch (IdentityProviderException e) {
-			transactional.activate(user.getId());
+			transactional.activate(user.getId(), callerId);
 			log.warn("Tenant {} - user {} stays active: their sign-in could not be disabled", user.getTenantId(),
 					user.getId());
 			throw e;
@@ -108,10 +108,10 @@ public class UserActivationServiceImpl implements UserActivationService {
 		if (user.isActive()) {
 			return changed;
 		}
+		Long callerId = executionContext.userId().orElseThrow();
 		setSignInEnabled(user, true);
-		transactional.activate(user.getId());
-		log.info("Tenant {} - user {} reactivated by user {}", user.getTenantId(), user.getId(),
-				executionContext.userId());
+		transactional.activate(user.getId(), callerId);
+		log.info("Tenant {} - user {} reactivated by user {}", user.getTenantId(), user.getId(), callerId);
 		return changed;
 	}
 

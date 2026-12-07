@@ -46,14 +46,14 @@ public interface AdminApi {
 			@RequestParam(required = false) String type, @PageableDefault(size = 20, sort = "name") Pageable pageable);
 
 	@GetMapping("/api/admin/users")
-	@Operation(summary = "List users (filtered, sorted, paged)", description = "The users of every workspace with their workspace, roles, when they first signed in and were last seen, and the tests they created and the LLM tokens of their calls this calendar month (UTC). search matches the name or email; tenantId keeps the users of one workspace; role keeps the users who have that role (ADMIN, TENANT_ADMIN, TENANT_USER or TENANT_VIEWER); admin=true keeps only application admins, admin=false the others; active=true keeps only active users, active=false only deactivated ones (KG-73). Sort by name (default), email, tenant (its name), createdAt, lastSeenAt, tests or usage (this month's tokens).")
+	@Operation(summary = "List users (filtered, sorted, paged)", description = "The users of every workspace with their workspace, roles, when they first signed in and were last seen, and the tests they created and the LLM tokens of their calls this calendar month (UTC). search matches the name or email; tenantId keeps the users of one workspace; role keeps the users who have that role (ADMIN, TENANT_ADMIN, TENANT_USER or TENANT_VIEWER); admin=true keeps only application admins, admin=false the others; status keeps the users with that status, ACTIVE or DEACTIVATED (KG-73). Sort by name (default), email, tenant (its name), createdAt, lastSeenAt, tests or usage (this month's tokens).")
 	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Users returned"),
-			@ApiResponse(responseCode = "400", description = "Unknown role or sort property"),
+			@ApiResponse(responseCode = "400", description = "Unknown role, status or sort property"),
 			@ApiResponse(responseCode = "401", description = "Not signed in"),
 			@ApiResponse(responseCode = "403", description = "Not an ADMIN") })
 	ResponseEntity<Page<UserSummaryDto>> users(@RequestParam(required = false) String search,
 			@RequestParam(required = false) Long tenantId, @RequestParam(required = false) String role,
-			@RequestParam(required = false) Boolean admin, @RequestParam(required = false) Boolean active,
+			@RequestParam(required = false) Boolean admin, @RequestParam(required = false) String status,
 			@PageableDefault(size = 20, sort = "name") Pageable pageable);
 
 	@PostMapping("/api/admin/users/{userId}/deactivate")

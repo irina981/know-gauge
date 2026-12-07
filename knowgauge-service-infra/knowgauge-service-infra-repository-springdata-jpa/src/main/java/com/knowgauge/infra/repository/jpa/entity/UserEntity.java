@@ -9,6 +9,7 @@ import org.hibernate.annotations.Type;
 
 import com.knowgauge.core.model.UserPreferences;
 import com.knowgauge.core.model.enums.Role;
+import com.knowgauge.core.model.enums.UserStatus;
 
 import io.hypersistence.utils.hibernate.type.json.JsonType;
 
@@ -68,14 +69,12 @@ public class UserEntity extends AuditableEntity {
 	private boolean deleted;
 
 	/**
-	 * Set only by native updates ({@code UserJpaRepositoryAdapter.setDeactivated}, KG-73), so a sign-in saving the
-	 * user at the same moment cannot undo it.
+	 * Set only by native updates ({@code UserJpaRepositoryAdapter.setStatus}, KG-73), which also set
+	 * {@code updated_at} / {@code updated_by}, so a sign-in saving the user at the same moment cannot undo it.
 	 */
-	@Column(name = "deactivated_at", insertable = false, updatable = false)
-	private Instant deactivatedAt;
-
-	@Column(name = "deactivated_by", insertable = false, updatable = false)
-	private Long deactivatedBy;
+	@Enumerated(EnumType.STRING)
+	@Column(name = "status", nullable = false, insertable = false, updatable = false, length = 20)
+	private UserStatus status;
 
 	@Column(name = "last_seen_at")
 	private Instant lastSeenAt;
