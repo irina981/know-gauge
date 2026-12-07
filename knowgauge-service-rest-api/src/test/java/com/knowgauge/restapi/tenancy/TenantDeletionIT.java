@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
@@ -300,8 +301,15 @@ class TenantDeletionIT {
 		String leo = member("leo-" + run, organization, Role.TENANT_USER);
 		fill(kim, organization);
 		long leoId = users.findByExternalId(leo).orElseThrow().getId();
+		long leosTest = saveTest(organization);
 		jdbc.update("UPDATE tests SET created_by = ? WHERE tenant_id = ?", leoId, organization);
 		jdbc.update("UPDATE topics SET created_by = ? WHERE tenant_id = ?", leoId, organization);
+
+		// KG-65: not while a test of theirs has attempts, whose results would name someone who is gone.
+		mvc.perform(post("/api/me/leave").with(user(leo))).andExpect(status().isConflict());
+		verify(identity, never()).deleteUser(leo);
+
+		jdbc.update("UPDATE tests SET created_by = NULL WHERE tenant_id = ? AND id <> ?", organization, leosTest);
 		Map<String, Integer> before = rowsOf(organization);
 
 		mvc.perform(post("/api/me/leave").with(user(leo))).andExpect(status().isNoContent());
@@ -317,10 +325,8 @@ class TenantDeletionIT {
 				organization)).isPositive();
 		mvc.perform(get("/api/me").with(user(leo))).andExpect(status().isUnauthorized());
 
-		var testList = json.readTree(mvc.perform(get("/api/tests").with(user(kim))).andExpect(status().isOk())
-				.andReturn().getResponse().getContentAsString());
-		assertThat(testList.findValuesAsText("createdByName")).containsOnly(leo);
-		assertThat(testList.findValues("createdByLeft")).allMatch(value -> value.asBoolean());
+		mvc.perform(get("/api/tests/" + leosTest).with(user(kim))).andExpect(status().isOk())
+				.andExpect(jsonPath("$.createdByName").value(leo)).andExpect(jsonPath("$.createdByLeft").value(true));
 	}
 
 	/** KG-77: the last tenant admin stays until there is another; a personal workspace is deleted, not left. */
@@ -341,6 +347,56 @@ class TenantDeletionIT {
 		signIn(pia);
 		mvc.perform(post("/api/me/leave").with(user(pia))).andExpect(status().isConflict());
 		verify(identity, never()).deleteUser(pia);
+	}
+
+	/** KG-65: a tenant admin removes a user; the account goes, what the user created stays. */
+	@Test
+	void aTenantAdminRemovesAUserAndTheirContentStays() throws Exception {
+		long organization = organization();
+		String quinn = member("quinn-" + run, organization, Role.TENANT_ADMIN);
+		String rosa = member("rosa-" + run, organization, Role.TENANT_USER);
+		fill(quinn, organization);
+		long quinnId = users.findByExternalId(quinn).orElseThrow().getId();
+		long rosaId = users.findByExternalId(rosa).orElseThrow().getId();
+		jdbc.update("UPDATE topics SET created_by = ? WHERE tenant_id = ?", rosaId, organization);
+		Map<String, Integer> before = rowsOf(organization);
+		mvc.perform(get("/api/tenant/users").with(user(quinn))).andExpect(status().isOk())
+				.andExpect(jsonPath("$[?(@.id == " + rosaId + ")].hasTestsWithAttempts").value(false));
+
+		mvc.perform(delete("/api/tenant/users/" + rosaId).with(user(rosa))).andExpect(status().isForbidden());
+		mvc.perform(delete("/api/tenant/users/" + rosaId).with(user(quinn))).andExpect(status().isNoContent());
+
+		verify(identity).deleteUser(rosa);
+		assertThat(users.findByExternalId(rosa)).isEmpty();
+		assertThat(jdbc.queryForObject("SELECT deleted_by FROM users WHERE id = ? AND deleted_at IS NOT NULL",
+				Long.class, rosaId)).isEqualTo(quinnId);
+		before.computeIfPresent("users", (table, count) -> count - 1);
+		assertThat(rowsOf(organization)).isEqualTo(before);
+		mvc.perform(get("/api/me").with(user(rosa))).andExpect(status().isUnauthorized());
+		mvc.perform(delete("/api/tenant/users/" + rosaId).with(user(quinn))).andExpect(status().isNotFound());
+	}
+
+	/** KG-65: never yourself, an application admin or a user whose tests have attempts (deactivated instead). */
+	@Test
+	void someUsersCannotBeRemoved() throws Exception {
+		long organization = organization();
+		String sam = member("sam-" + run, organization, Role.TENANT_ADMIN);
+		String tia = member("tia-" + run, organization, Role.TENANT_USER);
+		String admin = member("uma-" + run, organization, Role.TENANT_ADMIN, Role.ADMIN);
+		fill(sam, organization);
+		long samId = users.findByExternalId(sam).orElseThrow().getId();
+		long tiaId = users.findByExternalId(tia).orElseThrow().getId();
+		long adminId = users.findByExternalId(admin).orElseThrow().getId();
+		jdbc.update("UPDATE tests SET created_by = ? WHERE tenant_id = ?", tiaId, organization);
+
+		mvc.perform(get("/api/tenant/users").with(user(sam))).andExpect(status().isOk())
+				.andExpect(jsonPath("$[?(@.id == " + tiaId + ")].hasTestsWithAttempts").value(true));
+		for (long userId : List.of(samId, tiaId, adminId)) {
+			mvc.perform(delete("/api/tenant/users/" + userId).with(user(sam))).andExpect(status().isConflict());
+		}
+
+		verify(identity, never()).deleteUser(anyString());
+		assertThat(users.findByTenantId(organization)).hasSize(3);
 	}
 
 	// ---------------- helpers ----------------

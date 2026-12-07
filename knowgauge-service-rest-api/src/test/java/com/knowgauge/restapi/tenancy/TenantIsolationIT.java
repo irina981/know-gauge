@@ -49,6 +49,8 @@ import org.testcontainers.utility.DockerImageName;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.knowgauge.core.model.ChunkEmbedding;
+import com.knowgauge.core.model.Tenant;
+import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.model.TestQuestion;
 import com.knowgauge.core.model.TestQuestionOption;
 import com.knowgauge.core.model.TestQuestionVersion;
@@ -62,6 +64,7 @@ import com.knowgauge.core.model.enums.TestDifficulty;
 import com.knowgauge.core.model.enums.TestStatus;
 import com.knowgauge.core.model.enums.VersionOrigin;
 import com.knowgauge.core.port.notification.InvitationMailer;
+import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.TestQuestionRepository;
 import com.knowgauge.core.port.repository.TestRepository;
 import com.knowgauge.core.port.repository.UserRepository;
@@ -124,6 +127,8 @@ class TenantIsolationIT {
 	private UserRepository users;
 	@Autowired
 	private TestRepository tests;
+	@Autowired
+	private TenantRepository tenants;
 	@Autowired
 	private TestQuestionRepository questions;
 	@Autowired
@@ -291,6 +296,27 @@ class TenantIsolationIT {
 
 		verify(storage, never()).delete(anyString());
 		assertAnasDataIsUntouched();
+	}
+
+	/**
+	 * Removing a user (KG-65) names a user of the caller's own organization: Boris, tenant admin of an organization for
+	 * this test, does not find Ana.
+	 */
+	@Test
+	void borisCannotRemoveAna() throws Exception {
+		Tenant borisWorkspace = tenants.findById(borisTenant).orElseThrow();
+		TenantType type = borisWorkspace.getType();
+		borisWorkspace.setType(TenantType.ORGANIZATION);
+		tenants.save(borisWorkspace);
+		try {
+			long ana = users.findByExternalId(ANA).orElseThrow().getId();
+			mvc.perform(request(HttpMethod.DELETE, "/api/tenant/users/" + ana).with(user(BORIS)))
+					.andExpect(status().isNotFound());
+			assertThat(users.findByExternalId(ANA)).isPresent();
+		} finally {
+			borisWorkspace.setType(type);
+			tenants.save(borisWorkspace);
+		}
 	}
 
 	@Test

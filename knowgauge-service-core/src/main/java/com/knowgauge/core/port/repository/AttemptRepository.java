@@ -2,6 +2,7 @@ package com.knowgauge.core.port.repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import com.knowgauge.core.model.Attempt;
 
@@ -33,4 +34,10 @@ public interface AttemptRepository {
 	 * @return whether any attempt (in any status) exists for the test
 	 */
 	boolean existsByTenantIdAndTestId(Long tenantId, Long testId);
+
+	/**
+	 * @return the ids of the users who created tests of the tenant that have attempts (in any status); such a user is
+	 *         not removed (KG-65)
+	 */
+	Set<Long> findTestCreatorIdsWithAttempts(Long tenantId);
 }

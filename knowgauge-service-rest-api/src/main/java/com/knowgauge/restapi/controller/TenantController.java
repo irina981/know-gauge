@@ -2,6 +2,7 @@ package com.knowgauge.restapi.controller;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +20,8 @@ import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.service.tenant.OrganizationTenantService;
 import com.knowgauge.core.service.tenant.TenantDeletionService;
 import com.knowgauge.core.service.tenant.TenantDeletionService.DeletedTenant;
+import com.knowgauge.core.service.tenant.TenantMemberRemovalService;
+import com.knowgauge.core.service.tenant.TenantMemberRemovalService.RemovedMember;
 import com.knowgauge.restapi.security.AccountResolver;
 import com.knowgauge.restapi.mapper.AccountMapper;
 import com.knowgauge.restapi.mapper.TenantInvitationMapper;
@@ -41,12 +44,14 @@ public class TenantController implements TenantApi {
 	private final AccountMapper accountMapper;
 
 	private final TenantDeletionService deletionService;
+	private final TenantMemberRemovalService removalService;
 	private final ObjectProvider<AccountResolver> accountResolver;
 
 	public TenantController(OrganizationTenantService tenantService, TenantInvitationMapper tenantInvitationMapper,
 			AccountMapper accountMapper, TenantDeletionService deletionService,
-			ObjectProvider<AccountResolver> accountResolver) {
+			TenantMemberRemovalService removalService, ObjectProvider<AccountResolver> accountResolver) {
 		this.accountMapper = accountMapper;
+		this.removalService = removalService;
 		this.tenantService = tenantService;
 		this.tenantInvitationMapper = tenantInvitationMapper;
 		this.deletionService = deletionService;
@@ -67,9 +72,20 @@ public class TenantController implements TenantApi {
 
 	@Override
 	public ResponseEntity<List<TenantUserDto>> tenantUsers() {
+		List<User> users = tenantService.users();
 		Map<Long, UserUsage> usage = tenantService.usageByUser();
-		return ResponseEntity.ok(tenantService.users().stream()
-				.map(user -> toDto(user, usage.getOrDefault(user.getId(), UserUsage.none(user.getId())))).toList());
+		Set<Long> withAttempts = removalService.usersWithTestAttempts();
+		return ResponseEntity.ok(users.stream()
+				.map(user -> toDto(user, usage.getOrDefault(user.getId(), UserUsage.none(user.getId())),
+						withAttempts.contains(user.getId())))
+				.toList());
+	}
+
+	@Override
+	public ResponseEntity<Void> removeTenantUser(Long userId) {
+		RemovedMember removed = removalService.remove(userId);
+		accountResolver.ifAvailable(resolver -> resolver.forgetDeleted(removed.userSubject()));
+		return ResponseEntity.noContent().build();
 	}
 
 	@Override
@@ -116,9 +132,9 @@ public class TenantController implements TenantApi {
 		return ResponseEntity.ok(tenantService.resetSettings().stream().map(AdminController::toDto).toList());
 	}
 
-	private TenantUserDto toDto(User user, UserUsage usage) {
+	private TenantUserDto toDto(User user, UserUsage usage, boolean hasTestsWithAttempts) {
 		List<String> roles = user.getRoles().stream().sorted().map(Role::name).toList();
 		return new TenantUserDto(user.getId(), user.getEmail(), user.getDisplayName(), roles, user.getCreatedAt(),
-				user.getLastSeenAt(), accountMapper.toDto(usage));
+				user.getLastSeenAt(), accountMapper.toDto(usage), hasTestsWithAttempts);
 	}
 }

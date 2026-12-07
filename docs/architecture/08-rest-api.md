@@ -55,7 +55,8 @@ not an organization, except `DELETE /api/tenant`, which is also for the owner of
 
 | Method | Path | Body / params | Result |
 |---|---|---|---|
-| GET | `/users` | – | `200 TenantUserDto[] {id, email, displayName, roles, createdAt, lastSeenAt}`, by name |
+| GET | `/users` | – | `200 TenantUserDto[] {id, email, displayName, roles, createdAt, lastSeenAt, usage, hasTestsWithAttempts}`, by name |
+| DELETE | `/users/{userId}` | – | `204`: a `TENANT_ADMIN` removes a user of their own organization (KG-65, ADR021): as when leaving, the Keycloak user is deleted and the `users` row soft deleted (`deleted_by` = the remover); the token is refused at once and what the user created stays. `403` mode `fixed` or another workspace viewed, `404` not this workspace's user, `409` yourself, the last `TENANT_ADMIN`, an `ADMIN` (KG-70), or a user who created tests that have attempts (`hasTestsWithAttempts`), `503` the sign-in service failed (nothing changed) |
 | GET | `/invitations` | – | `200 TenantInvitationDto[]`, oldest first |
 | POST | `/invitations` | `TenantInviteInput {emails[], message, role}` | `200 TenantInvitationDto[]`: `role` `TENANT_ADMIN` (default), `TENANT_USER` or `TENANT_VIEWER`. An address invited before gets its link again with the new role; one that joined is returned unchanged. `400` invalid address or role |
 | POST | `/invitations/{invitationId}/resend` | – | `200 TenantInvitationDto`, same link. `404` not this workspace's, `409` already accepted |
@@ -74,7 +75,7 @@ not an organization, except `DELETE /api/tenant`, which is also for the owner of
 | GET | `/me/preferences` | – | `200 UserPreferencesDto {theme}` (`LIGHT`/`DARK`/`SYSTEM`; `null` = never chosen, the app default). Stored as JSON in `users.preferences_json`. All `null` when there is no user row (mode `fixed`) |
 | PUT | `/me/preferences` | `UserPreferencesDto` | `200 UserPreferencesDto`. Replaces all settings. `400` unknown value, `404` no user row (mode `fixed`) |
 | GET | `/me/usage` | – | `200 UsageSummaryDto`: the own tenant's topics, documents (and ingested), storage bytes, plus this calendar month (UTC): tests created, AI-written question versions (`GENERATED` + `REGENERATED`), submitted attempts and LLM input/output tokens from `generation_runs`. The shared library is not counted; embedding tokens are not tracked yet |
-| POST | `/me/leave` | – | `204`: the signed-in member, of any role, leaves their organization (KG-77, ADR021): their Keycloak user is deleted and their `users` row soft deleted; their token is refused afterwards. What they created stays, and `TestDto.createdByLeft` marks its creator. `403` mode `fixed`, `409` the last `TENANT_ADMIN`, a personal workspace, or an `ADMIN` (KG-70), `503` the sign-in service failed (nothing changed) |
+| POST | `/me/leave` | – | `204`: the signed-in member, of any role, leaves their organization (KG-77, ADR021): their Keycloak user is deleted and their `users` row soft deleted; their token is refused afterwards. What they created stays, and `TestDto.createdByLeft` marks its creator. `403` mode `fixed`, `409` the last `TENANT_ADMIN`, a personal workspace, an `ADMIN` (KG-70), or a user who created tests that have attempts (KG-65), `503` the sign-in service failed (nothing changed) |
 
 ## Content – `ContentController` (`/api/content`)
 

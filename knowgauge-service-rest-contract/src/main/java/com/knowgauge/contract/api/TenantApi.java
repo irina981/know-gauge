@@ -36,6 +36,16 @@ public interface TenantApi {
 			@ApiResponse(responseCode = "403", description = "Not a TENANT_ADMIN, or not an organization workspace") })
 	ResponseEntity<List<TenantUserDto>> tenantUsers();
 
+	@DeleteMapping("/api/tenant/users/{userId}")
+	@Operation(summary = "Remove a user from the workspace", description = "Deletes the user's account, including the sign-in, as when they leave (ADR021); their tokens are refused at once. Everything they created (topics, documents, tests) stays in the workspace. Not yourself, not the last TENANT_ADMIN, not an application admin, and not a user who created tests that have attempts (hasTestsWithAttempts).")
+	@ApiResponses({ @ApiResponse(responseCode = "204", description = "User removed"),
+			@ApiResponse(responseCode = "401", description = "Not signed in"),
+			@ApiResponse(responseCode = "403", description = "Not a TENANT_ADMIN, not an organization workspace, or another user's workspace viewed with X-KG-Tenant"),
+			@ApiResponse(responseCode = "404", description = "No such user in this workspace"),
+			@ApiResponse(responseCode = "409", description = "Yourself, the last TENANT_ADMIN, an application admin, or a user who created tests that have attempts"),
+			@ApiResponse(responseCode = "503", description = "The sign-in service failed; nothing was removed, try again") })
+	ResponseEntity<Void> removeTenantUser(@PathVariable Long userId);
+
 	@GetMapping("/api/tenant/invitations")
 	@Operation(summary = "List the workspace's invitations", description = "Oldest first, with the role each gives and whether it was delivered and accepted. An ADMIN reads those of any workspace with X-KG-Tenant (ADR013).")
 	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Invitations returned"),

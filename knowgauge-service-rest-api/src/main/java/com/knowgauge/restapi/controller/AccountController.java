@@ -18,8 +18,8 @@ import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.service.account.AccountService;
-import com.knowgauge.core.service.tenant.TenantLeavingService;
-import com.knowgauge.core.service.tenant.TenantLeavingService.LeftTenant;
+import com.knowgauge.core.service.tenant.TenantMemberRemovalService;
+import com.knowgauge.core.service.tenant.TenantMemberRemovalService.RemovedMember;
 import com.knowgauge.restapi.security.AccountResolver;
 import com.knowgauge.core.service.usage.UsageService;
 import com.knowgauge.restapi.mapper.AccountMapper;
@@ -33,12 +33,12 @@ public class AccountController implements AccountApi {
 	private final AccountMapper accountMapper;
 	private final ExecutionContext executionContext;
 	private final String securityMode;
-	private final TenantLeavingService leavingService;
+	private final TenantMemberRemovalService leavingService;
 	private final ObjectProvider<AccountResolver> accountResolver;
 
 	public AccountController(AccountService accountService, UsageService usageService, AccountMapper accountMapper,
 			ExecutionContext executionContext, @Value("${kg.security.mode:fixed}") String securityMode,
-			TenantLeavingService leavingService, ObjectProvider<AccountResolver> accountResolver) {
+			TenantMemberRemovalService leavingService, ObjectProvider<AccountResolver> accountResolver) {
 		this.leavingService = leavingService;
 		this.accountResolver = accountResolver;
 		this.accountService = accountService;
@@ -87,7 +87,7 @@ public class AccountController implements AccountApi {
 	/** Every role may leave (KG-77), so no {@code @RolesAllowed}; the service refuses what may not. */
 	@Override
 	public ResponseEntity<Void> leaveTenant() {
-		LeftTenant left = leavingService.leave();
+		RemovedMember left = leavingService.leave();
 		accountResolver.ifAvailable(resolver -> resolver.forgetDeleted(left.userSubject()));
 		return ResponseEntity.noContent().build();
 	}

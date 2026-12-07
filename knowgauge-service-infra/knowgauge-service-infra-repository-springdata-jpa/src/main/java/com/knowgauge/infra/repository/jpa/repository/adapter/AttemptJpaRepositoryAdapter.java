@@ -2,6 +2,7 @@ package com.knowgauge.infra.repository.jpa.repository.adapter;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.stereotype.Repository;
 
@@ -54,5 +55,10 @@ public class AttemptJpaRepositoryAdapter implements AttemptRepository {
 	@Override
 	public boolean existsByTenantIdAndTestId(Long tenantId, Long testId) {
 		return jpaRepository.existsByTenantIdAndTestId(tenantId, testId);
+	}
+
+	@Override
+	public Set<Long> findTestCreatorIdsWithAttempts(Long tenantId) {
+		return jpaRepository.findTestCreatorIdsWithAttempts(tenantId);
 	}
 }

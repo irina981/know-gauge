@@ -50,7 +50,7 @@ public interface AccountApi {
 	@ApiResponses({ @ApiResponse(responseCode = "204", description = "Left; the account is deleted"),
 			@ApiResponse(responseCode = "401", description = "Not signed in"),
 			@ApiResponse(responseCode = "403", description = "Sign-in is off (security mode fixed)"),
-			@ApiResponse(responseCode = "409", description = "A personal workspace, the last TENANT_ADMIN of the workspace, or an ADMIN, whose account is never deleted"),
+			@ApiResponse(responseCode = "409", description = "A personal workspace, the last TENANT_ADMIN of the workspace, an ADMIN, whose account is never deleted, or a user who created tests that have attempts"),
 			@ApiResponse(responseCode = "503", description = "The sign-in service failed; nothing changed, try again") })
 	ResponseEntity<Void> leaveTenant();
 }

@@ -2,6 +2,7 @@ package com.knowgauge.infra.repository.jpa.repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -45,4 +46,16 @@ public interface AttemptJpaRepository extends JpaRepository<AttemptEntity, Long>
 			@Param("userId") Long userId, @Param("participantEmail") String participantEmail);
 
 	boolean existsByTenantIdAndTestId(Long tenantId, Long testId);
+
+	@Query("""
+			    select distinct t.createdBy
+			      from TestEntity t
+			     where t.tenantId = :tenantId
+			       and t.createdBy is not null
+			       and exists (select 1
+			                     from AttemptEntity a
+			                    where a.tenantId = :tenantId
+			                      and a.testId = t.id)
+			""")
+	Set<Long> findTestCreatorIdsWithAttempts(@Param("tenantId") Long tenantId);
 }

@@ -68,15 +68,29 @@ exactly one workspace and cannot stay without one. A shared library is never del
 - A member leaves their organization, whatever their role: `POST /api/me/leave`, from Settings → Profile. A user has
   one workspace and cannot stay without one, so leaving deletes their account, not a workspace: the Keycloak user
   first, then the `users` row is soft deleted (`deleted_by` = the user), in one short transaction
-  (`TenantLeavingServiceImpl`). Their tokens are refused at once, as above.
+  (`TenantMemberRemovalServiceImpl.leave`). Their tokens are refused at once, as above.
 - Everything they created stays in the organization: topics, documents, tests, attempts, invitations, events and
   token usage. The `created_by` ids keep naming the kept row, so the API still gives the creator's name, with
   `createdByLeft` on tests (`UserRepository.findDeletedUserName`); the UI shows "Name (left)".
-- `409` (`TenantLeavingConflictException`) for the last `TENANT_ADMIN` (another one comes from an invitation as
-  `TENANT_ADMIN` or a role change, KG-74), for a personal workspace (deleted, not left) and for an `ADMIN` (KG-70).
+- `409` (`TenantMemberRemovalConflictException`) for the last `TENANT_ADMIN` (another one comes from an invitation as
+  `TENANT_ADMIN` or a role change, KG-74), for a personal workspace (deleted, not left), for an `ADMIN` (KG-70) and,
+  as for removing (KG-65, below), for a user who created tests that have attempts.
   Refused without a signed-in user (mode `fixed`).
 - Two last admins leaving at the same moment could both pass the check; the organization is then left without a
   tenant admin until an `ADMIN` invites one. Accepted for now: rare, and recoverable.
+
+**Removing a user from an organization** (KG-65)
+- A `TENANT_ADMIN` removes a user of their own organization: `DELETE /api/tenant/users/{id}`, from the row's actions
+  menu on the Users page. The same as leaving, done by someone else: both endpoints stay (leaving is for every role,
+  `/api/tenant/**` for tenant admins only), and both call one service, `TenantMemberRemovalServiceImpl`: `leave()` and
+  `remove(userId)` only find the user and check the caller, then share one `removeMember` with the same rules and the
+  same deletion; only the wording of a refusal differs. The Keycloak user goes first, then the `users` row is soft deleted with `deleted_by` = the tenant admin. Their tokens
+  are refused at once, and everything they created stays in the organization.
+- Only users of the caller's own organization: another workspace's user is `404`, like an unknown id. An `ADMIN`
+  viewing a workspace (ADR013) removes no one there (`403`), and there is no `/api/admin` variant.
+- `409` (`TenantMemberRemovalConflictException`) for yourself (leave instead), the last `TENANT_ADMIN`, an `ADMIN`
+  (KG-70) and a user who created tests that have attempts: their results would name someone who is gone, so such a
+  user is deactivated instead (KG-73). `TenantUserDto.hasTestsWithAttempts` lets the UI disable the action beforehand.
 
 ## Context
 The privacy page promised deletion by email, and there was no way to delete an account or its data (KG-13). Every user
