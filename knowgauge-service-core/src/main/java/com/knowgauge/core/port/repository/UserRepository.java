@@ -42,6 +42,15 @@ public interface UserRepository {
 	boolean softDelete(Long id, Long deletedBy);
 
 	/**
+	 * Deactivates one user (KG-73), or reactivates them: {@code deactivated_at} and {@code deactivated_by} are set to now
+	 * and {@code deactivatedBy}, or cleared. Only this changes them; saving a user leaves them as they are.
+	 *
+	 * @param deactivatedBy the user who deactivates them; {@code null} reactivates
+	 * @return whether the user was there and changed
+	 */
+	boolean setDeactivated(Long id, Long deactivatedBy);
+
+	/**
 	 * Users of every tenant for the admin list (KG-76), without the system user and deleted users, filtered, sorted by
 	 * {@link UserSearch#SORTABLE} properties and paged, with their roles. Tests and tokens count in [usageFrom,
 	 * usageTo).

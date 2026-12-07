@@ -17,5 +17,7 @@ public record UserSummaryDto(
 		@Schema(description = "When the user first signed in to KnowGauge") Instant createdAt,
 		@Schema(description = "When the user last signed in; null if never") Instant lastSeenAt,
 		@Schema(description = "Tests the user created this calendar month (UTC)") long testsThisMonth,
-		@Schema(description = "LLM tokens (input + output) of the user's calls this calendar month (UTC), embeddings included") long tokensThisMonth) {
+		@Schema(description = "LLM tokens (input + output) of the user's calls this calendar month (UTC), embeddings included") long tokensThisMonth,
+		@Schema(description = "When the user was deactivated (KG-73); null while active") Instant deactivatedAt,
+		@Schema(description = "Who deactivated the user; null while active or if that user was deleted") String deactivatedByName) {
 }

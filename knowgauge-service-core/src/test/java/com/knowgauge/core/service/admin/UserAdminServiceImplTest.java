@@ -36,14 +36,14 @@ class UserAdminServiceImplTest {
 	void anUnknownSortPropertyIsRefusedBeforeTheQuery() {
 		PageRequest page = PageRequest.of(0, 20, Sort.by("externalId"));
 
-		assertThatThrownBy(() -> service.listUsers(new UserSearch(null, null, null, null), page))
+		assertThatThrownBy(() -> service.listUsers(new UserSearch(null, null, null, null, null), page))
 				.isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Sortable: createdAt, email");
 		verify(users, never()).findUserSummaries(any(), any(), any(), any());
 	}
 
 	@Test
 	void everySortableColumnReachesTheRepositoryWithTheCurrentMonth() {
-		UserSearch search = new UserSearch("ana", 3L, Role.TENANT_USER, false);
+		UserSearch search = new UserSearch("ana", 3L, Role.TENANT_USER, false, null);
 		for (String property : UserSearch.SORTABLE) {
 			PageRequest page = PageRequest.of(0, 20, Sort.by(property));
 			service.listUsers(search, page);

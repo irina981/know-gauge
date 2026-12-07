@@ -35,6 +35,8 @@ public class AccountResolutionFilter extends OncePerRequestFilter {
 
 	/** Sent by an {@code ADMIN} to read another user's workspace (their tenant): the tenant id (ADR013). */
 	public static final String TENANT_HEADER = "X-KG-Tenant";
+	/** The refusal a deactivated user's requests get (KG-73); the UI shows it. */
+	public static final String DEACTIVATED_MESSAGE = "Your account was deactivated. Ask an admin of your workspace to reactivate it.";
 
 	private final AccountResolver accountResolver;
 	private final AccountService accountService;
@@ -55,6 +57,16 @@ public class AccountResolutionFilter extends OncePerRequestFilter {
 			} catch (IllegalArgumentException e) {
 				log.warn("Rejected token of subject {}: {}", token.getToken().getSubject(), e.getMessage());
 				response.sendError(HttpServletResponse.SC_UNAUTHORIZED, e.getMessage());
+				return;
+			}
+			// Also with a token issued before (KG-73): the cached account is forgotten when the user is deactivated.
+			if (!user.isActive()) {
+				log.info("Refused deactivated user {}", user.getId());
+				response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+				response.setContentType("application/json");
+				response.setCharacterEncoding("UTF-8");
+				response.getWriter().write("{\"httpStatus\":\"FORBIDDEN\",\"code\":\"ACCOUNT_DEACTIVATED\","
+						+ "\"message\":\"" + DEACTIVATED_MESSAGE + "\"}");
 				return;
 			}
 			// Authorization is KnowGauge's (ADR012): the authorities are the user's roles from user_roles, never claims

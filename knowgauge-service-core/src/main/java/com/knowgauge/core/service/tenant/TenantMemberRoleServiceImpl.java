@@ -85,7 +85,8 @@ public class TenantMemberRoleServiceImpl implements TenantMemberRoleService {
 
 	private boolean isLastTenantAdmin(User user) {
 		return userRepository.findByTenantId(user.getTenantId()).stream()
-				.noneMatch(other -> !Objects.equals(other.getId(), user.getId()) && other.hasRole(Role.TENANT_ADMIN));
+				.noneMatch(other -> !Objects.equals(other.getId(), user.getId()) && other.isActive()
+						&& other.hasRole(Role.TENANT_ADMIN));
 	}
 
 	/** @return the signed-in tenant admin's user id */

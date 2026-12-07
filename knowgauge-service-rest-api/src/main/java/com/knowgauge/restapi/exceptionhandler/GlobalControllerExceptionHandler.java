@@ -48,6 +48,7 @@ import com.knowgauge.core.exception.AttemptConflictException;
 import com.knowgauge.core.exception.TenantDeletionConflictException;
 import com.knowgauge.core.exception.TenantMemberRemovalConflictException;
 import com.knowgauge.core.exception.TenantRoleChangeConflictException;
+import com.knowgauge.core.exception.UserActivationConflictException;
 import com.knowgauge.core.exception.TenantInvitationConflictException;
 import com.knowgauge.core.exception.TenantInvitationForbiddenException;
 import com.knowgauge.core.exception.TenantAccessDeniedException;
@@ -347,6 +348,15 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
 			TenantMemberRemovalConflictException ex) {
 		HttpErrorInfo responseBody = createHttpErrorInfo(HttpStatus.CONFLICT, request, ex);
 		log.warn("Leaving or removing refused: {}", ex.getMessage());
+		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.CONFLICT, request);
+	}
+
+	// Deactivating a user (KG-73)
+	@ExceptionHandler(UserActivationConflictException.class)
+	public ResponseEntity<Object> handleUserActivationConflictException(WebRequest request,
+			UserActivationConflictException ex) {
+		HttpErrorInfo responseBody = createHttpErrorInfo(HttpStatus.CONFLICT, request, ex);
+		log.warn("Deactivation refused: {}", ex.getMessage());
 		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.CONFLICT, request);
 	}
 

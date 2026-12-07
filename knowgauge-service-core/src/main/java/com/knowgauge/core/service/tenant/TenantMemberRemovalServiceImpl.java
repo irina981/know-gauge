@@ -138,7 +138,8 @@ public class TenantMemberRemovalServiceImpl implements TenantMemberRemovalServic
 			return Optional.of(Blocker.APPLICATION_ADMIN);
 		}
 		if (user.hasRole(Role.TENANT_ADMIN) && userRepository.findByTenantId(user.getTenantId()).stream()
-				.noneMatch(other -> !Objects.equals(other.getId(), user.getId()) && other.hasRole(Role.TENANT_ADMIN))) {
+				.noneMatch(other -> !Objects.equals(other.getId(), user.getId()) && other.isActive()
+						&& other.hasRole(Role.TENANT_ADMIN))) {
 			return Optional.of(Blocker.LAST_TENANT_ADMIN);
 		}
 		if (attemptRepository.findTestCreatorIdsWithAttempts(user.getTenantId()).contains(user.getId())) {

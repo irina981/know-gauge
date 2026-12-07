@@ -11,6 +11,7 @@ import java.util.Set;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Query;
 import jakarta.persistence.TypedQuery;
 
 import org.springframework.data.domain.Page;
@@ -38,8 +39,12 @@ public class UserJpaRepositoryAdapter implements UserRepository {
 	/** AI tokens (input + output) of the user's calls in the usage period. */
 	private static final String TOKENS = "(select coalesce(sum(tu.inputTokens + tu.outputTokens), 0L)"
 			+ " from TokenUsageEntity tu where tu.userId = u.id and tu.occurredAt >= :usageFrom and tu.occurredAt < :usageTo)";
+	/** The name of whoever deactivated the user (KG-73); {@code null} if active or that user was deleted. */
+	private static final String DEACTIVATED_BY = "(select coalesce(d.displayName, d.email) from UserEntity d"
+			+ " where d.id = u.deactivatedBy)";
 	private static final String SELECT = "select new com.knowgauge.core.model.UserSummary(u.id, u.email, u.displayName,"
-			+ " t.id, t.name, t.type, u.createdAt, u.lastSeenAt, " + TESTS + ", " + TOKENS + ")";
+			+ " t.id, t.name, t.type, u.createdAt, u.lastSeenAt, " + TESTS + ", " + TOKENS + ", u.deactivatedAt, "
+			+ DEACTIVATED_BY + ")";
 
 	/** Sortable columns of the admin list and their JPQL expressions. */
 	private static final Map<String, String> SORT_EXPRESSIONS = Map.of(
@@ -62,9 +67,16 @@ public class UserJpaRepositoryAdapter implements UserRepository {
 		this.mapper = mapper;
 	}
 
+	/**
+	 * Saving never changes whether the user is deactivated (KG-73): the merged entity would come back with the
+	 * read-only columns empty, so the saved user keeps the values it was given.
+	 */
 	@Override
 	public User save(User user) {
-		return mapper.toDomain(jpaRepository.save(mapper.toEntity(user)));
+		User saved = mapper.toDomain(jpaRepository.save(mapper.toEntity(user)));
+		saved.setDeactivatedAt(user.getDeactivatedAt());
+		saved.setDeactivatedBy(user.getDeactivatedBy());
+		return saved;
 	}
 
 	@Override
@@ -104,6 +116,23 @@ public class UserJpaRepositoryAdapter implements UserRepository {
 	}
 
 	@Override
+	public boolean setDeactivated(Long id, Long deactivatedBy) {
+		em.flush();
+		String sql = deactivatedBy != null
+				? "UPDATE users SET deactivated_at = CURRENT_TIMESTAMP, deactivated_by = :by"
+						+ " WHERE id = :id AND deleted = FALSE AND deactivated_at IS NULL"
+				: "UPDATE users SET deactivated_at = NULL, deactivated_by = NULL"
+						+ " WHERE id = :id AND deleted = FALSE AND deactivated_at IS NOT NULL";
+		Query update = em.createNativeQuery(sql).setParameter("id", id);
+		if (deactivatedBy != null) {
+			update.setParameter("by", deactivatedBy);
+		}
+		int users = update.executeUpdate();
+		em.clear();
+		return users > 0;
+	}
+
+	@Override
 	public Page<UserSummary> findUserSummaries(UserSearch search, Pageable pageable, Instant usageFrom,
 			Instant usageTo) {
 		StringBuilder where = new StringBuilder(" where 1 = 1");
@@ -119,6 +148,9 @@ public class UserJpaRepositoryAdapter implements UserRepository {
 		if (search != null && search.role() != null) {
 			where.append(" and :role member of u.roles");
 			params.put("role", search.role());
+		}
+		if (search != null && search.active() != null) {
+			where.append(search.active() ? " and u.deactivatedAt is null" : " and u.deactivatedAt is not null");
 		}
 		if (search != null && search.admin() != null) {
 			where.append(search.admin() ? " and " : " and not ").append(":adminRole member of u.roles");

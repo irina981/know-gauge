@@ -57,6 +57,25 @@ public interface TenantApi {
 			@ApiResponse(responseCode = "409", description = "The last TENANT_ADMIN would lose the role") })
 	ResponseEntity<Void> changeTenantUserRole(@PathVariable Long userId, @RequestBody @Valid TenantRoleInput input);
 
+	@PostMapping("/api/tenant/users/{userId}/deactivate")
+	@Operation(summary = "Deactivate a user of the workspace", description = "Takes the user's access away until they are reactivated (KG-73): their requests are refused at once, also with a token issued before, and their sign-in is disabled (not deleted) with their sessions ended. Their account, roles and content stay. Not yourself, not an application admin and not the last active TENANT_ADMIN.")
+	@ApiResponses({ @ApiResponse(responseCode = "204", description = "Deactivated, or already deactivated"),
+			@ApiResponse(responseCode = "401", description = "Not signed in"),
+			@ApiResponse(responseCode = "403", description = "Not a TENANT_ADMIN, not an organization workspace, or another user's workspace viewed with X-KG-Tenant"),
+			@ApiResponse(responseCode = "404", description = "No such user in this workspace"),
+			@ApiResponse(responseCode = "409", description = "Yourself, an application admin, or the last active TENANT_ADMIN"),
+			@ApiResponse(responseCode = "503", description = "The sign-in service failed; the user stays active, try again") })
+	ResponseEntity<Void> deactivateTenantUser(@PathVariable Long userId);
+
+	@PostMapping("/api/tenant/users/{userId}/activate")
+	@Operation(summary = "Reactivate a user of the workspace", description = "Enables the user's sign-in again and lets their requests through (KG-73): they sign in with the same password and account, roles and content as before.")
+	@ApiResponses({ @ApiResponse(responseCode = "204", description = "Reactivated, or already active"),
+			@ApiResponse(responseCode = "401", description = "Not signed in"),
+			@ApiResponse(responseCode = "403", description = "Not a TENANT_ADMIN, not an organization workspace, or another user's workspace viewed with X-KG-Tenant"),
+			@ApiResponse(responseCode = "404", description = "No such user in this workspace"),
+			@ApiResponse(responseCode = "503", description = "The sign-in service failed; the user stays deactivated, try again") })
+	ResponseEntity<Void> activateTenantUser(@PathVariable Long userId);
+
 	@GetMapping("/api/tenant/invitations")
 	@Operation(summary = "List the workspace's invitations", description = "Oldest first, with the role each gives and whether it was delivered and accepted. An ADMIN reads those of any workspace with X-KG-Tenant (ADR013).")
 	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Invitations returned"),

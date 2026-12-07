@@ -49,7 +49,20 @@ public class User extends AuditableObject {
 	/** Settings the user chose for the app; {@code null} until they change one. */
 	private UserPreferences preferences;
 
+	/**
+	 * When the user was deactivated (KG-73); {@code null} while active. Changed only through
+	 * {@code UserRepository.setDeactivated}, never by saving the user.
+	 */
+	private Instant deactivatedAt;
+
+	/** The user who deactivated them; {@code null} while active. */
+	private Long deactivatedBy;
+
 	public boolean hasRole(Role role) {
 		return roles != null && roles.contains(role);
+	}
+
+	public boolean isActive() {
+		return deactivatedAt == null;
 	}
 }

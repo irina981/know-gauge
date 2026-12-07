@@ -67,6 +67,16 @@ public class UserEntity extends AuditableEntity {
 	@Column(name = "deleted", nullable = false, insertable = false, updatable = false)
 	private boolean deleted;
 
+	/**
+	 * Set only by native updates ({@code UserJpaRepositoryAdapter.setDeactivated}, KG-73), so a sign-in saving the
+	 * user at the same moment cannot undo it.
+	 */
+	@Column(name = "deactivated_at", insertable = false, updatable = false)
+	private Instant deactivatedAt;
+
+	@Column(name = "deactivated_by", insertable = false, updatable = false)
+	private Long deactivatedBy;
+
 	@Column(name = "last_seen_at")
 	private Instant lastSeenAt;
 

@@ -13,7 +13,11 @@ only to them, right before About:
   ADR015: the invitee leaves their current workspace and gets the invited role there. Afterwards they change a
   user's role from the row's actions menu (KG-75, `PUT /api/tenant/users/{id}/role`): the user's one workspace role
   is replaced, an `ADMIN` role is kept, and the change applies at once, also to tokens already issued. The last
-  `TENANT_ADMIN` keeps the role (`409`); a tenant admin may step down while another one is left.
+  `TENANT_ADMIN` keeps the role (`409`); a tenant admin may step down while another one is left. They also
+  deactivate a user for a while and reactivate them (KG-73): the user's requests are refused at once and their
+  Keycloak user is disabled, not deleted, so reactivating restores the same account. Never yourself, an `ADMIN`
+  or the last active `TENANT_ADMIN`; a deactivated admin does not count as one. An `ADMIN` does the same for the
+  user of a personal workspace (`/api/admin/users/{id}/deactivate`).
 - **Workspace settings** (`/workspace/settings`): the workspace's **configuration only**, the `CONFIG` settings
   with a `TENANT` owner (ADR014), e.g. the models and the defaults of new tests. Its **limits are neither shown nor
   changed** there: only an `ADMIN` sets them on the Workspaces page, and later a billing plan will. Resetting removes

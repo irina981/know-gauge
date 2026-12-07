@@ -31,4 +31,13 @@ public interface IdentityProvider {
 	 * @throws com.knowgauge.core.exception.IdentityProviderException when the provider fails
 	 */
 	void deleteUser(String externalId);
+
+	/**
+	 * Disables a user and ends their sessions, so they can neither sign in nor refresh a token, or enables them again
+	 * (KG-73). Their password, email and subject stay. A user the provider does not know is fine.
+	 *
+	 * @param externalId the provider's id of the user ({@code users.external_id})
+	 * @throws com.knowgauge.core.exception.IdentityProviderException when the provider fails
+	 */
+	void setEnabled(String externalId, boolean enabled);
 }

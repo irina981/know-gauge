@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -45,14 +46,35 @@ public interface AdminApi {
 			@RequestParam(required = false) String type, @PageableDefault(size = 20, sort = "name") Pageable pageable);
 
 	@GetMapping("/api/admin/users")
-	@Operation(summary = "List users (filtered, sorted, paged)", description = "The users of every workspace with their workspace, roles, when they first signed in and were last seen, and the tests they created and the LLM tokens of their calls this calendar month (UTC). search matches the name or email; tenantId keeps the users of one workspace; role keeps the users who have that role (ADMIN, TENANT_ADMIN, TENANT_USER or TENANT_VIEWER); admin=true keeps only application admins, admin=false the others. Sort by name (default), email, tenant (its name), createdAt, lastSeenAt, tests or usage (this month's tokens).")
+	@Operation(summary = "List users (filtered, sorted, paged)", description = "The users of every workspace with their workspace, roles, when they first signed in and were last seen, and the tests they created and the LLM tokens of their calls this calendar month (UTC). search matches the name or email; tenantId keeps the users of one workspace; role keeps the users who have that role (ADMIN, TENANT_ADMIN, TENANT_USER or TENANT_VIEWER); admin=true keeps only application admins, admin=false the others; active=true keeps only active users, active=false only deactivated ones (KG-73). Sort by name (default), email, tenant (its name), createdAt, lastSeenAt, tests or usage (this month's tokens).")
 	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Users returned"),
 			@ApiResponse(responseCode = "400", description = "Unknown role or sort property"),
 			@ApiResponse(responseCode = "401", description = "Not signed in"),
 			@ApiResponse(responseCode = "403", description = "Not an ADMIN") })
 	ResponseEntity<Page<UserSummaryDto>> users(@RequestParam(required = false) String search,
 			@RequestParam(required = false) Long tenantId, @RequestParam(required = false) String role,
-			@RequestParam(required = false) Boolean admin, @PageableDefault(size = 20, sort = "name") Pageable pageable);
+			@RequestParam(required = false) Boolean admin, @RequestParam(required = false) Boolean active,
+			@PageableDefault(size = 20, sort = "name") Pageable pageable);
+
+	@PostMapping("/api/admin/users/{userId}/deactivate")
+	@Operation(summary = "Deactivate the user of a personal workspace", description = "Takes the user's access away until they are reactivated (KG-73): their requests are refused at once, also with a token issued before, and their sign-in is disabled (not deleted) with their sessions ended. Their account, roles and content stay. Only for the user of a personal workspace: an organization's tenant admins manage its users. Not yourself and not an application admin.")
+	@ApiResponses({ @ApiResponse(responseCode = "204", description = "Deactivated, or already deactivated"),
+			@ApiResponse(responseCode = "401", description = "Not signed in"),
+			@ApiResponse(responseCode = "403", description = "Not an ADMIN"),
+			@ApiResponse(responseCode = "404", description = "No such user"),
+			@ApiResponse(responseCode = "409", description = "Yourself, an application admin, or a user who is not in a personal workspace"),
+			@ApiResponse(responseCode = "503", description = "The sign-in service failed; the user stays active, try again") })
+	ResponseEntity<Void> deactivateUser(@PathVariable Long userId);
+
+	@PostMapping("/api/admin/users/{userId}/activate")
+	@Operation(summary = "Reactivate the user of a personal workspace", description = "Enables the user's sign-in again and lets their requests through (KG-73): they sign in with the same password and account as before.")
+	@ApiResponses({ @ApiResponse(responseCode = "204", description = "Reactivated, or already active"),
+			@ApiResponse(responseCode = "401", description = "Not signed in"),
+			@ApiResponse(responseCode = "403", description = "Not an ADMIN"),
+			@ApiResponse(responseCode = "404", description = "No such user"),
+			@ApiResponse(responseCode = "409", description = "A user who is not in a personal workspace"),
+			@ApiResponse(responseCode = "503", description = "The sign-in service failed; the user stays deactivated, try again") })
+	ResponseEntity<Void> activateUser(@PathVariable Long userId);
 
 	@GetMapping("/api/admin/tenants/{id}/settings")
 	@Operation(summary = "List a tenant's settings", description = "The tenant-level settings (for now the tenant limits) of one tenant: the system value, the tenant's own value if it has one, and the value in effect (ADR014).")

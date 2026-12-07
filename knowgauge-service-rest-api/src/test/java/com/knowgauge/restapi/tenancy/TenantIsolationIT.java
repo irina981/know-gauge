@@ -319,6 +319,26 @@ class TenantIsolationIT {
 		}
 	}
 
+	/** Deactivating and reactivating (KG-73) also name a user of the caller's own organization only. */
+	@Test
+	void borisCannotDeactivateAna() throws Exception {
+		Tenant borisWorkspace = tenants.findById(borisTenant).orElseThrow();
+		TenantType type = borisWorkspace.getType();
+		borisWorkspace.setType(TenantType.ORGANIZATION);
+		tenants.save(borisWorkspace);
+		try {
+			long ana = users.findByExternalId(ANA).orElseThrow().getId();
+			for (String action : List.of("deactivate", "activate")) {
+				mvc.perform(request(HttpMethod.POST, "/api/tenant/users/" + ana + "/" + action).with(user(BORIS)))
+						.andExpect(status().isNotFound());
+			}
+			assertThat(users.findByExternalId(ANA).orElseThrow().isActive()).isTrue();
+		} finally {
+			borisWorkspace.setType(type);
+			tenants.save(borisWorkspace);
+		}
+	}
+
 	/** Changing a role (KG-75) also names a user of the caller's own organization only. */
 	@Test
 	void borisCannotChangeAnasRole() throws Exception {

@@ -69,6 +69,20 @@ public class KeycloakIdentityProvider implements IdentityProvider {
 		send(admin(accessToken(), "/users/" + encode(externalId)).DELETE().build(), "delete a user", 204, 404);
 	}
 
+	/** A partial user update keeps everything but {@code enabled}; also covered by {@code manage-users}. */
+	@Override
+	public void setEnabled(String externalId, boolean enabled) {
+		String token = accessToken();
+		String path = "/users/" + encode(externalId);
+		HttpResponse<String> response = send(
+				admin(token, path).PUT(HttpRequest.BodyPublishers.ofString(write(Map.of("enabled", enabled)))).build(),
+				enabled ? "enable a user" : "disable a user", 204, 404);
+		if (!enabled && response.statusCode() == 204) {
+			send(admin(token, path + "/logout").POST(HttpRequest.BodyPublishers.noBody()).build(),
+					"end a user's sessions", 204, 404);
+		}
+	}
+
 	private String accessToken() {
 		String form = "grant_type=client_credentials&client_id=" + encode(properties.getClientId()) + "&client_secret="
 				+ encode(properties.getClientSecret());

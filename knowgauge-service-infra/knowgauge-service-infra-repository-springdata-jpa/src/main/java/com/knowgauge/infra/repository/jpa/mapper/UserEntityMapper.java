@@ -11,5 +11,7 @@ public interface UserEntityMapper {
 	User toDomain(UserEntity entity);
 
 	@Mapping(target = "deleted", ignore = true)
+	@Mapping(target = "deactivatedAt", ignore = true)
+	@Mapping(target = "deactivatedBy", ignore = true)
 	UserEntity toEntity(User domain);
 }

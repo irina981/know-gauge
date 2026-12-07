@@ -19,6 +19,8 @@ import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.service.admin.TenantAdminService;
 import com.knowgauge.core.service.admin.UserAdminService;
+import com.knowgauge.core.service.account.UserActivationService;
+import com.knowgauge.core.service.account.UserActivationService.ChangedUser;
 import com.knowgauge.core.service.settings.SettingDefinition;
 import com.knowgauge.core.service.settings.TenantSettingsService;
 import com.knowgauge.core.service.tenant.TenantDeletionService;
@@ -39,11 +41,14 @@ public class AdminController implements AdminApi {
 	private final AdminMapper adminMapper;
 
 	private final TenantDeletionService deletionService;
+	private final UserActivationService activationService;
 	private final ObjectProvider<AccountResolver> accountResolver;
 
 	public AdminController(TenantAdminService tenantAdminService, UserAdminService userAdminService,
 			TenantSettingsService tenantSettingsService, AdminMapper adminMapper,
-			TenantDeletionService deletionService, ObjectProvider<AccountResolver> accountResolver) {
+			TenantDeletionService deletionService, UserActivationService activationService,
+			ObjectProvider<AccountResolver> accountResolver) {
+		this.activationService = activationService;
 		this.tenantAdminService = tenantAdminService;
 		this.userAdminService = userAdminService;
 		this.tenantSettingsService = tenantSettingsService;
@@ -72,9 +77,28 @@ public class AdminController implements AdminApi {
 
 	@Override
 	public ResponseEntity<Page<UserSummaryDto>> users(String search, Long tenantId, String role, Boolean admin,
-			Pageable pageable) {
-		UserSearch filter = new UserSearch(search, tenantId, EnumParser.parse(Role.class, role), admin);
+			Boolean active, Pageable pageable) {
+		UserSearch filter = new UserSearch(search, tenantId, EnumParser.parse(Role.class, role), admin, active);
 		return ResponseEntity.ok(userAdminService.listUsers(filter, pageable).map(adminMapper::toDto));
+	}
+
+	@Override
+	@RolesAllowed(Roles.ADMIN)
+	public ResponseEntity<Void> deactivateUser(Long userId) {
+		forget(accountResolver, activationService.deactivatePersonal(userId));
+		return ResponseEntity.noContent().build();
+	}
+
+	@Override
+	@RolesAllowed(Roles.ADMIN)
+	public ResponseEntity<Void> activateUser(Long userId) {
+		forget(accountResolver, activationService.activatePersonal(userId));
+		return ResponseEntity.noContent().build();
+	}
+
+	/** The user's next request reads their new state (KG-73). Also used by {@link TenantController}. */
+	static void forget(ObjectProvider<AccountResolver> accountResolver, ChangedUser changed) {
+		accountResolver.ifAvailable(resolver -> resolver.evict(changed.userSubject()));
 	}
 
 	@Override
