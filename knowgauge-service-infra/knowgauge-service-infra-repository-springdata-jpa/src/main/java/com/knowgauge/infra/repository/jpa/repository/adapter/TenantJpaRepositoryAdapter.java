@@ -84,10 +84,10 @@ public class TenantJpaRepositoryAdapter implements TenantRepository {
 			"DELETE FROM topics WHERE tenant_id = :tenantId",
 			"DELETE FROM tenant_invitations WHERE tenant_id = :tenantId",
 			"DELETE FROM settings WHERE setting_owner = 'TENANT' AND owner_id = :tenantId");
-	private static final String DELETE_USERS = "UPDATE users SET deleted_at = CURRENT_TIMESTAMP, deleted_by = :deletedBy"
-			+ " WHERE tenant_id = :tenantId AND deleted_at IS NULL";
-	private static final String DELETE_TENANT = "UPDATE tenants SET deleted_at = CURRENT_TIMESTAMP, deleted_by = :deletedBy"
-			+ " WHERE id = :tenantId AND deleted_at IS NULL";
+	private static final String DELETE_USERS = "UPDATE users SET deleted = TRUE, updated_at = CURRENT_TIMESTAMP,"
+			+ " updated_by = :deletedBy WHERE tenant_id = :tenantId AND deleted = FALSE";
+	private static final String DELETE_TENANT = "UPDATE tenants SET deleted = TRUE, updated_at = CURRENT_TIMESTAMP,"
+			+ " updated_by = :deletedBy WHERE id = :tenantId AND deleted = FALSE";
 
 	@Override
 	public boolean deleteWithUsersAndContent(Long tenantId, Long deletedBy) {

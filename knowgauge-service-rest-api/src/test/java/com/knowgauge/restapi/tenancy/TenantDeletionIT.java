@@ -170,9 +170,9 @@ class TenantDeletionIT {
 		assertThat(vectorStore.findByTenantIdAndChunkIdAndEmbeddingModel(anasTenant, 1L, MODEL)).isEmpty();
 		verify(storage).delete(startsWith(anasTenant + "/"));
 		// KG-80: the tenant and user rows stay, marked deleted by Ana, and so does the token usage.
-		assertThat(jdbc.queryForObject("SELECT deleted_by FROM tenants WHERE id = ? AND deleted_at IS NOT NULL",
+		assertThat(jdbc.queryForObject("SELECT updated_by FROM tenants WHERE id = ? AND deleted",
 				Long.class, anasTenant)).isEqualTo(anaId);
-		assertThat(jdbc.queryForObject("SELECT email FROM users WHERE id = ? AND deleted_at IS NOT NULL", String.class,
+		assertThat(jdbc.queryForObject("SELECT email FROM users WHERE id = ? AND deleted", String.class,
 				anaId)).isEqualTo(ana + "@example.com");
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM token_usage WHERE tenant_id = ?", Integer.class,
 				anasTenant)).isPositive();
@@ -247,7 +247,7 @@ class TenantDeletionIT {
 		verify(identity).deleteUser(hugo);
 		assertThat(users.findByExternalId(gina)).isEmpty();
 		assertThat(users.findByExternalId(hugo)).isEmpty();
-		assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE tenant_id = ? AND deleted_by = ?",
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE tenant_id = ? AND deleted AND updated_by = ?",
 				Integer.class, organization, ginaId)).isEqualTo(2);
 		mvc.perform(get("/api/me").with(user(hugo))).andExpect(status().isUnauthorized());
 	}
@@ -317,7 +317,7 @@ class TenantDeletionIT {
 		verify(identity).deleteUser(leo);
 		verify(identity, never()).deleteUser(kim);
 		assertThat(users.findByExternalId(leo)).isEmpty();
-		assertThat(jdbc.queryForObject("SELECT deleted_by FROM users WHERE id = ? AND deleted_at IS NOT NULL",
+		assertThat(jdbc.queryForObject("SELECT updated_by FROM users WHERE id = ? AND deleted",
 				Long.class, leoId)).isEqualTo(leoId);
 		before.computeIfPresent("users", (table, count) -> count - 1);
 		assertThat(rowsOf(organization)).isEqualTo(before);
@@ -368,7 +368,7 @@ class TenantDeletionIT {
 
 		verify(identity).deleteUser(rosa);
 		assertThat(users.findByExternalId(rosa)).isEmpty();
-		assertThat(jdbc.queryForObject("SELECT deleted_by FROM users WHERE id = ? AND deleted_at IS NOT NULL",
+		assertThat(jdbc.queryForObject("SELECT updated_by FROM users WHERE id = ? AND deleted",
 				Long.class, rosaId)).isEqualTo(quinnId);
 		before.computeIfPresent("users", (table, count) -> count - 1);
 		assertThat(rowsOf(organization)).isEqualTo(before);
@@ -462,10 +462,10 @@ class TenantDeletionIT {
 			if (table.equals("token_usage")) {
 				continue;
 			}
-			String live = table.equals("users") ? " AND deleted_at IS NULL" : "";
+			String live = table.equals("users") ? " AND NOT deleted" : "";
 			count(rows, table, "SELECT count(*) FROM " + table + " WHERE tenant_id = ?" + live, tenant);
 		}
-		count(rows, "tenants", "SELECT count(*) FROM tenants WHERE id = ? AND deleted_at IS NULL", tenant);
+		count(rows, "tenants", "SELECT count(*) FROM tenants WHERE id = ? AND NOT deleted", tenant);
 		count(rows, "settings", "SELECT count(*) FROM settings WHERE setting_owner = 'TENANT' AND owner_id = ?", tenant);
 		return rows;
 	}

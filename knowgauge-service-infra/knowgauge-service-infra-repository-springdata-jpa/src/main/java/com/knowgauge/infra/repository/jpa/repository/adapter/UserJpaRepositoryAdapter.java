@@ -95,8 +95,9 @@ public class UserJpaRepositoryAdapter implements UserRepository {
 	@Override
 	public boolean softDelete(Long id, Long deletedBy) {
 		em.flush();
-		int users = em.createNativeQuery("UPDATE users SET deleted_at = CURRENT_TIMESTAMP, deleted_by = :deletedBy"
-				+ " WHERE id = :id AND deleted_at IS NULL").setParameter("id", id).setParameter("deletedBy", deletedBy)
+		int users = em.createNativeQuery("UPDATE users SET deleted = TRUE, updated_at = CURRENT_TIMESTAMP,"
+				+ " updated_by = :deletedBy"
+				+ " WHERE id = :id AND deleted = FALSE").setParameter("id", id).setParameter("deletedBy", deletedBy)
 				.executeUpdate();
 		em.clear();
 		return users > 0;

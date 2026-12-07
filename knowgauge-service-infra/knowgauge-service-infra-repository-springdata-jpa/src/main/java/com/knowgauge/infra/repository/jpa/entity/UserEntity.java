@@ -30,7 +30,7 @@ import lombok.experimental.SuperBuilder;
 
 /** A deleted user (KG-80) keeps its row but is left out of every query. */
 @Entity
-@SQLRestriction("deleted_at IS NULL")
+@SQLRestriction("deleted = false")
 @Getter
 @Setter
 @Table(name = "users")
@@ -62,13 +62,10 @@ public class UserEntity extends AuditableEntity {
 
 	/**
 	 * Set only by native updates: {@code TenantJpaRepositoryAdapter.deleteWithUsersAndContent} (KG-80) and
-	 * {@code UserJpaRepositoryAdapter.softDelete} (KG-77).
+	 * {@code UserJpaRepositoryAdapter.softDelete} (KG-77), which also set {@code updated_at} / {@code updated_by}.
 	 */
-	@Column(name = "deleted_at", insertable = false, updatable = false)
-	private Instant deletedAt;
-
-	@Column(name = "deleted_by", insertable = false, updatable = false)
-	private Long deletedBy;
+	@Column(name = "deleted", nullable = false, insertable = false, updatable = false)
+	private boolean deleted;
 
 	@Column(name = "last_seen_at")
 	private Instant lastSeenAt;

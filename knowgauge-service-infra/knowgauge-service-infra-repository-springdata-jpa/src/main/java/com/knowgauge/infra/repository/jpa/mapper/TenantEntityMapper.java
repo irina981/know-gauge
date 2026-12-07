@@ -10,7 +10,6 @@ import com.knowgauge.infra.repository.jpa.entity.TenantEntity;
 public interface TenantEntityMapper {
 	Tenant toDomain(TenantEntity entity);
 
-	@Mapping(target = "deletedAt", ignore = true)
-	@Mapping(target = "deletedBy", ignore = true)
+	@Mapping(target = "deleted", ignore = true)
 	TenantEntity toEntity(Tenant domain);
 }

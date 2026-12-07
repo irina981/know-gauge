@@ -31,9 +31,10 @@ exactly one workspace and cannot stay without one. A shared library is never del
   - the users' Keycloak users with their sessions (`IdentityProvider.deleteUser`, KG-52), so they can no longer sign
     in. Without a configured identity provider (no client secret) this step is skipped with a warning.
 - Participants' attempts are the workspace's data and go with it: their result links (`/r/{token}`) stop working.
-- Soft deleted (KG-80): the tenant and the users whose tenant it is keep their rows, with `deleted_at` and
-  `deleted_by`, their email, names and roles. `@SQLRestriction` on `UserEntity` and `TenantEntity` leaves them out
-  of every JPA query, admin lists included; native SQL must filter `deleted_at IS NULL` itself. The tenant's
+- Soft deleted (KG-80): the tenant and the users whose tenant it is keep their rows, marked `deleted`
+  (`updated_at` / `updated_by` record when and by whom), with their email, names and roles. `@SQLRestriction` on
+  `UserEntity` and `TenantEntity` leaves them out of every JPA query, admin lists included; native SQL must filter
+  `deleted = false` itself. The tenant's
   `token_usage` (ADR019) stays too, so AI cost totals do not change. The ids other rows name keep resolving, and
   the kept email and name must be on the privacy page (KG-54).
 
@@ -67,7 +68,7 @@ exactly one workspace and cannot stay without one. A shared library is never del
 **Leaving an organization** (KG-77)
 - A member leaves their organization, whatever their role: `POST /api/me/leave`, from Settings → Profile. A user has
   one workspace and cannot stay without one, so leaving deletes their account, not a workspace: the Keycloak user
-  first, then the `users` row is soft deleted (`deleted_by` = the user), in one short transaction
+  first, then the `users` row is soft deleted (`updated_by` = the user), in one short transaction
   (`TenantMemberRemovalServiceImpl.leave`). Their tokens are refused at once, as above.
 - Everything they created stays in the organization: topics, documents, tests, attempts, invitations, events and
   token usage. The `created_by` ids keep naming the kept row, so the API still gives the creator's name, with
@@ -84,7 +85,7 @@ exactly one workspace and cannot stay without one. A shared library is never del
   menu on the Users page. The same as leaving, done by someone else: both endpoints stay (leaving is for every role,
   `/api/tenant/**` for tenant admins only), and both call one service, `TenantMemberRemovalServiceImpl`: `leave()` and
   `remove(userId)` only find the user and check the caller, then share one `removeMember` with the same rules and the
-  same deletion; only the wording of a refusal differs. The Keycloak user goes first, then the `users` row is soft deleted with `deleted_by` = the tenant admin. Their tokens
+  same deletion; only the wording of a refusal differs. The Keycloak user goes first, then the `users` row is soft deleted with `updated_by` = the tenant admin. Their tokens
   are refused at once, and everything they created stays in the organization.
 - Only users of the caller's own organization: another workspace's user is `404`, like an unknown id. An `ADMIN`
   viewing a workspace (ADR013) removes no one there (`403`), and there is no `/api/admin` variant.

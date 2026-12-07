@@ -34,8 +34,8 @@ public interface UserRepository {
 	Optional<String> findDeletedUserName(Long id);
 
 	/**
-	 * Soft deletes one user (KG-77): {@code deleted_at} and {@code deleted_by} are set, the row with its email, name and
-	 * roles stays.
+	 * Soft deletes one user (KG-77): {@code deleted} is set, {@code updated_at} / {@code updated_by} record when and by
+	 * whom, and the row with its email, name and roles stays.
 	 *
 	 * @return whether the user was there and not deleted yet
 	 */

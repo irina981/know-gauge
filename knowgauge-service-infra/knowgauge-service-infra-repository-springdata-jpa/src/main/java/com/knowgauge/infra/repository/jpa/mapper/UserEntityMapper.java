@@ -10,7 +10,6 @@ import com.knowgauge.infra.repository.jpa.entity.UserEntity;
 public interface UserEntityMapper {
 	User toDomain(UserEntity entity);
 
-	@Mapping(target = "deletedAt", ignore = true)
-	@Mapping(target = "deletedBy", ignore = true)
+	@Mapping(target = "deleted", ignore = true)
 	UserEntity toEntity(User domain);
 }

@@ -170,7 +170,7 @@ class AdminUserListIT {
 
 	@Test
 	void leavesOutTheSystemUserAndDeletedUsers() throws Exception {
-		jdbc.update("UPDATE users SET deleted_at = now() WHERE external_id = ?", gina);
+		jdbc.update("UPDATE users SET deleted = TRUE WHERE external_id = ?", gina);
 
 		assertThat(names(list("tenantId=" + organization))).containsExactly(hugo);
 		list("size=1000").get("content").forEach(row -> assertThat(row.get("userId").asLong()).isNotZero());

@@ -124,9 +124,9 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
 - Embedding dimension (1536) is set in three places that must agree: `kg.embedding.dimension`, `vector(1536)` in
   the pgvector migration, and `@Array(length = 1536)` on `ChunkEmbeddingEntity`.
 - Always filter vector queries by `tenant_id` **and** `embedding_model`.
-- Users and tenants are **soft deleted** (KG-80, ADR021): their rows stay with `deleted_at`. JPA leaves them out
-  (`@SQLRestriction` on `UserEntity` and `TenantEntity`); native SQL on `users` or `tenants` must add
-  `deleted_at IS NULL` itself.
+- Users and tenants are **soft deleted** (KG-80, ADR021): their rows stay with `deleted = true`, when and by
+  whom in `updated_at`/`updated_by`. JPA leaves them out (`@SQLRestriction` on `UserEntity` and `TenantEntity`);
+  native SQL on `users` or `tenants` must add `deleted = false` itself.
 - **Tenant isolation is tested** ([docs](docs/architecture/10-cross-cutting-concerns.md#multi-tenancy)): another tenant's
   resource is 404, like an unknown id. A new endpoint with a resource id goes into `TenantIsolationIT`; repository queries
   filter by tenant (`TenantFilterTest`), never `findById` on tenant data.
