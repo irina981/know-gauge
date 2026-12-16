@@ -209,6 +209,14 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
   the proposed message and wait for the user's approval before running `git commit`.
 - **Linear issues**: right before starting work on an issue, set it to In Progress in Linear (the sub-issue worked on and its
   parent). Set it to Done only after its work is complete and pushed and the user agrees.
+- **Restart the local app after each change**, once it builds and its tests pass, without asking, so the running app
+  always has the latest code. Then check that it is up.
+  - UI (`know-gauge-ui`): restart the Vite dev server (`npm run dev`, port 5173; launch config `ui-dev`).
+  - Backend: rebuild and restart the app container with
+    `docker compose -f local-development/docker-compose.yml --profile full up -d --build knowgauge-service` and wait until it
+    is healthy. Restart another container only when its configuration changed, and never remove volumes (`down -v`).
+    An open shell may hold an old `OPENAI_API_KEY`: take it from the Windows user environment first, without printing it.
+  - Not needed for changes to docs or tests only.
 - **Tenant, not workspace, in backend names.** What the UI calls a "workspace" is the backend's tenant. Classes,
   packages, methods, fields and variables say `Tenant` / `tenant` (`TenantInvitation`, `core.service.tenant`,
   `TenantController`), never `Workspace`, and so do URLs (`/api/tenant/**`), JSON fields (`tenantName`), tables,
