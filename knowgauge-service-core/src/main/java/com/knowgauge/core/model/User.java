@@ -31,6 +31,8 @@ public class User extends AuditableObject implements AuditedObject {
 
 	/** The audit value that names the user's tenant. */
 	public static final String AUDIT_TENANT = "tenant";
+	public static final String AUDIT_ROLE = "role";
+	public static final String AUDIT_ACTIVE = "active";
 
 	/** Subject ({@code sub} claim) of the identity provider; unique. */
 	private String externalId;
@@ -86,10 +88,10 @@ public class User extends AuditableObject implements AuditedObject {
 	public Map<String, Object> auditValues() {
 		Map<String, Object> values = new LinkedHashMap<>();
 		values.put(AUDIT_TENANT, tenantId);
-		values.put("role", roles == null ? null
+		values.put(AUDIT_ROLE, roles == null ? null
 				: roles.stream().filter(role -> role != Role.ADMIN).map(Role::name).sorted().findFirst().orElse(null));
 		values.put("admin", hasRole(Role.ADMIN));
-		values.put("active", isActive());
+		values.put(AUDIT_ACTIVE, isActive());
 		return values;
 	}
 }

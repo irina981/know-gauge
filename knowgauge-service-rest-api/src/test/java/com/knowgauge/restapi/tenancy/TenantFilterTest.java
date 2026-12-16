@@ -15,6 +15,7 @@ import org.springframework.data.repository.query.Param;
 
 import com.knowgauge.infra.repository.jpa.repository.AttemptAnswerJpaRepository;
 import com.knowgauge.infra.repository.jpa.repository.AttemptJpaRepository;
+import com.knowgauge.infra.repository.jpa.repository.AuditEventJpaRepository;
 import com.knowgauge.infra.repository.jpa.repository.DocumentChunkJpaRepository;
 import com.knowgauge.infra.repository.jpa.repository.DocumentJpaRepository;
 import com.knowgauge.infra.repository.jpa.repository.DocumentSectionJpaRepository;
@@ -35,7 +36,7 @@ import com.knowgauge.infra.vectorstore.pgvector.jpa.repository.ChunkEmbeddingJpa
 class TenantFilterTest {
 
 	private static final List<Class<?>> REPOSITORIES = List.of(AttemptAnswerJpaRepository.class,
-			AttemptJpaRepository.class, DocumentChunkJpaRepository.class, DocumentJpaRepository.class,
+			AttemptJpaRepository.class, AuditEventJpaRepository.class, DocumentChunkJpaRepository.class, DocumentJpaRepository.class,
 			DocumentSectionJpaRepository.class, GenerationRunJpaRepository.class, TenantInvitationJpaRepository.class,
 			TestEventJpaRepository.class, TestInvitationJpaRepository.class, TestJpaRepository.class,
 			TestQuestionJpaRepository.class, TestQuestionVersionJpaRepository.class, TopicJpaRepository.class,
@@ -47,7 +48,9 @@ class TenantFilterTest {
 			// at sign-in, by the user's own verified email
 			"findFirstByEmailAndAcceptedAtIsNullOrderByCreatedAtAscIdAsc",
 			// jobs: they return tenant ids, and the work then runs in each tenant
-			"findTenantIdsByStatus", "findIngestingSinceBefore", "findCreatedSinceBefore");
+			"findTenantIdsByStatus", "findIngestingSinceBefore", "findCreatedSinceBefore",
+			// the daily cleanup; the log itself is read by AuditEventJpaRepositoryAdapter (TenantIsolationIT)
+			"deleteOccurredBefore");
 
 	@Test
 	void everyQueryFiltersByTenant() {

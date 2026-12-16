@@ -26,6 +26,8 @@ import lombok.experimental.SuperBuilder;
 @SuperBuilder
 public class Tenant extends AuditableObject implements AuditedObject {
 
+	public static final String AUDIT_TYPE = "type";
+
 	private TenantType type;
 
 	/** Shown to the user, e.g. their name for a personal tenant, or the company name. */
@@ -50,6 +52,6 @@ public class Tenant extends AuditableObject implements AuditedObject {
 	/** Its settings are audited as {@link TenantSettings}. */
 	@Override
 	public Map<String, Object> auditValues() {
-		return type == null ? Map.of() : Map.of("type", type.name());
+		return type == null ? Map.of() : Map.of(AUDIT_TYPE, type.name());
 	}
 }
