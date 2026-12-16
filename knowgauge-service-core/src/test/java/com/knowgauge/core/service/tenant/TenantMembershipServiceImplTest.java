@@ -55,7 +55,7 @@ class TenantMembershipServiceImplTest {
 		context = mock(ExecutionContext.class);
 		when(context.userId()).thenReturn(OptionalLong.of(USER));
 		user = User.builder().id(USER).tenantId(OLD_TENANT).email("Ana@Example.com")
-				.roles(EnumSet.of(Role.ADMIN, Role.TENANT_ADMIN)).build();
+				.roles(EnumSet.of(Role.TENANT_ADMIN)).build();
 		when(userRepository.findById(USER)).thenReturn(Optional.of(user));
 		when(userRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 		workspace = Tenant.builder().id(NEW_TENANT).type(TenantType.ORGANIZATION).name("Acme").build();
@@ -70,18 +70,35 @@ class TenantMembershipServiceImplTest {
 	}
 
 	@Test
-	void acceptingMovesTheUserAndKeepsAnAdminAnAdmin() {
+	void acceptingMovesTheUserAndReplacesTheirRole() {
+		invitation.setRole(Role.TENANT_USER);
+
 		Joined joined = service.accept("tok", true);
 
 		assertThat(joined.tenantId()).isEqualTo(NEW_TENANT);
 		assertThat(joined.tenantName()).isEqualTo("Acme");
 		assertThat(joined.previousTenantId()).isEqualTo(OLD_TENANT);
 		assertThat(user.getTenantId()).isEqualTo(NEW_TENANT);
-		assertThat(user.getRoles()).containsExactlyInAnyOrder(Role.ADMIN, Role.TENANT_ADMIN);
+		assertThat(user.getRoles()).containsExactly(Role.TENANT_USER);
 		assertThat(invitation.getAcceptedUserId()).isEqualTo(USER);
 		assertThat(invitation.getAcceptedAt()).isNotNull();
 		// An organization has no owner.
 		verify(tenantRepository, never()).save(any());
+	}
+
+	@Test
+	void anApplicationAdminJoinsNoOrganizationButAPersonalTenant() {
+		user.setRoles(EnumSet.of(Role.ADMIN, Role.TENANT_ADMIN));
+
+		assertThatThrownBy(() -> service.accept("tok", true)).isInstanceOf(TenantInvitationConflictException.class)
+				.hasMessageContaining("application admin");
+		assertThat(user.getTenantId()).isEqualTo(OLD_TENANT);
+		assertThat(invitation.getAcceptedAt()).isNull();
+		verify(deletion, never()).deleteLeftTenant(any(), any());
+
+		workspace.setType(TenantType.PERSONAL);
+		service.accept("tok", true);
+		assertThat(user.getRoles()).containsExactlyInAnyOrder(Role.ADMIN, Role.TENANT_ADMIN);
 	}
 
 	/** One user, one workspace: the personal one they leave goes, if it is theirs (ADR021). */

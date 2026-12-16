@@ -32,6 +32,6 @@ public interface TenantInvitationApi {
 			@ApiResponse(responseCode = "401", description = "Not signed in"),
 			@ApiResponse(responseCode = "403", description = "Another or an unverified email"),
 			@ApiResponse(responseCode = "404", description = "Unknown or revoked link"),
-			@ApiResponse(responseCode = "409", description = "Accepted by someone else, or the personal workspace has another owner") })
+			@ApiResponse(responseCode = "409", description = "Accepted by someone else, the personal workspace has another owner, or an application admin would join an organization (KG-72)") })
 	ResponseEntity<TenantJoinedDto> accept(@PathVariable String token);
 }

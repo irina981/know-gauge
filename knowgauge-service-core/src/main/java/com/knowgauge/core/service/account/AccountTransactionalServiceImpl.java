@@ -68,7 +68,7 @@ public class AccountTransactionalServiceImpl {
 				user.setDisplayName(displayName);
 			}
 			user.setLastSeenAt(now);
-			boolean madeAdmin = grantAdminIfListed(user, emailVerified);
+			boolean madeAdmin = mayBeAdminInTheirTenant(user) && grantAdminIfListed(user, emailVerified);
 			User saved = userRepository.save(user);
 			if (madeAdmin) {
 				giveAdminTenantNoLimits(saved);
@@ -106,6 +106,12 @@ public class AccountTransactionalServiceImpl {
 		boolean takenPersonal = tenant.isPresent() && tenant.get().getType() == TenantType.PERSONAL
 				&& tenant.get().getOwnerUserId() != null;
 		if (tenant.isEmpty() || tenant.get().getType() == TenantType.LIBRARY || takenPersonal) {
+			return Optional.empty();
+		}
+		// An admin is never in an organization (KG-72): they get a personal workspace, the invitation stays pending.
+		if (tenant.get().getType() == TenantType.ORGANIZATION && properties.isAdminEmail(email)) {
+			log.warn("First sign-in: invitation {} to organization {} not accepted, the email is in kg.account.admin-emails",
+					invitation.getId(), tenant.get().getId());
 			return Optional.empty();
 		}
 		User newUser = User.builder().externalId(externalId).roles(EnumSet.noneOf(Role.class)).email(email)
@@ -156,6 +162,20 @@ public class AccountTransactionalServiceImpl {
 		}
 		log.info("First sign-in: user {} created with personal tenant {}", user.getId(), tenant.getId());
 		return user;
+	}
+
+	/** Only the user of a personal workspace becomes an admin (KG-72). Looks only when a listed email is no admin yet. */
+	private boolean mayBeAdminInTheirTenant(User user) {
+		if (user.hasRole(Role.ADMIN) || !properties.isAdminEmail(user.getEmail())) {
+			return true;
+		}
+		boolean personal = user.getTenantId() != null && tenantRepository.findById(user.getTenantId())
+				.filter(tenant -> tenant.getType() == TenantType.PERSONAL).isPresent();
+		if (!personal) {
+			log.warn("User {} is in kg.account.admin-emails but not made ADMIN: tenant {} is not a personal one",
+					user.getId(), user.getTenantId());
+		}
+		return personal;
 	}
 
 	/**

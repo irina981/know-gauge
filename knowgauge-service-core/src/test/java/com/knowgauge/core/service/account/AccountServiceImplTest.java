@@ -183,7 +183,40 @@ class AccountServiceImplTest {
 	}
 
 	@Test
+	void aListedEmailInvitedToAnOrganizationGetsAPersonalTenantAndIsAdmin() {
+		TenantInvitation invitation = TenantInvitation.builder().id(7L).tenantId(500L).email("admin@example.com")
+				.role(Role.TENANT_USER).publicToken("t").build();
+		when(invitationRepository.findOldestPendingByEmail("admin@example.com")).thenReturn(Optional.of(invitation));
+		when(tenantRepository.findById(500L))
+				.thenReturn(Optional.of(Tenant.builder().id(500L).type(TenantType.ORGANIZATION).name("Acme").build()));
+
+		User user = service.signIn(SUBJECT, "admin@example.com", true, "Admin");
+
+		assertThat(user.getRoles()).containsExactlyInAnyOrder(Role.ADMIN, Role.TENANT_ADMIN);
+		assertThat(lastSavedTenant().getType()).isEqualTo(TenantType.PERSONAL);
+		assertThat(user.getTenantId()).isEqualTo(lastSavedTenant().getId());
+		assertThat(invitation.getAcceptedAt()).isNull();
+	}
+
+	@Test
+	void anOrganizationsMemberIsNotMadeAdminWhenTheirEmailIsListed() {
+		User existing = User.builder().id(5L).externalId(SUBJECT).tenantId(500L).roles(EnumSet.of(Role.TENANT_USER))
+				.email("admin@example.com").build();
+		when(userRepository.findByExternalId(SUBJECT)).thenReturn(Optional.of(existing));
+		when(tenantRepository.findById(500L))
+				.thenReturn(Optional.of(Tenant.builder().id(500L).type(TenantType.ORGANIZATION).name("Acme").build()));
+
+		User user = service.signIn(SUBJECT, "admin@example.com", true, null);
+
+		assertThat(user.getRoles()).containsExactly(Role.TENANT_USER);
+		// Before KG-72 the whole organization got no limits here.
+		verify(tenantSettings, never()).setUnlimited(any());
+	}
+
+	@Test
 	void anExistingUserBecomesAdminWhenTheirEmailIsListed() {
+		when(tenantRepository.findById(7L))
+				.thenReturn(Optional.of(Tenant.builder().id(7L).type(TenantType.PERSONAL).name("Admin").build()));
 		User existing = User.builder().id(5L).externalId(SUBJECT).tenantId(7L).roles(EnumSet.of(Role.TENANT_ADMIN))
 				.email("admin@example.com").build();
 		when(userRepository.findByExternalId(SUBJECT)).thenReturn(Optional.of(existing));

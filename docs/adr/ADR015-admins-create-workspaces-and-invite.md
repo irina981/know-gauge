@@ -25,7 +25,8 @@ role in it. There is no membership table and no switching between workspaces.
 - **Accepting** (`POST /api/me/tenant-invitations/{token}/accept`, `TenantJoiner`) needs the invited address,
   verified by Keycloak. It moves the user:
   - `users.tenant_id` becomes the invited workspace.
-  - The `TENANT_*` roles are replaced by the invited role. `ADMIN` stays.
+  - The `TENANT_*` roles are replaced by the invited role. `ADMIN` stays, but an `ADMIN` joins no organization
+    (`409`, KG-72, ADR012).
   - A personal workspace without an owner gets the user as its owner.
   - **The workspace the user had before keeps its content and has no users afterwards.** Admins can still open it
     read-only (ADR013). The UI warns about this before accepting. *Changed by ADR021 (KG-68): a personal workspace
@@ -33,6 +34,7 @@ role in it. There is no membership table and no switching between workspaces.
   - `AccountResolver` drops the user's cached account, so the next request sees the new workspace.
 - **First sign-in:** someone who has never signed in, and whose verified email has a pending invitation, joins that
   workspace (the oldest invitation) instead of getting an empty personal one. Their other invitations stay pending.
+  *KG-72: an email in `kg.account.admin-emails` gets a personal workspace instead of joining an organization.*
 - **Filling a library:** an admin creates root topics and imports topic trees into a chosen library
   (`libraryTenantId` on the topic inputs). `TopicServiceImpl` allows this only for a library tenant, and only to whoever
   may change it (`ContentScope.requireWritable`). Sub-topics and uploads already followed their parent's tenant.
