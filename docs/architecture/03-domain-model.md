@@ -26,6 +26,7 @@ classDiagram
     AuditableObject <|-- Tenant
     PersistedObject <|-- TestQuestionVersion
     PersistedObject <|-- TestEvent
+    PersistedObject <|-- AuditEvent
 ```
 
 `TestQuestionVersion` and `TestEvent` are insert-only. They carry their own `createdAt` / `createdBy` (or
@@ -68,6 +69,7 @@ erDiagram
 | Question | `TestQuestion` | A stable **slot** (position, status, pointer to its current version). Content lives in immutable `TestQuestionVersion`s (see [below](#questions-versions-and-review-adr001)) |
 | History | `TestEvent` | Append-only trail of a test: generation, flags, review actions, status changes, with actor and time |
 | Audit | `GenerationRun` | One row per LLM call (generation, regeneration, verification) with model, prompt template, chunks, prompt as sent, request params, tokens and raw response |
+| Audit log | `AuditEvent` | Who created, changed or deleted a user or tenant, with the old and new values. Insert-only, kept for 12 months ([ADR024](../adr/ADR024-audit-events-from-an-aspect.md)) |
 | Attempt | `Attempt` / `AttemptAnswer` | An attempt at a `PUBLISHED` test (`AttemptService`) by a participant (name and email, through the shared link or a personal invitation) or the configured user. Read and submitted by its random `publicToken` (ADR009). Submitting scores it at once; each answer references the exact question version and stores the chosen options |
 | Invitation | `TestInvitation` | A personal link for one email (`InvitationService`), sent by the server, usable for one attempt; the attempt takes the invited address as its email (ADR009) |
 | Identity | `User`, `Tenant` | `users` (one per Keycloak subject, `external_id`; one tenant and a tenant `role`; `preferences` = `UserPreferences` (theme) as JSON; row 0 is the system user) and `tenants` (`PERSONAL` for one owner, `ORGANIZATION` for several users, `LIBRARY` for shared content). A personal tenant is created on first sign-in by `AccountService` (ADR010); an `ADMIN` creates any type (ADR015) |
@@ -91,6 +93,7 @@ erDiagram
 | `AttemptStatus` | `STARTED`, `SUBMITTED`, `SCORED` | Attempts. Submit goes straight from `STARTED` to `SCORED`; `SUBMITTED` is unused for now |
 | `GenerationRunStatus` | `SUCCESS`, `FAILED` | Outcome of an LLM call |
 | `Role` | `ADMIN`, `TENANT_ADMIN`, `TENANT_USER`, `TENANT_VIEWER` | Tables `roles` and `user_roles`; a user has several. Everyone is `TENANT_ADMIN` of their own tenant; an invitation may give `TENANT_USER` or `TENANT_VIEWER` instead (ADR016). What each may do: ADR017. `ADMIN` comes from `kg.account.admin-emails` or another `ADMIN` (KG-72), only for users of a personal tenant (ADR012) |
+| `AuditAction`, `AuditObjectType` | `CREATE`, `UPDATE`, `DELETE`; `USER`, `TENANT` | Audit events (ADR024) |
 | `TenantType` | `PERSONAL`, `ORGANIZATION`, `LIBRARY` | Tenants (ADR010) |
 
 ## Lifecycles

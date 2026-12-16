@@ -112,6 +112,20 @@ reactivated, removed, made or no longer an application admin, or their workspace
   nobody is signed in (participants on public links).
 - The vector module has its own copies of `PersistedEntity` and `AuditableEntity`.
 
+### Audit events
+
+The audit columns only name the last change. The history of users and tenants is in `audit_events`
+([ADR024](../adr/ADR024-audit-events-from-an-aspect.md)): actor, `CREATE` / `UPDATE` / `DELETE`, object, tenant and the old
+and new values.
+
+- `@Audited(CREATE | UPDATE | DELETE)` on a service method that receives the object it changes. `AuditAspect`
+  (`core.service.audit`) takes type, id, tenant and the values before and after from the object (`AuditedObject`) and writes
+  the difference in the same transaction. Without a transaction or an `AuditedObject` it throws.
+- **A new service method that changes a user, a tenant or a tenant's settings needs `@Audited`.** It must be called through its
+  bean, not from the same class. Another kind of object implements `AuditedObject` and needs an `AuditObjectType` and a
+  migration for the CHECK of `audit_events`.
+- `AuditCleanupJob` deletes events older than `kg.audit.retention` every day.
+
 ## Exceptions
 
 ```

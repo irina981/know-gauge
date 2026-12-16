@@ -2,8 +2,11 @@ package com.knowgauge.core.model;
 
 import java.time.Instant;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
+import com.knowgauge.core.model.enums.AuditObjectType;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.UserStatus;
 
@@ -24,7 +27,10 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class User extends AuditableObject {
+public class User extends AuditableObject implements AuditedObject {
+
+	/** The audit value that names the user's tenant. */
+	public static final String AUDIT_TENANT = "tenant";
 
 	/** Subject ({@code sub} claim) of the identity provider; unique. */
 	private String externalId;
@@ -63,5 +69,27 @@ public class User extends AuditableObject {
 
 	public boolean isActive() {
 		return status != UserStatus.DEACTIVATED;
+	}
+
+	@Override
+	public AuditObjectType auditObjectType() {
+		return AuditObjectType.USER;
+	}
+
+	@Override
+	public Long auditTenantId() {
+		return tenantId;
+	}
+
+	/** Not the name and email: the kept row has them, also of a deleted user (KG-80). */
+	@Override
+	public Map<String, Object> auditValues() {
+		Map<String, Object> values = new LinkedHashMap<>();
+		values.put(AUDIT_TENANT, tenantId);
+		values.put("role", roles == null ? null
+				: roles.stream().filter(role -> role != Role.ADMIN).map(Role::name).sorted().findFirst().orElse(null));
+		values.put("admin", hasRole(Role.ADMIN));
+		values.put("active", isActive());
+		return values;
 	}
 }

@@ -57,6 +57,7 @@ All Flyway scripts live in `knowgauge-service-rest-api/src/main/resources/db/`:
 | `db/migration/V3__more_limits.sql` | main | The limits questions per test and pages per document (ADR014) | all profiles |
 | `db/migration/V4__ingestion_started_at.sql` | main | `documents.ingestion_started_at` and indexes for recovery ([ADR020](../adr/ADR020-recover-interrupted-work.md)) | all profiles |
 | `db/migration/V8__token_usage_payer.sql` | main | `token_usage.content_tenant_id`; `tenant_id` is the paying tenant and may be empty ([ADR022](../adr/ADR022-who-pays-for-tokens.md)) | all profiles |
+| `db/migration/V9__audit_events.sql` | main | `audit_events`: who changed which user or tenant ([ADR024](../adr/ADR024-audit-events-from-an-aspect.md)) | all profiles |
 | `db/dev-migration/R__dev_workspaces.sql` | main | Organization "Brightline Logistics" (a user per role) and two personal workspaces, with topics | `local` only |
 | `db/dev-migration/R__dev_seed_topics.sql` | main | Repeatable seed of a fixed-ID topic tree (tenant 1) | `local` only (added to `spring.flyway.locations`) |
 | `db/dev-migration/R__dev_library_tenant.sql` | main | Makes tenant 1 the `LIBRARY` tenant "KnowGauge Samples" (ADR010), with no limits (its own value 0, ADR014) | `local` only |
@@ -78,6 +79,7 @@ All Flyway scripts live in `knowgauge-service-rest-api/src/main/resources/db/`:
 | `test_question_versions` | FK question (cascade), parent version (set null), generation and verification run (set null). `UNIQUE(question_id, version_no)`, origin CHECK | **Insert-only** content snapshots. `created_by` NULL = system |
 | `test_question_version_options` | FK version (cascade), `UNIQUE(version_id, option_letter)`, letter CHECK | `text`, `correct`, `flagged`, `suggested_text`, `flag_reason`. Insert-only |
 | `test_events` | FK test and question (cascade), event-type CHECK | **Append-only** history: actor, from/to version, comment, `payload_json JSONB` |
+| `audit_events` | No FKs, CHECKs on action and object type, indexes on time, `(tenant_id, occurred_at)` and the object | Who changed which user or tenant, `details JSONB` with old and new values ([ADR024](../adr/ADR024-audit-events-from-an-aspect.md)). Insert-only; outlives a deleted tenant, deleted after `kg.audit.retention` |
 | `generation_runs` | FK test and question (cascade), purpose/status CHECKs | One row per LLM call: model, prompt template, chunks, prompt as sent, request params, raw response, tokens, finish reason |
 | `token_usage` | No FKs (`test_id`, `document_id` are plain numbers), purpose CHECK, index `(tenant_id, occurred_at)` | One row per AI call, embeddings included: tenant, user, purpose, model, tokens, cost at that moment ([ADR019](../adr/ADR019-token-usage-table.md)). `tenant_id` is the tenant that pays, never a library and NULL when nobody does; `content_tenant_id` is the processed document's ([ADR022](../adr/ADR022-who-pays-for-tokens.md)). Insert-only; only deleting the tenant removes rows |
 | `test_used_chunks` / `test_covered_topics` / `test_covered_documents` | Composite PKs, cascade FKs | `@ManyToMany` join tables on `TestEntity` |

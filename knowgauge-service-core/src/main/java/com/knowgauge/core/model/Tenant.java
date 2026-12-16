@@ -1,5 +1,8 @@
 package com.knowgauge.core.model;
 
+import java.util.Map;
+
+import com.knowgauge.core.model.enums.AuditObjectType;
 import com.knowgauge.core.model.enums.TenantType;
 
 import lombok.AllArgsConstructor;
@@ -21,7 +24,7 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
-public class Tenant extends AuditableObject {
+public class Tenant extends AuditableObject implements AuditedObject {
 
 	private TenantType type;
 
@@ -33,4 +36,20 @@ public class Tenant extends AuditableObject {
 	 * personal one an ADMIN created. {@code null} for libraries, organizations and tenants created by migrations.
 	 */
 	private Long ownerUserId;
+
+	@Override
+	public AuditObjectType auditObjectType() {
+		return AuditObjectType.TENANT;
+	}
+
+	@Override
+	public Long auditTenantId() {
+		return getId();
+	}
+
+	/** Its settings are audited as {@link TenantSettings}. */
+	@Override
+	public Map<String, Object> auditValues() {
+		return type == null ? Map.of() : Map.of("type", type.name());
+	}
 }
