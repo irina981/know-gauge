@@ -1,0 +1,18 @@
+Subject: You are invited to take the test "{{testName}}"
+
+Hello,
+
+you are invited to take the test "{{testName}}" ({{questionCount}} question{{^oneQuestion}}s{{/oneQuestion}}).
+{{#testDescription}}
+
+{{.}}
+{{/testDescription}}
+{{#personalMessage}}
+
+{{.}}
+{{/personalMessage}}
+
+Start the test here:
+{{link}}
+
+This link is personal and can be used for one attempt. Please do not forward it.

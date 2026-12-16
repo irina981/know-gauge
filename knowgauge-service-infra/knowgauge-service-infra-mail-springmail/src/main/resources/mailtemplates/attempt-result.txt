@@ -1,0 +1,12 @@
+Subject: Your result: {{scorePercent}}% in "{{testName}}"
+
+Hello{{#participantName}} {{.}}{{/participantName}},
+
+you completed the test "{{testName}}".
+
+Your score: {{scorePercent}}% ({{correctCount}} of {{totalQuestions}} questions correct).
+
+See which of your answers were right or wrong:
+{{resultsLink}}
+
+This link is personal. Please do not forward it.

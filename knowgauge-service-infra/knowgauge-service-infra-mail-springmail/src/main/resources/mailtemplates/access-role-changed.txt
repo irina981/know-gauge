@@ -1,0 +1,8 @@
+Subject: Your role in "{{tenantName}}" on KnowGauge has changed
+
+{{>hello}}
+
+{{>changed-by}} changed your role in the organization "{{tenantName}}" to {{role}}.
+This applies from now on.
+
+{{>questions}}

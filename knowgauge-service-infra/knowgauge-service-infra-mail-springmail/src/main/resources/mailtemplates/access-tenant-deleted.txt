@@ -1,0 +1,8 @@
+Subject: {{#organization}}The organization{{/organization}}{{^organization}}Your workspace{{/organization}} "{{tenantName}}" on KnowGauge has been deleted
+
+{{>hello}}
+
+{{>changed-by}} deleted {{#organization}}the organization{{/organization}}{{^organization}}your workspace{{/organization}} "{{tenantName}}", with everything in it.
+Your KnowGauge account has been deleted too, so you can no longer sign in. This cannot be undone.
+
+{{>questions}}

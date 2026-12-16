@@ -1,0 +1,8 @@
+Subject: Your KnowGauge account has been deactivated
+
+{{>hello}}
+
+{{>changed-by}} deactivated your KnowGauge account{{>in-organization}}.
+You cannot sign in until it is reactivated. Nothing you created has been deleted.
+
+{{>questions}}

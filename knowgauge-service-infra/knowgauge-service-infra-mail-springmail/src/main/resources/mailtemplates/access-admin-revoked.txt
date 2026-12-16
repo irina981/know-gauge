@@ -1,0 +1,8 @@
+Subject: You are no longer an application admin of KnowGauge
+
+{{>hello}}
+
+{{>changed-by}} took back your application admin role on KnowGauge.
+You keep your workspace and everything in it.
+
+{{>questions}}

@@ -1,0 +1,8 @@
+Subject: You are now an application admin of KnowGauge
+
+{{>hello}}
+
+{{>changed-by}} made you an application admin of KnowGauge.
+You can now create workspaces, change the shared library and the system settings, and view every workspace. You keep your own workspace.
+
+{{>questions}}

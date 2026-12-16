@@ -1,0 +1,24 @@
+Subject: You are invited to join "{{tenantName}}" on KnowGauge
+
+Hello,
+
+{{#personal}}
+a KnowGauge workspace has been set up for you: "{{tenantName}}".
+{{/personal}}
+{{^personal}}
+you are invited to join the organization "{{tenantName}}" on KnowGauge as one of its administrators.
+{{/personal}}
+
+KnowGauge turns your PDFs into multiple-choice tests that are checked against the source.
+{{#personalMessage}}
+
+{{.}}
+{{/personalMessage}}
+
+Accept the invitation here:
+{{link}}
+
+Sign in, or create an account, with this email address ({{invitedAddress}}).
+If you already use KnowGauge, accepting moves your account to this workspace; if your current workspace is a personal one, it is deleted with everything in it.
+
+This link is personal. Please do not forward it.

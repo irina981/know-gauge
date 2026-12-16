@@ -1,0 +1,8 @@
+Subject: You have been removed from "{{tenantName}}" on KnowGauge
+
+{{>hello}}
+
+{{>changed-by}} removed you from the organization "{{tenantName}}".
+Your KnowGauge account has been deleted, so you can no longer sign in. What you created stays in the organization.
+
+{{>questions}}

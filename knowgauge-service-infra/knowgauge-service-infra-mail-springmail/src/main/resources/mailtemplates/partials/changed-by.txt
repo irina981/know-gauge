@@ -1,0 +1,1 @@
+{{#ownChange}}You{{/ownChange}}{{^ownChange}}{{#changedBy}}{{.}}, an admin of your organization,{{/changedBy}}{{^changedBy}}A KnowGauge administrator{{/changedBy}}{{/ownChange}}

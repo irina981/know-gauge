@@ -1,0 +1,8 @@
+Subject: Your KnowGauge account is active again
+
+{{>hello}}
+
+{{>changed-by}} reactivated your KnowGauge account{{>in-organization}}.
+You can sign in again as before.
+
+{{>questions}}
