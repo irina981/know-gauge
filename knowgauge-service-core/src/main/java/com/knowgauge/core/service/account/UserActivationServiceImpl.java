@@ -1,10 +1,12 @@
 package com.knowgauge.core.service.account;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import com.knowgauge.core.context.CurrentRolesProvider;
@@ -17,6 +19,7 @@ import com.knowgauge.core.exception.TenantAccessDeniedException;
 import com.knowgauge.core.exception.UserActivationConflictException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.identity.IdentityProvider;
@@ -42,10 +45,12 @@ public class UserActivationServiceImpl implements UserActivationService {
 	private final ExecutionContext executionContext;
 	private final TenantViewProvider tenantView;
 	private final UserActivationTransactionalServiceImpl transactional;
+	private final ApplicationEventPublisher eventPublisher;
 
 	public UserActivationServiceImpl(UserRepository userRepository, TenantRepository tenantRepository,
 			IdentityProvider identityProvider, CurrentRolesProvider rolesProvider, ExecutionContext executionContext,
-			TenantViewProvider tenantView, UserActivationTransactionalServiceImpl transactional) {
+			TenantViewProvider tenantView, UserActivationTransactionalServiceImpl transactional,
+			ApplicationEventPublisher eventPublisher) {
 		this.userRepository = userRepository;
 		this.tenantRepository = tenantRepository;
 		this.identityProvider = identityProvider;
@@ -53,6 +58,7 @@ public class UserActivationServiceImpl implements UserActivationService {
 		this.executionContext = executionContext;
 		this.tenantView = tenantView;
 		this.transactional = transactional;
+		this.eventPublisher = eventPublisher;
 	}
 
 	@Override
@@ -88,6 +94,7 @@ public class UserActivationServiceImpl implements UserActivationService {
 
 	private ChangedUser deactivate(User user, Long callerId) {
 		ChangedUser changed = new ChangedUser(user.getId(), user.getExternalId());
+		AccessChangedEvent event = event(AccessChange.DEACTIVATED, user, callerId);
 		if (!user.isActive() || !transactional.deactivate(user.getId(), callerId)) {
 			return changed;
 		}
@@ -100,6 +107,7 @@ public class UserActivationServiceImpl implements UserActivationService {
 			throw e;
 		}
 		log.info("Tenant {} - user {} deactivated by user {}", user.getTenantId(), user.getId(), callerId);
+		eventPublisher.publishEvent(event);
 		return changed;
 	}
 
@@ -109,10 +117,20 @@ public class UserActivationServiceImpl implements UserActivationService {
 			return changed;
 		}
 		Long callerId = executionContext.userId().orElseThrow();
+		AccessChangedEvent event = event(AccessChange.REACTIVATED, user, callerId);
 		setSignInEnabled(user, true);
-		transactional.activate(user.getId(), callerId);
+		boolean activated = transactional.activate(user.getId(), callerId);
 		log.info("Tenant {} - user {} reactivated by user {}", user.getTenantId(), user.getId(), callerId);
+		if (activated) {
+			eventPublisher.publishEvent(event);
+		}
 		return changed;
+	}
+
+	/** Read before the change, published once it is complete, the sign-in included: the user is emailed (KG-79). */
+	private AccessChangedEvent event(AccessChange change, User user, Long callerId) {
+		return new AccessChangedEvent(change, List.of(user), tenantRepository.findById(user.getTenantId()).orElse(null),
+				null, userRepository.findById(callerId).orElse(null));
 	}
 
 	private void setSignInEnabled(User user, boolean enabled) {

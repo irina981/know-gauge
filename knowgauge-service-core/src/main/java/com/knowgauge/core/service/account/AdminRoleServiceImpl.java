@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +18,7 @@ import com.knowgauge.core.exception.PermissionDeniedException;
 import com.knowgauge.core.exception.ResourceNotFoundException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.repository.TenantRepository;
@@ -40,16 +42,18 @@ public class AdminRoleServiceImpl implements AdminRoleService {
 	private final TenantSettingsService tenantSettings;
 	private final CurrentRolesProvider rolesProvider;
 	private final ExecutionContext executionContext;
+	private final ApplicationEventPublisher eventPublisher;
 
 	public AdminRoleServiceImpl(UserRepository userRepository, TenantRepository tenantRepository,
 			AccountProperties properties, TenantSettingsService tenantSettings, CurrentRolesProvider rolesProvider,
-			ExecutionContext executionContext) {
+			ExecutionContext executionContext, ApplicationEventPublisher eventPublisher) {
 		this.userRepository = userRepository;
 		this.tenantRepository = tenantRepository;
 		this.properties = properties;
 		this.tenantSettings = tenantSettings;
 		this.rolesProvider = rolesProvider;
 		this.executionContext = executionContext;
+		this.eventPublisher = eventPublisher;
 	}
 
 	@Override
@@ -77,6 +81,7 @@ public class AdminRoleServiceImpl implements AdminRoleService {
 		tenantSettings.setUnlimited(user.getTenantId());
 		log.info("User {} granted ADMIN to user {}; their tenant {} has no limits now", callerId, userId,
 				user.getTenantId());
+		publish(AccessChange.ADMIN_GRANTED, user, callerId);
 		return changed;
 	}
 
@@ -104,7 +109,14 @@ public class AdminRoleServiceImpl implements AdminRoleService {
 		user.setRoles(roles);
 		userRepository.save(user);
 		log.info("User {} revoked ADMIN from user {}", callerId, userId);
+		publish(AccessChange.ADMIN_REVOKED, user, callerId);
 		return changed;
+	}
+
+	/** The user is emailed after the commit (KG-79). Without a workspace: the role is for all of KnowGauge. */
+	private void publish(AccessChange change, User user, Long callerId) {
+		eventPublisher.publishEvent(new AccessChangedEvent(change, List.of(user), null, null,
+				userRepository.findById(callerId).orElse(null)));
 	}
 
 	private User requireUser(Long userId) {

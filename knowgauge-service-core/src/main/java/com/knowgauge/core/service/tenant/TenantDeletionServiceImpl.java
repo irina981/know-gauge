@@ -3,6 +3,7 @@ package com.knowgauge.core.service.tenant;
 import java.util.List;
 import java.util.Objects;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import com.knowgauge.core.context.ExecutionContext;
@@ -11,6 +12,7 @@ import com.knowgauge.core.exception.StorageNotFoundException;
 import com.knowgauge.core.exception.TenantDeletionConflictException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.identity.IdentityProvider;
@@ -19,6 +21,7 @@ import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.UserRepository;
 import com.knowgauge.core.port.storage.StorageService;
 import com.knowgauge.core.service.access.RolePermissions;
+import com.knowgauge.core.service.account.AccessChangedEvent;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -39,10 +42,12 @@ public class TenantDeletionServiceImpl implements TenantDeletionService {
 	private final RolePermissions permissions;
 	private final ExecutionContext executionContext;
 	private final TenantDeletionTransactionalServiceImpl transactional;
+	private final ApplicationEventPublisher eventPublisher;
 
 	public TenantDeletionServiceImpl(TenantRepository tenantRepository, UserRepository userRepository,
 			DocumentRepository documentRepository, StorageService storageService, IdentityProvider identityProvider,
-			RolePermissions permissions, ExecutionContext executionContext, TenantDeletionTransactionalServiceImpl transactional) {
+			RolePermissions permissions, ExecutionContext executionContext, TenantDeletionTransactionalServiceImpl transactional,
+			ApplicationEventPublisher eventPublisher) {
 		this.tenantRepository = tenantRepository;
 		this.userRepository = userRepository;
 		this.documentRepository = documentRepository;
@@ -51,6 +56,7 @@ public class TenantDeletionServiceImpl implements TenantDeletionService {
 		this.permissions = permissions;
 		this.executionContext = executionContext;
 		this.transactional = transactional;
+		this.eventPublisher = eventPublisher;
 	}
 
 	@Override
@@ -111,15 +117,24 @@ public class TenantDeletionServiceImpl implements TenantDeletionService {
 		log.info("Deleting tenant {} ({}, {}) with users {} for user {}", tenantId, tenant.getType(), tenant.getName(),
 				users.stream().map(User::getId).toList(), executionContext.userId().orElse(-1));
 
+		Long deletedBy = executionContext.userId().stream().boxed().findFirst().orElse(null);
+		// Read now: an organization's admin is deleted with it.
+		User changedBy = deletedBy == null ? null : userRepository.findById(deletedBy).orElse(null);
+
 		// First: if this fails, nothing is deleted and the user can still sign in and try again.
 		users.forEach(this::deleteSignIn);
 		long embeddings = transactional.deleteEmbeddings(tenantId);
 		List<String> storageKeys = documentRepository.findStorageKeysByTenantId(tenantId);
 		storageKeys.forEach(this::deleteStoredFile);
-		transactional.deleteRows(tenantId, executionContext.userId().stream().boxed().findFirst().orElse(null));
+		boolean deleted = transactional.deleteRows(tenantId, deletedBy);
 
 		log.info("Deleted tenant {}: {} users, {} stored files, {} embeddings", tenantId, users.size(),
 				storageKeys.size(), embeddings);
+		if (deleted && !users.isEmpty()) {
+			// Only now, to the addresses read before, so a deletion that fails on the way is not announced (KG-79).
+			eventPublisher.publishEvent(
+					new AccessChangedEvent(AccessChange.TENANT_DELETED, users, tenant, null, changedBy));
+		}
 		return new DeletedTenant(tenantId, users.stream().map(User::getExternalId).toList());
 	}
 

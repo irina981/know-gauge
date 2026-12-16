@@ -16,6 +16,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 
 import com.knowgauge.core.context.ExecutionContext;
 import com.knowgauge.core.exception.AdminRoleConflictException;
@@ -23,6 +24,7 @@ import com.knowgauge.core.exception.PermissionDeniedException;
 import com.knowgauge.core.exception.ResourceNotFoundException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.model.enums.UserStatus;
@@ -43,6 +45,7 @@ class AdminRoleServiceImplTest {
 	private final TenantSettingsService settings = mock(TenantSettingsService.class);
 	private final ExecutionContext context = mock(ExecutionContext.class);
 	private final AccountProperties properties = new AccountProperties();
+	private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
 
 	@BeforeEach
 	void setUp() {
@@ -64,7 +67,7 @@ class AdminRoleServiceImplTest {
 	private AdminRoleService signedInAs(long userId, Role... roles) {
 		when(context.userId()).thenReturn(OptionalLong.of(userId));
 		Optional<Set<Role>> current = Optional.of(EnumSet.copyOf(List.of(roles)));
-		return new AdminRoleServiceImpl(users, tenants, properties, settings, () -> current, context);
+		return new AdminRoleServiceImpl(users, tenants, properties, settings, () -> current, context, events);
 	}
 
 	private AdminRoleService asAna() {
@@ -80,6 +83,8 @@ class AdminRoleServiceImplTest {
 		assertThat(bob.getRoles()).containsExactlyInAnyOrder(Role.ADMIN, Role.TENANT_ADMIN);
 		verify(users).save(bob);
 		verify(settings).setUnlimited(PERSONAL);
+		verify(events).publishEvent(
+				new AccessChangedEvent(AccessChange.ADMIN_GRANTED, List.of(bob), null, null, null));
 	}
 
 	@Test
@@ -106,6 +111,7 @@ class AdminRoleServiceImplTest {
 		verify(users, never()).save(any());
 		// An admin's workspace keeps the limits an admin may have given it since.
 		verify(settings, never()).setUnlimited(any());
+		verify(events, never()).publishEvent(any(Object.class));
 	}
 
 	@Test

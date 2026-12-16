@@ -1,11 +1,13 @@
 package com.knowgauge.core.service.tenant;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,10 +20,12 @@ import com.knowgauge.core.exception.TenantAccessDeniedException;
 import com.knowgauge.core.exception.TenantRoleChangeConflictException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.UserRepository;
+import com.knowgauge.core.service.account.AccessChangedEvent;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -40,14 +44,17 @@ public class TenantMemberRoleServiceImpl implements TenantMemberRoleService {
 	private final CurrentRolesProvider rolesProvider;
 	private final ExecutionContext executionContext;
 	private final TenantViewProvider tenantView;
+	private final ApplicationEventPublisher eventPublisher;
 
 	public TenantMemberRoleServiceImpl(UserRepository userRepository, TenantRepository tenantRepository,
-			CurrentRolesProvider rolesProvider, ExecutionContext executionContext, TenantViewProvider tenantView) {
+			CurrentRolesProvider rolesProvider, ExecutionContext executionContext, TenantViewProvider tenantView,
+			ApplicationEventPublisher eventPublisher) {
 		this.userRepository = userRepository;
 		this.tenantRepository = tenantRepository;
 		this.rolesProvider = rolesProvider;
 		this.executionContext = executionContext;
 		this.tenantView = tenantView;
+		this.eventPublisher = eventPublisher;
 	}
 
 	@Override
@@ -80,6 +87,9 @@ public class TenantMemberRoleServiceImpl implements TenantMemberRoleService {
 		User saved = userRepository.save(user);
 		log.info("Tenant {} - user {} changed the role of user {} to {}", tenant.getId(), callerId, user.getId(),
 				role);
+		// The user is emailed after the commit (KG-79).
+		eventPublisher.publishEvent(new AccessChangedEvent(AccessChange.ROLE_CHANGED, List.of(saved), tenant, role,
+				userRepository.findById(callerId).orElse(null)));
 		return saved;
 	}
 

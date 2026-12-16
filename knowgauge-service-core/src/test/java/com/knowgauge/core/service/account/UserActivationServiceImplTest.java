@@ -2,6 +2,7 @@ package com.knowgauge.core.service.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -23,6 +24,7 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
+import org.springframework.context.ApplicationEventPublisher;
 
 import com.knowgauge.core.context.ExecutionContext;
 import com.knowgauge.core.context.TenantViewProvider;
@@ -33,6 +35,7 @@ import com.knowgauge.core.exception.TenantAccessDeniedException;
 import com.knowgauge.core.exception.UserActivationConflictException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.model.enums.UserStatus;
@@ -56,6 +59,7 @@ class UserActivationServiceImplTest {
 	private final TenantViewProvider tenantView = mock(TenantViewProvider.class);
 	private final UserActivationTransactionalServiceImpl transactional = mock(
 			UserActivationTransactionalServiceImpl.class);
+	private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
 	private final List<User> members = new ArrayList<>();
 
 	@BeforeEach
@@ -87,19 +91,21 @@ class UserActivationServiceImplTest {
 		when(context.userId()).thenReturn(OptionalLong.of(userId));
 		Optional<Set<Role>> current = Optional.of(EnumSet.copyOf(List.of(roles)));
 		return new UserActivationServiceImpl(users, tenants, identity, () -> current, context, tenantView,
-				transactional);
+				transactional, events);
 	}
 
 	@Test
 	void aTenantAdminDeactivatesAUserMarkedFirstThenDisabled() {
-		user(ANA, ORG, Role.TENANT_ADMIN);
-		user(BOB, ORG, Role.TENANT_USER);
+		User ana = user(ANA, ORG, Role.TENANT_ADMIN);
+		User bob = user(BOB, ORG, Role.TENANT_USER);
 
 		assertThat(signedInAs(ANA, Role.TENANT_ADMIN).deactivateInOwnTenant(BOB).userSubject()).isEqualTo("subject-71");
 
-		InOrder order = inOrder(transactional, identity);
+		InOrder order = inOrder(transactional, identity, events);
 		order.verify(transactional).deactivate(BOB, ANA);
 		order.verify(identity).setEnabled("subject-71", false);
+		order.verify(events).publishEvent(new AccessChangedEvent(AccessChange.DEACTIVATED, List.of(bob),
+				tenants.findById(ORG).orElseThrow(), null, ana));
 	}
 
 	@Test

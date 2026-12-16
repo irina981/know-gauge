@@ -1,6 +1,8 @@
 package com.knowgauge.restapi.tenancy;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -20,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -35,9 +38,12 @@ import org.testcontainers.utility.DockerImageName;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.TenantInvitation;
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.identity.IdentityProvider;
+import com.knowgauge.core.port.notification.AccessChangeMailer;
+import com.knowgauge.core.port.notification.AccessChangeMailer.AccessChangeMail;
 import com.knowgauge.core.port.notification.InvitationMailer;
 import com.knowgauge.core.port.notification.TenantInvitationMailer;
 import com.knowgauge.core.port.repository.TenantInvitationRepository;
@@ -91,6 +97,8 @@ class AdminRoleIT {
 	private IdentityProvider identity;
 	@MockitoBean
 	private TenantInvitationMailer tenantMailer;
+	@MockitoBean
+	private AccessChangeMailer accessMailer;
 
 	@Autowired
 	private MockMvc mvc;
@@ -135,6 +143,12 @@ class AdminRoleIT {
 		mvc.perform(get("/api/admin/users").with(user(petra))).andExpect(status().isForbidden());
 		assertThat(rolesOf(petra)).containsExactly(Role.TENANT_ADMIN);
 		assertThat(rolesOf(admin)).contains(Role.ADMIN);
+
+		// KG-79: Petra is told of both, the refused calls of nothing.
+		assertThat(accessMails()).extracting(AccessChangeMail::to).containsOnly(petra + "@example.com");
+		assertThat(accessMails()).extracting(AccessChangeMail::change).containsExactly(AccessChange.ADMIN_GRANTED,
+				AccessChange.ADMIN_REVOKED);
+		assertThat(accessMails()).extracting(AccessChangeMail::changedBy).containsOnlyNulls();
 	}
 
 	@Test
@@ -198,6 +212,14 @@ class AdminRoleIT {
 	}
 
 	// ---------------- helpers ----------------
+
+	/** The emails about changed access sent so far (KG-79). */
+	private List<AccessChangeMail> accessMails() {
+		@SuppressWarnings("unchecked")
+		ArgumentCaptor<List<AccessChangeMail>> mails = ArgumentCaptor.forClass(List.class);
+		verify(accessMailer, atLeast(0)).send(mails.capture());
+		return mails.getAllValues().stream().flatMap(List::stream).toList();
+	}
 
 	private long tenant(TenantType type) {
 		return tenants.save(Tenant.builder().type(type).name(type + " " + run + "-" + System.nanoTime()).build())

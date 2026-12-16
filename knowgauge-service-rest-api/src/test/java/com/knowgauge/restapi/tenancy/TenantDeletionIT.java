@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.startsWith;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -26,6 +27,7 @@ import javax.sql.DataSource;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -54,6 +56,7 @@ import com.knowgauge.core.model.enums.AnswerCardinality;
 import com.knowgauge.core.model.enums.Language;
 import com.knowgauge.core.model.enums.OptionLetter;
 import com.knowgauge.core.model.enums.QuestionStatus;
+import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.model.enums.TestCoverageMode;
@@ -61,6 +64,8 @@ import com.knowgauge.core.model.enums.TestDifficulty;
 import com.knowgauge.core.model.enums.TestStatus;
 import com.knowgauge.core.model.enums.VersionOrigin;
 import com.knowgauge.core.port.identity.IdentityProvider;
+import com.knowgauge.core.port.notification.AccessChangeMailer;
+import com.knowgauge.core.port.notification.AccessChangeMailer.AccessChangeMail;
 import com.knowgauge.core.port.notification.InvitationMailer;
 import com.knowgauge.core.port.notification.TenantInvitationMailer;
 import com.knowgauge.core.port.repository.TenantRepository;
@@ -117,6 +122,8 @@ class TenantDeletionIT {
 	private IdentityProvider identity;
 	@MockitoBean
 	private TenantInvitationMailer tenantMailer;
+	@MockitoBean
+	private AccessChangeMailer accessMailer;
 
 	@Autowired
 	private MockMvc mvc;
@@ -249,6 +256,11 @@ class TenantDeletionIT {
 		assertThat(users.findByExternalId(hugo)).isEmpty();
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE tenant_id = ? AND deleted AND updated_by = ?",
 				Integer.class, organization, ginaId)).isEqualTo(2);
+		// KG-79: both are told, at the address they had; Gina did it herself.
+		assertThat(accessMails()).extracting(AccessChangeMail::to).containsExactlyInAnyOrder(gina + "@example.com",
+				hugo + "@example.com");
+		assertThat(accessMails()).allSatisfy(
+				mail -> assertThat(mail.ownChange()).isEqualTo(mail.to().equals(gina + "@example.com")));
 		mvc.perform(get("/api/me").with(user(hugo))).andExpect(status().isUnauthorized());
 	}
 
@@ -289,6 +301,7 @@ class TenantDeletionIT {
 		assertThat(rowsOf(faysOldTenant)).isEmpty();
 		verify(storage).delete(startsWith(faysOldTenant + "/"));
 		assertThat(users.findByExternalId(fay).orElseThrow().getTenantId()).isEqualTo(organization);
+		assertThat(accessMails()).isEmpty();
 		verify(identity, never()).deleteUser(anyString());
 		mvc.perform(get("/api/me").with(user(fay))).andExpect(status().isOk());
 	}
@@ -370,6 +383,11 @@ class TenantDeletionIT {
 		assertThat(users.findByExternalId(rosa)).isEmpty();
 		assertThat(jdbc.queryForObject("SELECT updated_by FROM users WHERE id = ? AND deleted",
 				Long.class, rosaId)).isEqualTo(quinnId);
+		assertThat(accessMails()).singleElement().satisfies(mail -> {
+			assertThat(mail.to()).isEqualTo(rosa + "@example.com");
+			assertThat(mail.change()).isEqualTo(AccessChange.REMOVED);
+			assertThat(mail.changedBy()).isEqualTo(quinn);
+		});
 		before.computeIfPresent("users", (table, count) -> count - 1);
 		assertThat(rowsOf(organization)).isEqualTo(before);
 		mvc.perform(get("/api/me").with(user(rosa))).andExpect(status().isUnauthorized());
@@ -400,6 +418,14 @@ class TenantDeletionIT {
 	}
 
 	// ---------------- helpers ----------------
+
+	/** The emails about changed access sent so far (KG-79). */
+	private List<AccessChangeMail> accessMails() {
+		@SuppressWarnings("unchecked")
+		ArgumentCaptor<List<AccessChangeMail>> mails = ArgumentCaptor.forClass(List.class);
+		verify(accessMailer, atLeast(0)).send(mails.capture());
+		return mails.getAllValues().stream().flatMap(List::stream).toList();
+	}
 
 	/** A topic, an ingested-looking document with an embedding, a published test with an attempt and an invitation. */
 	private void fill(String subject, long tenant) throws Exception {

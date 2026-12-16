@@ -1,10 +1,12 @@
 package com.knowgauge.core.service.tenant;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import com.knowgauge.core.context.CurrentRolesProvider;
@@ -16,12 +18,14 @@ import com.knowgauge.core.exception.TenantAccessDeniedException;
 import com.knowgauge.core.exception.TenantMemberRemovalConflictException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.identity.IdentityProvider;
 import com.knowgauge.core.port.repository.AttemptRepository;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.UserRepository;
+import com.knowgauge.core.service.account.AccessChangedEvent;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -55,11 +59,12 @@ public class TenantMemberRemovalServiceImpl implements TenantMemberRemovalServic
 	private final ExecutionContext executionContext;
 	private final TenantViewProvider tenantView;
 	private final TenantMemberRemovalTransactionalServiceImpl transactional;
+	private final ApplicationEventPublisher eventPublisher;
 
 	public TenantMemberRemovalServiceImpl(UserRepository userRepository, TenantRepository tenantRepository,
 			AttemptRepository attemptRepository, IdentityProvider identityProvider, CurrentRolesProvider rolesProvider,
 			ExecutionContext executionContext, TenantViewProvider tenantView,
-			TenantMemberRemovalTransactionalServiceImpl transactional) {
+			TenantMemberRemovalTransactionalServiceImpl transactional, ApplicationEventPublisher eventPublisher) {
 		this.userRepository = userRepository;
 		this.tenantRepository = tenantRepository;
 		this.attemptRepository = attemptRepository;
@@ -68,6 +73,7 @@ public class TenantMemberRemovalServiceImpl implements TenantMemberRemovalServic
 		this.executionContext = executionContext;
 		this.tenantView = tenantView;
 		this.transactional = transactional;
+		this.eventPublisher = eventPublisher;
 	}
 
 	@Override
@@ -119,6 +125,7 @@ public class TenantMemberRemovalServiceImpl implements TenantMemberRemovalServic
 			throw new TenantMemberRemovalConflictException(message(blocker, leaving));
 		});
 
+		User changedBy = leaving ? user : userRepository.findById(removedBy).orElse(null);
 		log.info("Tenant {} - user {} {} ({})", tenant.getId(), user.getId(),
 				leaving ? "leaves" : "is removed by user " + removedBy, tenant.getName());
 		if (identityProvider.isEnabled()) {
@@ -127,8 +134,13 @@ public class TenantMemberRemovalServiceImpl implements TenantMemberRemovalServic
 			log.warn("Identity provider not configured: the sign-in of user {} ({}) was not deleted", user.getId(),
 					user.getExternalId());
 		}
-		transactional.deleteUser(user.getId(), removedBy);
+		boolean deleted = transactional.deleteUser(user.getId(), removedBy);
 		log.info("Tenant {} - user {} is out; their content stays", tenant.getId(), user.getId());
+		if (deleted && !leaving) {
+			// They are emailed (KG-79); someone who leaves knows.
+			eventPublisher.publishEvent(
+					new AccessChangedEvent(AccessChange.REMOVED, List.of(user), tenant, null, changedBy));
+		}
 		return new RemovedMember(tenant.getId(), user.getId(), user.getExternalId());
 	}
 

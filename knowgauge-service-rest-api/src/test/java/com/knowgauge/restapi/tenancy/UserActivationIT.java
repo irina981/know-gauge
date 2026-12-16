@@ -3,6 +3,7 @@ package com.knowgauge.restapi.tenancy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeast;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -19,6 +20,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -34,9 +36,12 @@ import org.testcontainers.utility.DockerImageName;
 import com.knowgauge.core.exception.IdentityProviderException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.identity.IdentityProvider;
+import com.knowgauge.core.port.notification.AccessChangeMailer;
+import com.knowgauge.core.port.notification.AccessChangeMailer.AccessChangeMail;
 import com.knowgauge.core.port.notification.InvitationMailer;
 import com.knowgauge.core.port.notification.TenantInvitationMailer;
 import com.knowgauge.core.port.repository.TenantRepository;
@@ -88,6 +93,8 @@ class UserActivationIT {
 	private IdentityProvider identity;
 	@MockitoBean
 	private TenantInvitationMailer tenantMailer;
+	@MockitoBean
+	private AccessChangeMailer accessMailer;
 
 	@Autowired
 	private MockMvc mvc;
@@ -130,6 +137,9 @@ class UserActivationIT {
 		verify(identity).setEnabled(ben, true);
 		mvc.perform(get("/api/me").with(user(ben))).andExpect(status().isOk());
 		assertThat(users.findById(benId).orElseThrow().isActive()).isTrue();
+		assertThat(accessMails()).extracting(AccessChangeMail::to).containsOnly(ben + "@example.com");
+		assertThat(accessMails()).extracting(AccessChangeMail::change).containsExactly(AccessChange.DEACTIVATED,
+				AccessChange.REACTIVATED);
 	}
 
 	@Test
@@ -159,6 +169,7 @@ class UserActivationIT {
 				.andExpect(status().isServiceUnavailable());
 
 		assertThat(users.findByExternalId(gil).orElseThrow().isActive()).isTrue();
+		assertThat(accessMails()).isEmpty();
 		mvc.perform(get("/api/me").with(user(gil))).andExpect(status().isOk());
 	}
 
@@ -189,6 +200,14 @@ class UserActivationIT {
 	}
 
 	// ---------------- helpers ----------------
+
+	/** The emails about changed access sent so far (KG-79). */
+	private List<AccessChangeMail> accessMails() {
+		@SuppressWarnings("unchecked")
+		ArgumentCaptor<List<AccessChangeMail>> mails = ArgumentCaptor.forClass(List.class);
+		verify(accessMailer, atLeast(0)).send(mails.capture());
+		return mails.getAllValues().stream().flatMap(List::stream).toList();
+	}
 
 	private long tenant(TenantType type) {
 		return tenants.save(Tenant.builder().type(type).name(type + " " + run + "-" + System.nanoTime()).build())

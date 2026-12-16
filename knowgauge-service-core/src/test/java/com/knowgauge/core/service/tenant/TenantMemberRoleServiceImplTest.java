@@ -17,6 +17,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 
 import com.knowgauge.core.context.ExecutionContext;
 import com.knowgauge.core.context.TenantViewProvider;
@@ -26,10 +27,12 @@ import com.knowgauge.core.exception.TenantAccessDeniedException;
 import com.knowgauge.core.exception.TenantRoleChangeConflictException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.UserRepository;
+import com.knowgauge.core.service.account.AccessChangedEvent;
 
 /** A tenant admin changes the role of a user of their own organization (KG-75). */
 class TenantMemberRoleServiceImplTest {
@@ -43,6 +46,7 @@ class TenantMemberRoleServiceImplTest {
 	private final UserRepository users = mock(UserRepository.class);
 	private final ExecutionContext context = mock(ExecutionContext.class);
 	private final TenantViewProvider tenantView = mock(TenantViewProvider.class);
+	private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
 	private final List<User> members = new ArrayList<>();
 
 	@BeforeEach
@@ -60,7 +64,7 @@ class TenantMemberRoleServiceImplTest {
 	}
 
 	private TenantMemberRoleService service(Optional<Set<Role>> roles) {
-		return new TenantMemberRoleServiceImpl(users, tenants, () -> roles, context, tenantView);
+		return new TenantMemberRoleServiceImpl(users, tenants, () -> roles, context, tenantView, events);
 	}
 
 	private void workspace(TenantType type) {
@@ -80,13 +84,15 @@ class TenantMemberRoleServiceImplTest {
 
 	@Test
 	void aTenantAdminMakesAUserAViewer() {
-		member(ANA, TENANT, Role.TENANT_ADMIN);
+		User ana = member(ANA, TENANT, Role.TENANT_ADMIN);
 		member(BOB, TENANT, Role.TENANT_USER);
 
 		User changed = signedInAs(ANA).changeRole(BOB, Role.TENANT_VIEWER);
 
 		assertThat(changed.getRoles()).containsExactly(Role.TENANT_VIEWER);
 		verify(users).save(changed);
+		verify(events).publishEvent(new AccessChangedEvent(AccessChange.ROLE_CHANGED, List.of(changed),
+				tenants.findById(TENANT).orElseThrow(), Role.TENANT_VIEWER, ana));
 	}
 
 	@Test

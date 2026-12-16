@@ -19,7 +19,9 @@ import java.util.OptionalLong;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.springframework.context.ApplicationEventPublisher;
 
 import com.knowgauge.core.context.ExecutionContext;
 import com.knowgauge.core.exception.IdentityProviderException;
@@ -30,6 +32,7 @@ import com.knowgauge.core.exception.StorageUnavailableException;
 import com.knowgauge.core.exception.TenantDeletionConflictException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.identity.IdentityProvider;
@@ -39,6 +42,7 @@ import com.knowgauge.core.port.repository.TestRepository;
 import com.knowgauge.core.port.repository.UserRepository;
 import com.knowgauge.core.port.storage.StorageService;
 import com.knowgauge.core.service.access.RolePermissions;
+import com.knowgauge.core.service.account.AccessChangedEvent;
 
 /** Deleting a personal workspace with its account (ADR021). */
 class TenantDeletionServiceImplTest {
@@ -54,6 +58,7 @@ class TenantDeletionServiceImplTest {
 	private final IdentityProvider identity = mock(IdentityProvider.class);
 	private final ExecutionContext context = mock(ExecutionContext.class);
 	private final TenantDeletionTransactionalServiceImpl transactional = mock(TenantDeletionTransactionalServiceImpl.class);
+	private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
 
 	private TenantDeletionService as(long userId, Role role) {
 		when(context.tenantId()).thenReturn(TENANT);
@@ -61,7 +66,7 @@ class TenantDeletionServiceImplTest {
 		RolePermissions permissions = new RolePermissions(() -> Optional.of(Set.of(role)), context,
 				mock(TestRepository.class));
 		return new TenantDeletionServiceImpl(tenants, users, documents, storage, identity, permissions, context,
-				transactional);
+				transactional, events);
 	}
 
 	private void workspace(TenantType type) {
@@ -71,6 +76,7 @@ class TenantDeletionServiceImplTest {
 		when(users.findByTenantId(TENANT))
 				.thenReturn(List.of(User.builder().id(OWNER).tenantId(TENANT).externalId("ana-subject").build()));
 		when(documents.findStorageKeysByTenantId(TENANT)).thenReturn(List.of("7/a.pdf", "7/b.pdf"));
+		when(transactional.deleteRows(eq(TENANT), any())).thenReturn(true);
 	}
 
 	@Test
@@ -81,12 +87,14 @@ class TenantDeletionServiceImplTest {
 
 		assertThat(deleted.tenantId()).isEqualTo(TENANT);
 		assertThat(deleted.userSubjects()).containsExactly("ana-subject");
-		InOrder order = inOrder(identity, transactional, storage);
+		InOrder order = inOrder(identity, transactional, storage, events);
 		order.verify(identity).deleteUser("ana-subject");
 		order.verify(transactional).deleteEmbeddings(TENANT);
 		order.verify(storage).delete("7/a.pdf");
 		order.verify(storage).delete("7/b.pdf");
 		order.verify(transactional).deleteRows(TENANT, OWNER);
+		// Emailed only now, to the users read before (KG-79).
+		order.verify(events).publishEvent(any(AccessChangedEvent.class));
 	}
 
 	@Test
@@ -122,6 +130,10 @@ class TenantDeletionServiceImplTest {
 		verify(identity).deleteUser("ana-subject");
 		verify(identity).deleteUser("boris-subject");
 		verify(transactional).deleteRows(TENANT, OWNER);
+		ArgumentCaptor<AccessChangedEvent> event = ArgumentCaptor.forClass(AccessChangedEvent.class);
+		verify(events).publishEvent(event.capture());
+		assertThat(event.getValue().change()).isEqualTo(AccessChange.TENANT_DELETED);
+		assertThat(event.getValue().users()).extracting(User::getId).containsExactly(OWNER, SOMEONE);
 	}
 
 	@Test
@@ -182,6 +194,7 @@ class TenantDeletionServiceImplTest {
 		assertThatThrownBy(() -> as(OWNER, Role.TENANT_ADMIN).deleteOwnTenant())
 				.isInstanceOf(StorageUnavailableException.class);
 		verify(transactional, never()).deleteRows(anyLong(), any());
+		verify(events, never()).publishEvent(any(Object.class));
 	}
 
 	@Test

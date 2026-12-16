@@ -46,6 +46,8 @@ exactly one workspace and cannot stay without one. A shared library is never del
   repeated. A file or Keycloak user that is already gone counts as deleted.
 - The Keycloak user goes first: if Keycloak fails, nothing is deleted and the owner can still sign in and try again. If
   a later step fails, the owner's token works until it expires, and after that an `ADMIN` repeats the deletion.
+- Every user whose account goes with the workspace is emailed, the one who deleted it included (KG-79). The addresses are
+  read before the deletion, but the emails go out after the rows are gone: one sent earlier would be wrong if a step fails.
 - Content tables have no foreign key to `tenants` (V1), so the repository deletes the parents (`tests`, `topics`) by
   `tenant_id` and lets `ON DELETE CASCADE` take the children. `TenantDeletionIT` checks every table with a `tenant_id`
   column, so a table added later is covered without changing the test.

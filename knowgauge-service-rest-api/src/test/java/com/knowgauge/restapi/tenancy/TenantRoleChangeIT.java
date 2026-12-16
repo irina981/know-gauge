@@ -1,6 +1,10 @@
 package com.knowgauge.restapi.tenancy;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -12,6 +16,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,11 +31,15 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
+import com.knowgauge.core.exception.MailDeliveryException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.identity.IdentityProvider;
+import com.knowgauge.core.port.notification.AccessChangeMailer;
+import com.knowgauge.core.port.notification.AccessChangeMailer.AccessChangeMail;
 import com.knowgauge.core.port.notification.InvitationMailer;
 import com.knowgauge.core.port.notification.TenantInvitationMailer;
 import com.knowgauge.core.port.repository.TenantRepository;
@@ -82,6 +91,8 @@ class TenantRoleChangeIT {
 	private IdentityProvider identity;
 	@MockitoBean
 	private TenantInvitationMailer tenantMailer;
+	@MockitoBean
+	private AccessChangeMailer accessMailer;
 
 	@Autowired
 	private MockMvc mvc;
@@ -112,6 +123,26 @@ class TenantRoleChangeIT {
 		mvc.perform(get("/api/tenant/users").with(user(ben))).andExpect(status().isForbidden());
 		mvc.perform(get("/api/tenant/users").with(user(ana))).andExpect(status().isOk())
 				.andExpect(jsonPath("$[?(@.id == " + benId + ")].roles[0]").value("TENANT_VIEWER"));
+		// KG-79: Ben is told, by whom and whom to ask.
+		assertThat(accessMails()).singleElement().satisfies(mail -> {
+			assertThat(mail.to()).isEqualTo(ben + "@example.com");
+			assertThat(mail.change()).isEqualTo(AccessChange.ROLE_CHANGED);
+			assertThat(mail.role()).isEqualTo(Role.TENANT_VIEWER);
+			assertThat(mail.changedBy()).isEqualTo(ana);
+			assertThat(mail.contactAddress()).isEqualTo(ana + "@example.com");
+		});
+	}
+
+	@Test
+	void aFailedEmailDoesNotUndoTheChange() throws Exception {
+		long organization = organization();
+		String gina = member("gina-" + run, organization, Role.TENANT_ADMIN);
+		String hugo = member("hugo-" + run, organization, Role.TENANT_USER);
+		doThrow(new MailDeliveryException("down", null)).when(accessMailer).send(any());
+
+		mvc.perform(role(idOf(hugo), "TENANT_VIEWER").with(user(gina))).andExpect(status().isNoContent());
+
+		assertThat(users.findByExternalId(hugo).orElseThrow().getRoles()).containsExactly(Role.TENANT_VIEWER);
 	}
 
 	@Test
@@ -144,6 +175,14 @@ class TenantRoleChangeIT {
 	}
 
 	// ---------------- helpers ----------------
+
+	/** The emails about changed access sent so far (KG-79). */
+	private List<AccessChangeMail> accessMails() {
+		@SuppressWarnings("unchecked")
+		ArgumentCaptor<List<AccessChangeMail>> mails = ArgumentCaptor.forClass(List.class);
+		verify(accessMailer, atLeast(0)).send(mails.capture());
+		return mails.getAllValues().stream().flatMap(List::stream).toList();
+	}
 
 	private static MockHttpServletRequestBuilder role(long userId, String role) {
 		return put("/api/tenant/users/" + userId + "/role").contentType(MediaType.APPLICATION_JSON)

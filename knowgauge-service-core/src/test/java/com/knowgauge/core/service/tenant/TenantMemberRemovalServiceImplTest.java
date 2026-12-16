@@ -22,6 +22,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
+import org.springframework.context.ApplicationEventPublisher;
 
 import com.knowgauge.core.context.ExecutionContext;
 import com.knowgauge.core.context.TenantViewProvider;
@@ -32,12 +33,14 @@ import com.knowgauge.core.exception.TenantAccessDeniedException;
 import com.knowgauge.core.exception.TenantMemberRemovalConflictException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.identity.IdentityProvider;
 import com.knowgauge.core.port.repository.AttemptRepository;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.UserRepository;
+import com.knowgauge.core.service.account.AccessChangedEvent;
 import com.knowgauge.core.service.tenant.TenantMemberRemovalService.RemovedMember;
 
 /**
@@ -59,6 +62,7 @@ class TenantMemberRemovalServiceImplTest {
 	private final TenantViewProvider tenantView = mock(TenantViewProvider.class);
 	private final TenantMemberRemovalTransactionalServiceImpl transactional = mock(
 			TenantMemberRemovalTransactionalServiceImpl.class);
+	private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
 	private final List<User> members = new ArrayList<>();
 
 	@BeforeEach
@@ -67,6 +71,7 @@ class TenantMemberRemovalServiceImplTest {
 		when(context.tenantId()).thenReturn(TENANT);
 		when(users.findByTenantId(TENANT)).thenReturn(members);
 		when(attempts.findTestCreatorIdsWithAttempts(TENANT)).thenReturn(Set.of());
+		when(transactional.deleteUser(anyLong(), anyLong())).thenReturn(true);
 		workspace(TenantType.ORGANIZATION);
 	}
 
@@ -78,7 +83,7 @@ class TenantMemberRemovalServiceImplTest {
 
 	private TenantMemberRemovalService service(Optional<Set<Role>> roles) {
 		return new TenantMemberRemovalServiceImpl(users, tenants, attempts, identity, () -> roles, context, tenantView,
-				transactional);
+				transactional, events);
 	}
 
 	private void workspace(TenantType type) {
@@ -117,6 +122,7 @@ class TenantMemberRemovalServiceImplTest {
 			InOrder order = inOrder(identity, transactional);
 			order.verify(identity).deleteUser("subject-71");
 			order.verify(transactional).deleteUser(BOB, BOB);
+			verify(events, never()).publishEvent(any(Object.class));
 		}
 
 		@Test
@@ -210,9 +216,12 @@ class TenantMemberRemovalServiceImplTest {
 
 			RemovedMember removed = signedInAs(ANA).remove(BOB);
 
-			InOrder order = inOrder(identity, transactional);
+			InOrder order = inOrder(identity, transactional, events);
 			order.verify(identity).deleteUser("subject-" + BOB);
 			order.verify(transactional).deleteUser(BOB, ANA);
+			order.verify(events).publishEvent(new AccessChangedEvent(AccessChange.REMOVED,
+					List.of(users.findById(BOB).orElseThrow()), tenants.findById(TENANT).orElseThrow(), null,
+					users.findById(ANA).orElseThrow()));
 			assertThat(removed).isEqualTo(new RemovedMember(TENANT, BOB, "subject-" + BOB));
 		}
 

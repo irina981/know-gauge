@@ -77,6 +77,24 @@ first sign-in, or one an `ADMIN` created and invited them to: a `PERSONAL` tenan
 - Planned (TODO.md): members of several tenants with a switcher (Keycloak Organizations), and per-tenant storage
   prefix or bucket policies.
 
+## Emails about changed access
+
+Users are told by email when someone changes their access (KG-79): another role in their organization, deactivated or
+reactivated, removed, made or no longer an application admin, or their workspace or organization deleted.
+
+- The services publish an `AccessChangedEvent`; `AccessChangeNotifier` sends the emails through the port
+  `AccessChangeMailer`. The event is published inside the transaction that makes the change, or, when the change takes
+  several steps (deactivating, removing, deleting a workspace), after the last one. The notifier runs after the
+  commit, or at once without a transaction (`fallbackExecution`). A change that fails is never announced.
+- A failed send is logged and changes nothing else. It is not repeated.
+- The event carries the users and who made the change as they were read before it, so a deleted workspace's members are
+  written to at the address they had.
+- The email names the organization's admin who made the change and gives their address for questions. An application
+  admin is only "a KnowGauge administrator", and questions go to `kg.mail.support`.
+- No email about what users do themselves (changing their own role, leaving, joining by invitation), except a confirmation
+  when they delete their workspace and with it their account. Becoming `ADMIN` at sign-in through
+  `kg.account.admin-emails` sends none either.
+
 ## Auditing
 
 - Domain: `AuditableObject` (`createdAt/By`, `updatedAt/By`).

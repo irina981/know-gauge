@@ -93,7 +93,7 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
 | `knowgauge-service-infra/*-repository-springdata-jpa` | Main DB: JPA entities, Spring Data repos, `*JpaRepositoryAdapter` implementing core repository ports |
 | `knowgauge-service-infra/*-vectorstore-pgvector` | Vector DB: `ChunkEmbeddingEntity`, `PgVectorStore` (native SQL sampling) |
 | `knowgauge-service-infra/*-storage-minio` | `MinIoStorageService` |
-| `knowgauge-service-infra/*-mail-springmail` | `SpringMailInvitationMailer` (invitation emails over SMTP) |
+| `knowgauge-service-infra/*-mail-springmail` | `SpringMailInvitationMailer` (invitation emails over SMTP), `SpringMailAccessChangeMailer` (changed access, KG-79) |
 | `knowgauge-service-infra/*-identity-keycloak` | `KeycloakIdentityProvider` (creates users through Keycloak's admin API at sign-up) |
 | `knowgauge-service-infra/*-pricing-litellm` | `LiteLlmTokenPriceCatalog` (token prices and model names from LiteLLM's public price catalog) |
 | `knowgauge-service-infra/*-embedding-langchain4j-openai` | `OpenAiEmbeddingServiceImpl` |
@@ -139,6 +139,8 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
   No `io.swagger` or `*Mapping` annotations in controllers. A new endpoint goes into the interface first.
 - **Every endpoint that changes something** gets `@RolesAllowed` with its roles (ADR017), and its service calls
   `RolePermissions` (or `ContentScope.requireWritable` for library content). Reads stay open to every role.
+- A change to a user's access (role, status, removal, `ADMIN`, deleted workspace) publishes an `AccessChangedEvent` once
+  it is complete; `AccessChangeNotifier` emails the user (KG-79).
 - Translate provider errors to typed core exceptions (`Storage*`, `Embedding*`, `LlmResponseParsingException`) in
   the adapter. Resilience4j retry configs whitelist the transient types. Add HTTP mappings in
   `GlobalControllerExceptionHandler`.
