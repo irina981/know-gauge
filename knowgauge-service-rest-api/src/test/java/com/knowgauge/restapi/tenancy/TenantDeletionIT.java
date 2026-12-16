@@ -484,7 +484,7 @@ class TenantDeletionIT {
 		List<String> tables = jdbc.queryForList("SELECT table_name FROM information_schema.columns"
 				+ " WHERE table_schema = 'knowgauge' AND column_name = 'tenant_id'", String.class);
 		for (String table : tables) {
-			if (table.equals("token_usage")) {
+			if (table.equals("token_usage") || table.equals("audit_events")) {
 				continue;
 			}
 			String live = table.equals("users") ? " AND NOT deleted" : "";

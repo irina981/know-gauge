@@ -134,7 +134,7 @@ public class TenantMemberRemovalServiceImpl implements TenantMemberRemovalServic
 			log.warn("Identity provider not configured: the sign-in of user {} ({}) was not deleted", user.getId(),
 					user.getExternalId());
 		}
-		boolean deleted = transactional.deleteUser(user.getId(), removedBy);
+		boolean deleted = transactional.deleteUser(user, removedBy);
 		log.info("Tenant {} - user {} is out; their content stays", tenant.getId(), user.getId());
 		if (deleted && !leaving) {
 			// They are emailed (KG-79); someone who leaves knows.

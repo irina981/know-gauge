@@ -31,12 +31,14 @@ public class TenantProvisioningTransactionalServiceImpl {
 	}
 
 	private final TenantRepository tenantRepository;
+	private final TenantWriter tenantWriter;
 	private final TenantInvitationRepository invitationRepository;
 	private final TenantSettingsService tenantSettings;
 
-	public TenantProvisioningTransactionalServiceImpl(TenantRepository tenantRepository,
+	public TenantProvisioningTransactionalServiceImpl(TenantRepository tenantRepository, TenantWriter tenantWriter,
 			TenantInvitationRepository invitationRepository, TenantSettingsService tenantSettings) {
 		this.tenantRepository = tenantRepository;
+		this.tenantWriter = tenantWriter;
 		this.invitationRepository = invitationRepository;
 		this.tenantSettings = tenantSettings;
 	}
@@ -44,7 +46,7 @@ public class TenantProvisioningTransactionalServiceImpl {
 	/** @param emails normalized, already checked against the type's rules */
 	@Transactional
 	public Prepared create(TenantType type, String name, List<String> emails) {
-		Tenant tenant = tenantRepository.save(Tenant.builder().type(type).name(name).build());
+		Tenant tenant = tenantWriter.create(Tenant.builder().type(type).name(name).build());
 		if (type == TenantType.LIBRARY) {
 			// Libraries have no limits (ADR014): their own value 0 for each.
 			tenantSettings.setUnlimited(tenant.getId());

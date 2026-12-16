@@ -7,7 +7,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -16,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.knowgauge.core.exception.ResourceNotFoundException;
 import com.knowgauge.core.model.Setting;
 import com.knowgauge.core.model.TenantLimits;
+import com.knowgauge.core.model.TenantSettings;
 import com.knowgauge.core.model.enums.SettingOwner;
 import com.knowgauge.core.model.enums.SettingType;
 import com.knowgauge.core.port.repository.SettingRepository;
@@ -28,12 +28,14 @@ import lombok.extern.slf4j.Slf4j;
 public class TenantSettingsServiceImpl implements TenantSettingsService {
 
 	private final SettingRepository repository;
+	private final TenantSettingsWriter writer;
 	private final TenantRepository tenantRepository;
 	private final SystemSettingsService systemSettings;
 
-	public TenantSettingsServiceImpl(SettingRepository repository, TenantRepository tenantRepository,
-			SystemSettingsService systemSettings) {
+	public TenantSettingsServiceImpl(SettingRepository repository, TenantSettingsWriter writer,
+			TenantRepository tenantRepository, SystemSettingsService systemSettings) {
 		this.repository = repository;
+		this.writer = writer;
 		this.tenantRepository = tenantRepository;
 		this.systemSettings = systemSettings;
 	}
@@ -57,7 +59,7 @@ public class TenantSettingsServiceImpl implements TenantSettingsService {
 	@Transactional
 	public List<TenantSettingValue> resetAll(Long tenantId) {
 		requireTenant(tenantId);
-		repository.deleteByTenantId(tenantId);
+		writer.reset(stored(tenantId));
 		log.info("Settings of tenant {} reset to the system values", tenantId);
 		return valuesOf(tenantId);
 	}
@@ -79,6 +81,11 @@ public class TenantSettingsServiceImpl implements TenantSettingsService {
 			return new TenantSettingValue(d, systemSettings.config(d.key()), system, mine, mine != null ? mine : system,
 					d.suggestionsOrNone());
 		}).toList();
+	}
+
+	private TenantSettings stored(Long tenantId) {
+		return new TenantSettings(tenantId, repository.findByTenantId(tenantId).stream()
+				.collect(Collectors.toMap(Setting::getKey, Setting::getValue)));
 	}
 
 	/** Checks all values, then saves the tenant's own values and removes those set empty. */
@@ -110,25 +117,7 @@ public class TenantSettingsServiceImpl implements TenantSettingsService {
 			throw new IllegalArgumentException(String.join(" ", problems));
 		}
 
-		Map<String, Setting> rows = repository.findByTenantId(tenantId).stream()
-				.collect(Collectors.toMap(Setting::getKey, Function.identity()));
-		List<Setting> save = new ArrayList<>();
-		List<Setting> remove = new ArrayList<>();
-		valid.forEach((key, value) -> {
-			Setting row = rows.get(key);
-			if (value == null) {
-				if (row != null) {
-					remove.add(row);
-				}
-			} else if (row == null) {
-				save.add(Setting.tenant(tenantId, key, value));
-			} else {
-				row.setValue(value);
-				save.add(row);
-			}
-		});
-		repository.deleteAll(remove);
-		repository.saveAll(save);
+		writer.change(stored(tenantId), valid);
 		log.info("Settings of tenant {} saved: {}", tenantId, valid);
 	}
 

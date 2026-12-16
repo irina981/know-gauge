@@ -2,6 +2,8 @@ package com.knowgauge.core.service.tenant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -71,7 +73,7 @@ class TenantMemberRemovalServiceImplTest {
 		when(context.tenantId()).thenReturn(TENANT);
 		when(users.findByTenantId(TENANT)).thenReturn(members);
 		when(attempts.findTestCreatorIdsWithAttempts(TENANT)).thenReturn(Set.of());
-		when(transactional.deleteUser(anyLong(), anyLong())).thenReturn(true);
+		when(transactional.deleteUser(any(), anyLong())).thenReturn(true);
 		workspace(TenantType.ORGANIZATION);
 	}
 
@@ -105,7 +107,7 @@ class TenantMemberRemovalServiceImplTest {
 
 	private void assertNothingDeleted() {
 		verify(identity, never()).deleteUser(anyString());
-		verify(transactional, never()).deleteUser(anyLong(), anyLong());
+		verify(transactional, never()).deleteUser(any(), anyLong());
 	}
 
 	@Nested
@@ -121,7 +123,7 @@ class TenantMemberRemovalServiceImplTest {
 			assertThat(left).isEqualTo(new RemovedMember(TENANT, BOB, "subject-71"));
 			InOrder order = inOrder(identity, transactional);
 			order.verify(identity).deleteUser("subject-71");
-			order.verify(transactional).deleteUser(BOB, BOB);
+			order.verify(transactional).deleteUser(argThat(u -> u.getId() == BOB), eq(BOB));
 			verify(events, never()).publishEvent(any(Object.class));
 		}
 
@@ -132,7 +134,7 @@ class TenantMemberRemovalServiceImplTest {
 
 			signedInAs(BOB).leave();
 
-			verify(transactional).deleteUser(BOB, BOB);
+			verify(transactional).deleteUser(argThat(u -> u.getId() == BOB), eq(BOB));
 		}
 
 		@Test
@@ -142,7 +144,7 @@ class TenantMemberRemovalServiceImplTest {
 
 			signedInAs(ANA).leave();
 
-			verify(transactional).deleteUser(ANA, ANA);
+			verify(transactional).deleteUser(argThat(u -> u.getId() == ANA), eq(ANA));
 		}
 
 		@Test
@@ -202,7 +204,7 @@ class TenantMemberRemovalServiceImplTest {
 			doThrow(new IdentityProviderException("down")).when(identity).deleteUser(any());
 
 			assertThatThrownBy(() -> signedInAs(BOB).leave()).isInstanceOf(IdentityProviderException.class);
-			verify(transactional, never()).deleteUser(anyLong(), anyLong());
+			verify(transactional, never()).deleteUser(any(), anyLong());
 		}
 	}
 
@@ -218,7 +220,7 @@ class TenantMemberRemovalServiceImplTest {
 
 			InOrder order = inOrder(identity, transactional, events);
 			order.verify(identity).deleteUser("subject-" + BOB);
-			order.verify(transactional).deleteUser(BOB, ANA);
+			order.verify(transactional).deleteUser(argThat(u -> u.getId() == BOB), eq(ANA));
 			order.verify(events).publishEvent(new AccessChangedEvent(AccessChange.REMOVED,
 					List.of(users.findById(BOB).orElseThrow()), tenants.findById(TENANT).orElseThrow(), null,
 					users.findById(ANA).orElseThrow()));
@@ -232,7 +234,7 @@ class TenantMemberRemovalServiceImplTest {
 
 			signedInAs(ANA).remove(BOB);
 
-			verify(transactional).deleteUser(BOB, ANA);
+			verify(transactional).deleteUser(argThat(u -> u.getId() == BOB), eq(ANA));
 		}
 
 		@Test
@@ -244,7 +246,7 @@ class TenantMemberRemovalServiceImplTest {
 			signedInAs(ANA).remove(BOB);
 
 			verify(identity, never()).deleteUser(anyString());
-			verify(transactional).deleteUser(BOB, ANA);
+			verify(transactional).deleteUser(argThat(u -> u.getId() == BOB), eq(ANA));
 		}
 
 		@Test

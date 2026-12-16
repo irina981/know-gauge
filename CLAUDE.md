@@ -141,6 +141,9 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
   `RolePermissions` (or `ContentScope.requireWritable` for library content). Reads stay open to every role.
 - A change to a user's access (role, status, removal, `ADMIN`, deleted workspace) publishes an `AccessChangedEvent` once
   it is complete; `AccessChangeNotifier` emails the user (KG-79).
+- **Every service method that changes a user, a tenant or a tenant's settings** receives the object and carries
+  `@Audited(CREATE | UPDATE | DELETE)` ([ADR024](docs/adr/ADR024-audit-events-from-an-aspect.md)): `AuditAspect` writes the
+  old and new values to `audit_events` in the same transaction. A call from the same class is not seen.
 - **Every notification goes through `NotificationSender`** ([ADR023](docs/adr/ADR023-one-notification-port-with-email-templates.md)): a new one is a
   `NotificationContent` record in core plus a template file in the mail module, never text in Java.
 - Translate provider errors to typed core exceptions (`Storage*`, `Embedding*`, `LlmResponseParsingException`) in

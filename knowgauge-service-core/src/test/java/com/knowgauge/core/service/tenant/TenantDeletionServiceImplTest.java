@@ -2,8 +2,8 @@ package com.knowgauge.core.service.tenant;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -76,7 +76,7 @@ class TenantDeletionServiceImplTest {
 		when(users.findByTenantId(TENANT))
 				.thenReturn(List.of(User.builder().id(OWNER).tenantId(TENANT).externalId("ana-subject").build()));
 		when(documents.findStorageKeysByTenantId(TENANT)).thenReturn(List.of("7/a.pdf", "7/b.pdf"));
-		when(transactional.deleteRows(eq(TENANT), any())).thenReturn(true);
+		when(transactional.deleteRows(argThat(d -> d != null && d.getId() == TENANT), any(), any())).thenReturn(true);
 	}
 
 	@Test
@@ -92,7 +92,7 @@ class TenantDeletionServiceImplTest {
 		order.verify(transactional).deleteEmbeddings(TENANT);
 		order.verify(storage).delete("7/a.pdf");
 		order.verify(storage).delete("7/b.pdf");
-		order.verify(transactional).deleteRows(TENANT, OWNER);
+		order.verify(transactional).deleteRows(argThat(d -> d != null && d.getId() == TENANT), any(), eq(OWNER));
 		// Emailed only now, to the users read before (KG-79).
 		order.verify(events).publishEvent(any(AccessChangedEvent.class));
 	}
@@ -103,7 +103,7 @@ class TenantDeletionServiceImplTest {
 
 		as(SOMEONE, Role.ADMIN).deleteTenant(TENANT);
 
-		verify(transactional).deleteRows(eq(TENANT), any());
+		verify(transactional).deleteRows(argThat(d -> d != null && d.getId() == TENANT), any(), any());
 	}
 
 	@Test
@@ -129,7 +129,7 @@ class TenantDeletionServiceImplTest {
 		assertThat(deleted.userSubjects()).containsExactlyInAnyOrder("ana-subject", "boris-subject");
 		verify(identity).deleteUser("ana-subject");
 		verify(identity).deleteUser("boris-subject");
-		verify(transactional).deleteRows(TENANT, OWNER);
+		verify(transactional).deleteRows(argThat(d -> d != null && d.getId() == TENANT), any(), eq(OWNER));
 		ArgumentCaptor<AccessChangedEvent> event = ArgumentCaptor.forClass(AccessChangedEvent.class);
 		verify(events).publishEvent(event.capture());
 		assertThat(event.getValue().change()).isEqualTo(AccessChange.TENANT_DELETED);
@@ -193,7 +193,7 @@ class TenantDeletionServiceImplTest {
 
 		assertThatThrownBy(() -> as(OWNER, Role.TENANT_ADMIN).deleteOwnTenant())
 				.isInstanceOf(StorageUnavailableException.class);
-		verify(transactional, never()).deleteRows(anyLong(), any());
+		verify(transactional, never()).deleteRows(any(), any(), any());
 		verify(events, never()).publishEvent(any(Object.class));
 	}
 
@@ -215,7 +215,7 @@ class TenantDeletionServiceImplTest {
 		as(OWNER, Role.TENANT_ADMIN).deleteOwnTenant();
 
 		verify(identity, never()).deleteUser(anyString());
-		verify(transactional).deleteRows(eq(TENANT), any());
+		verify(transactional).deleteRows(argThat(d -> d != null && d.getId() == TENANT), any(), any());
 	}
 
 	@Test
@@ -225,7 +225,7 @@ class TenantDeletionServiceImplTest {
 
 		as(OWNER, Role.TENANT_ADMIN).deleteOwnTenant();
 
-		verify(transactional).deleteRows(eq(TENANT), any());
+		verify(transactional).deleteRows(argThat(d -> d != null && d.getId() == TENANT), any(), any());
 	}
 
 	// ---------------- the workspace a user left by joining another ----------------
@@ -239,7 +239,7 @@ class TenantDeletionServiceImplTest {
 
 		verify(identity, never()).deleteUser(anyString());
 		verify(storage).delete("7/a.pdf");
-		verify(transactional).deleteRows(eq(TENANT), any());
+		verify(transactional).deleteRows(argThat(d -> d != null && d.getId() == TENANT), any(), any());
 	}
 
 	@Test
@@ -277,7 +277,7 @@ class TenantDeletionServiceImplTest {
 
 	private void verifyNothingDeleted() {
 		verify(transactional, never()).deleteEmbeddings(any());
-		verify(transactional, never()).deleteRows(any(), any());
+		verify(transactional, never()).deleteRows(any(), any(), any());
 		verify(storage, never()).delete(anyString());
 	}
 }

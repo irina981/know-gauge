@@ -67,7 +67,7 @@ class AdminRoleServiceImplTest {
 	private AdminRoleService signedInAs(long userId, Role... roles) {
 		when(context.userId()).thenReturn(OptionalLong.of(userId));
 		Optional<Set<Role>> current = Optional.of(EnumSet.copyOf(List.of(roles)));
-		return new AdminRoleServiceImpl(users, tenants, properties, settings, () -> current, context, events);
+		return new AdminRoleServiceImpl(users, tenants, new UserWriter(users), properties, settings, () -> current, context, events);
 	}
 
 	private AdminRoleService asAna() {

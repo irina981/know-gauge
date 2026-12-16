@@ -2,6 +2,8 @@ package com.knowgauge.core.service.account;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -67,8 +69,8 @@ class UserActivationServiceImplTest {
 		when(identity.isEnabled()).thenReturn(true);
 		when(context.tenantId()).thenReturn(ORG);
 		when(users.findByTenantId(ORG)).thenReturn(members);
-		when(transactional.deactivate(anyLong(), anyLong())).thenReturn(true);
-		when(transactional.activate(anyLong(), anyLong())).thenReturn(true);
+		when(transactional.deactivate(any(), anyLong())).thenReturn(true);
+		when(transactional.activate(any(), anyLong())).thenReturn(true);
 		tenant(ORG, TenantType.ORGANIZATION);
 		tenant(PERSONAL, TenantType.PERSONAL);
 	}
@@ -102,7 +104,7 @@ class UserActivationServiceImplTest {
 		assertThat(signedInAs(ANA, Role.TENANT_ADMIN).deactivateInOwnTenant(BOB).userSubject()).isEqualTo("subject-71");
 
 		InOrder order = inOrder(transactional, identity, events);
-		order.verify(transactional).deactivate(BOB, ANA);
+		order.verify(transactional).deactivate(bob, ANA);
 		order.verify(identity).setEnabled("subject-71", false);
 		order.verify(events).publishEvent(new AccessChangedEvent(AccessChange.DEACTIVATED, List.of(bob),
 				tenants.findById(ORG).orElseThrow(), null, ana));
@@ -116,7 +118,7 @@ class UserActivationServiceImplTest {
 
 		assertThatThrownBy(() -> signedInAs(ANA, Role.TENANT_ADMIN).deactivateInOwnTenant(BOB))
 				.isInstanceOf(IdentityProviderException.class);
-		verify(transactional).activate(BOB, ANA);
+		verify(transactional).activate(argThat(u -> u.getId() == BOB), eq(ANA));
 	}
 
 	@Test
@@ -128,7 +130,7 @@ class UserActivationServiceImplTest {
 
 		InOrder order = inOrder(identity, transactional);
 		order.verify(identity).setEnabled("subject-71", true);
-		order.verify(transactional).activate(BOB, ANA);
+		order.verify(transactional).activate(argThat(u -> u.getId() == BOB), eq(ANA));
 	}
 
 	@Test
@@ -139,7 +141,7 @@ class UserActivationServiceImplTest {
 
 		assertThatThrownBy(() -> signedInAs(ANA, Role.TENANT_ADMIN).activateInOwnTenant(BOB))
 				.isInstanceOf(IdentityProviderException.class);
-		verify(transactional, never()).activate(anyLong(), anyLong());
+		verify(transactional, never()).activate(any(), anyLong());
 	}
 
 	@Test
@@ -171,7 +173,7 @@ class UserActivationServiceImplTest {
 		members.remove(1);
 		assertThatThrownBy(() -> signedInAs(BOB, Role.TENANT_ADMIN, Role.ADMIN).deactivateInOwnTenant(ANA))
 				.isInstanceOf(UserActivationConflictException.class).hasMessageContaining("last active admin");
-		verify(transactional, never()).deactivate(anyLong(), anyLong());
+		verify(transactional, never()).deactivate(any(), anyLong());
 	}
 
 	@Test
@@ -198,7 +200,7 @@ class UserActivationServiceImplTest {
 		UserActivationService service = signedInAs(ANA, Role.TENANT_ADMIN, Role.ADMIN);
 
 		service.deactivatePersonal(CARL);
-		verify(transactional).deactivate(CARL, ANA);
+		verify(transactional).deactivate(argThat(u -> u.getId() == CARL), eq(ANA));
 		verify(identity).setEnabled("subject-72", false);
 
 		assertThatThrownBy(() -> service.deactivatePersonal(BOB)).isInstanceOf(UserActivationConflictException.class);

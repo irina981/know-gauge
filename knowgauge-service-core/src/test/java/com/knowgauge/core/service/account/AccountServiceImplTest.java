@@ -30,6 +30,7 @@ import com.knowgauge.core.port.repository.UserRepository;
 import com.knowgauge.core.port.repository.TenantInvitationRepository;
 import com.knowgauge.core.service.settings.TenantSettingsService;
 import com.knowgauge.core.service.tenant.TenantJoiner;
+import com.knowgauge.core.service.tenant.TenantWriter;
 
 class AccountServiceImplTest {
 
@@ -62,7 +63,8 @@ class AccountServiceImplTest {
 		when(invitationRepository.findOldestPendingByEmail(any())).thenReturn(Optional.empty());
 		service = new AccountServiceImpl(new AccountTransactionalServiceImpl(userRepository, tenantRepository,
 				properties, tenantSettings, invitationRepository,
-				new TenantJoiner(userRepository, tenantRepository, invitationRepository)), executionContext);
+				new TenantJoiner(new UserWriter(userRepository), tenantRepository, invitationRepository),
+				new UserWriter(userRepository), new TenantWriter(tenantRepository)), executionContext);
 	}
 
 	@Test

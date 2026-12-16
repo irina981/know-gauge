@@ -75,7 +75,8 @@ class TenantProvisioningServiceImplTest {
 		InvitationProperties properties = new InvitationProperties();
 		properties.setLinkBaseUrl("https://app.example.com/");
 		service = new TenantProvisioningServiceImpl(
-				new TenantProvisioningTransactionalServiceImpl(tenantRepository, invitationRepository, tenantSettings),
+				new TenantProvisioningTransactionalServiceImpl(tenantRepository, new TenantWriter(tenantRepository),
+						invitationRepository, tenantSettings),
 				notificationSender, properties, mock(TenantAdminService.class), contentScope);
 	}
 

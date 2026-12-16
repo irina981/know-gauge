@@ -21,6 +21,7 @@ import com.knowgauge.core.port.repository.UserRepository;
 import com.knowgauge.core.port.repository.TenantInvitationRepository;
 import com.knowgauge.core.service.settings.TenantSettingsService;
 import com.knowgauge.core.service.tenant.TenantJoiner;
+import com.knowgauge.core.service.tenant.TenantWriter;
 import com.knowgauge.core.util.Emails;
 
 import lombok.extern.slf4j.Slf4j;
@@ -38,16 +39,21 @@ public class AccountTransactionalServiceImpl {
 	private final TenantSettingsService tenantSettings;
 	private final TenantInvitationRepository invitationRepository;
 	private final TenantJoiner joiner;
+	private final UserWriter userWriter;
+	private final TenantWriter tenantWriter;
 
 	public AccountTransactionalServiceImpl(UserRepository userRepository, TenantRepository tenantRepository,
 			AccountProperties properties, TenantSettingsService tenantSettings,
-			TenantInvitationRepository invitationRepository, TenantJoiner joiner) {
+			TenantInvitationRepository invitationRepository, TenantJoiner joiner,
+			UserWriter userWriter, TenantWriter tenantWriter) {
 		this.userRepository = userRepository;
 		this.tenantRepository = tenantRepository;
 		this.properties = properties;
 		this.tenantSettings = tenantSettings;
 		this.invitationRepository = invitationRepository;
 		this.joiner = joiner;
+		this.userWriter = userWriter;
+		this.tenantWriter = tenantWriter;
 	}
 
 	@Transactional
@@ -68,12 +74,12 @@ public class AccountTransactionalServiceImpl {
 				user.setDisplayName(displayName);
 			}
 			user.setLastSeenAt(now);
-			boolean madeAdmin = mayBeAdminInTheirTenant(user) && grantAdminIfListed(user, emailVerified);
-			User saved = userRepository.save(user);
-			if (madeAdmin) {
-				giveAdminTenantNoLimits(saved);
+			if (mayBeAdminInTheirTenant(user) && becomesAdmin(user, emailVerified)) {
+				User admin = userWriter.changeRoles(user, withAdmin(user));
+				giveAdminTenantNoLimits(admin);
+				return admin;
 			}
-			return saved;
+			return userRepository.save(user);
 		}
 		// Their token may still be valid for minutes; without this it would sign in a new user (KG-80, ADR021).
 		if (userRepository.isDeleted(externalId)) {
@@ -117,7 +123,9 @@ public class AccountTransactionalServiceImpl {
 		User newUser = User.builder().externalId(externalId).roles(EnumSet.noneOf(Role.class)).email(email)
 				.displayName(displayName).lastSeenAt(now).build();
 		// An admin keeps ADMIN, but the workspace keeps the limits it was given (no "no limits" as for their own).
-		grantAdminIfListed(newUser, emailVerified);
+		if (becomesAdmin(newUser, emailVerified)) {
+			newUser.setRoles(withAdmin(newUser));
+		}
 		User user = joiner.join(newUser, invitation, tenant.get(), now);
 		log.info("First sign-in: user {} joined tenant {} through invitation {}", user.getId(), tenant.get().getId(),
 				invitation.getId());
@@ -148,13 +156,16 @@ public class AccountTransactionalServiceImpl {
 	private User createWithPersonalTenant(String externalId, String email, boolean emailVerified, String displayName,
 			Instant now) {
 		String tenantName = displayName != null ? displayName : email != null ? email : DEFAULT_TENANT_NAME;
-		Tenant tenant = tenantRepository
-				.save(Tenant.builder().type(TenantType.PERSONAL).name(tenantName).build());
+		Tenant tenant = tenantWriter
+				.create(Tenant.builder().type(TenantType.PERSONAL).name(tenantName).build());
 		// Every user administers their own tenant for now; more roles come with organization tenants.
 		User newUser = User.builder().externalId(externalId).tenantId(tenant.getId())
 				.roles(EnumSet.of(Role.TENANT_ADMIN)).email(email).displayName(displayName).lastSeenAt(now).build();
-		boolean madeAdmin = grantAdminIfListed(newUser, emailVerified);
-		User user = userRepository.save(newUser);
+		boolean madeAdmin = becomesAdmin(newUser, emailVerified);
+		if (madeAdmin) {
+			newUser.setRoles(withAdmin(newUser));
+		}
+		User user = userWriter.create(newUser);
 		tenant.setOwnerUserId(user.getId());
 		tenantRepository.save(tenant);
 		if (madeAdmin) {
@@ -182,20 +193,22 @@ public class AccountTransactionalServiceImpl {
 	 * Makes the first application admins: a verified email listed in {@code kg.account.admin-emails} gets ADMIN.
 	 * Only adds; an admin keeps the role when their email leaves the list.
 	 *
-	 * @return whether the user got the role now
+	 * @return whether the user gets the role now; the caller adds it
 	 */
-	private boolean grantAdminIfListed(User user, boolean emailVerified) {
+	private boolean becomesAdmin(User user, boolean emailVerified) {
 		if (emailVerified && !user.hasRole(Role.ADMIN) && properties.isAdminEmail(user.getEmail())) {
-			Set<Role> roles = EnumSet.noneOf(Role.class);
-			if (user.getRoles() != null) {
-				roles.addAll(user.getRoles());
-			}
-			roles.add(Role.ADMIN);
-			user.setRoles(roles);
 			log.info("Subject {} granted ADMIN: their verified email is in kg.account.admin-emails", user.getExternalId());
 			return true;
 		}
 		return false;
+	}
+
+	private static Set<Role> withAdmin(User user) {
+		Set<Role> roles = EnumSet.of(Role.ADMIN);
+		if (user.getRoles() != null) {
+			roles.addAll(user.getRoles());
+		}
+		return roles;
 	}
 
 	/**

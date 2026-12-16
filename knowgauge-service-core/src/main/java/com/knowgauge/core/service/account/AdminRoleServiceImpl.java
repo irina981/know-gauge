@@ -38,6 +38,7 @@ public class AdminRoleServiceImpl implements AdminRoleService {
 
 	private final UserRepository userRepository;
 	private final TenantRepository tenantRepository;
+	private final UserWriter userWriter;
 	private final AccountProperties properties;
 	private final TenantSettingsService tenantSettings;
 	private final CurrentRolesProvider rolesProvider;
@@ -45,10 +46,11 @@ public class AdminRoleServiceImpl implements AdminRoleService {
 	private final ApplicationEventPublisher eventPublisher;
 
 	public AdminRoleServiceImpl(UserRepository userRepository, TenantRepository tenantRepository,
-			AccountProperties properties, TenantSettingsService tenantSettings, CurrentRolesProvider rolesProvider,
+			UserWriter userWriter, AccountProperties properties, TenantSettingsService tenantSettings, CurrentRolesProvider rolesProvider,
 			ExecutionContext executionContext, ApplicationEventPublisher eventPublisher) {
 		this.userRepository = userRepository;
 		this.tenantRepository = tenantRepository;
+		this.userWriter = userWriter;
 		this.properties = properties;
 		this.tenantSettings = tenantSettings;
 		this.rolesProvider = rolesProvider;
@@ -76,8 +78,7 @@ public class AdminRoleServiceImpl implements AdminRoleService {
 		}
 		Set<Role> roles = rolesOf(user);
 		roles.add(Role.ADMIN);
-		user.setRoles(roles);
-		userRepository.save(user);
+		userWriter.changeRoles(user, roles);
 		tenantSettings.setUnlimited(user.getTenantId());
 		log.info("User {} granted ADMIN to user {}; their tenant {} has no limits now", callerId, userId,
 				user.getTenantId());
@@ -106,8 +107,7 @@ public class AdminRoleServiceImpl implements AdminRoleService {
 		}
 		Set<Role> roles = rolesOf(user);
 		roles.remove(Role.ADMIN);
-		user.setRoles(roles);
-		userRepository.save(user);
+		userWriter.changeRoles(user, roles);
 		log.info("User {} revoked ADMIN from user {}", callerId, userId);
 		publish(AccessChange.ADMIN_REVOKED, user, callerId);
 		return changed;

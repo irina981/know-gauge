@@ -33,6 +33,7 @@ import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.UserRepository;
 import com.knowgauge.core.service.account.AccessChangedEvent;
+import com.knowgauge.core.service.account.UserWriter;
 
 /** A tenant admin changes the role of a user of their own organization (KG-75). */
 class TenantMemberRoleServiceImplTest {
@@ -64,7 +65,7 @@ class TenantMemberRoleServiceImplTest {
 	}
 
 	private TenantMemberRoleService service(Optional<Set<Role>> roles) {
-		return new TenantMemberRoleServiceImpl(users, tenants, () -> roles, context, tenantView, events);
+		return new TenantMemberRoleServiceImpl(users, tenants, new UserWriter(users), () -> roles, context, tenantView, events);
 	}
 
 	private void workspace(TenantType type) {

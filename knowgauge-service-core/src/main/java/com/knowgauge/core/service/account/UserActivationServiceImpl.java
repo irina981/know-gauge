@@ -95,13 +95,13 @@ public class UserActivationServiceImpl implements UserActivationService {
 	private ChangedUser deactivate(User user, Long callerId) {
 		ChangedUser changed = new ChangedUser(user.getId(), user.getExternalId());
 		AccessChangedEvent event = event(AccessChange.DEACTIVATED, user, callerId);
-		if (!user.isActive() || !transactional.deactivate(user.getId(), callerId)) {
+		if (!user.isActive() || !transactional.deactivate(user, callerId)) {
 			return changed;
 		}
 		try {
 			setSignInEnabled(user, false);
 		} catch (IdentityProviderException e) {
-			transactional.activate(user.getId(), callerId);
+			transactional.activate(user, callerId);
 			log.warn("Tenant {} - user {} stays active: their sign-in could not be disabled", user.getTenantId(),
 					user.getId());
 			throw e;
@@ -119,7 +119,7 @@ public class UserActivationServiceImpl implements UserActivationService {
 		Long callerId = executionContext.userId().orElseThrow();
 		AccessChangedEvent event = event(AccessChange.REACTIVATED, user, callerId);
 		setSignInEnabled(user, true);
-		boolean activated = transactional.activate(user.getId(), callerId);
+		boolean activated = transactional.activate(user, callerId);
 		log.info("Tenant {} - user {} reactivated by user {}", user.getTenantId(), user.getId(), callerId);
 		if (activated) {
 			eventPublisher.publishEvent(event);

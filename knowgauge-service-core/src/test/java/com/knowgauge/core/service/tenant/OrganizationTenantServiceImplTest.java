@@ -37,6 +37,7 @@ import com.knowgauge.core.service.settings.CoreSystemSettings;
 import com.knowgauge.core.service.settings.SystemSettingsServiceImpl;
 import com.knowgauge.core.service.settings.TenantLimitProperties;
 import com.knowgauge.core.service.settings.TenantSettingsServiceImpl;
+import com.knowgauge.core.service.settings.TenantSettingsWriter;
 import com.knowgauge.core.service.testgeneration.TestGenerationDefaultsProperties;
 import com.knowgauge.core.support.SettingConfigs;
 
@@ -62,7 +63,7 @@ class OrganizationTenantServiceImplTest {
 				SettingConfigs.seededFor(core.definitions()), List.of(core));
 		systemSettings.afterSingletonsInstantiated();
 		service = new OrganizationTenantServiceImpl(context, tenantView, tenants, users,
-				new TenantSettingsServiceImpl(settings, tenants, systemSettings), tenantProvisioning,
+				new TenantSettingsServiceImpl(settings, new TenantSettingsWriter(settings), tenants, systemSettings), tenantProvisioning,
 				mock(com.knowgauge.core.service.usage.UsageService.class));
 		when(context.tenantId()).thenReturn(TENANT);
 		tenantIs(TenantType.ORGANIZATION);

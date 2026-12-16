@@ -28,6 +28,7 @@ import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.UserRepository;
 import com.knowgauge.core.port.repository.TenantInvitationRepository;
+import com.knowgauge.core.service.account.UserWriter;
 import com.knowgauge.core.service.tenant.TenantMembershipService.Joined;
 
 /** Accepting a workspace invitation moves the user into the workspace (ADR015). */
@@ -65,7 +66,7 @@ class TenantMembershipServiceImplTest {
 		when(invitationRepository.findByPublicToken("tok")).thenReturn(Optional.of(invitation));
 		deletion = mock(TenantDeletionService.class);
 		service = new TenantMembershipServiceImpl(new TenantMembershipTransactionalServiceImpl(invitationRepository,
-				tenantRepository, userRepository, new TenantJoiner(userRepository, tenantRepository, invitationRepository),
+				tenantRepository, userRepository, new TenantJoiner(new UserWriter(userRepository), tenantRepository, invitationRepository),
 				context), deletion, context);
 	}
 

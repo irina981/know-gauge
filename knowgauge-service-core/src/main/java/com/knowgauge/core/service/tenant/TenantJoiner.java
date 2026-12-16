@@ -13,8 +13,8 @@ import com.knowgauge.core.model.TenantInvitation;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.repository.TenantRepository;
-import com.knowgauge.core.port.repository.UserRepository;
 import com.knowgauge.core.port.repository.TenantInvitationRepository;
+import com.knowgauge.core.service.account.UserWriter;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -31,13 +31,13 @@ public class TenantJoiner {
 
 	private static final Set<Role> TENANT_ROLES = EnumSet.of(Role.TENANT_ADMIN, Role.TENANT_USER, Role.TENANT_VIEWER);
 
-	private final UserRepository userRepository;
+	private final UserWriter userWriter;
 	private final TenantRepository tenantRepository;
 	private final TenantInvitationRepository invitationRepository;
 
-	public TenantJoiner(UserRepository userRepository, TenantRepository tenantRepository,
+	public TenantJoiner(UserWriter userWriter, TenantRepository tenantRepository,
 			TenantInvitationRepository invitationRepository) {
-		this.userRepository = userRepository;
+		this.userWriter = userWriter;
 		this.tenantRepository = tenantRepository;
 		this.invitationRepository = invitationRepository;
 	}
@@ -68,9 +68,14 @@ public class TenantJoiner {
 		}
 		roles.removeAll(TENANT_ROLES);
 		roles.add(invitation.getRole());
-		user.setRoles(roles);
-		user.setTenantId(tenant.getId());
-		User saved = userRepository.save(user);
+		User saved;
+		if (user.isNew()) {
+			user.setRoles(roles);
+			user.setTenantId(tenant.getId());
+			saved = userWriter.create(user);
+		} else {
+			saved = userWriter.move(user, tenant.getId(), roles);
+		}
 
 		if (personal && tenant.getOwnerUserId() == null) {
 			tenant.setOwnerUserId(saved.getId());

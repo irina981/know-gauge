@@ -3,7 +3,10 @@ package com.knowgauge.core.service.tenant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.AuditAction;
 import com.knowgauge.core.port.repository.UserRepository;
+import com.knowgauge.core.service.audit.Audited;
 
 /** The short transaction of {@link TenantMemberRemovalServiceImpl}. */
 @Service
@@ -20,7 +23,8 @@ public class TenantMemberRemovalTransactionalServiceImpl {
 	 * @return whether the user was still there
 	 */
 	@Transactional
-	public boolean deleteUser(Long userId, Long deletedBy) {
-		return userRepository.softDelete(userId, deletedBy);
+	@Audited(AuditAction.DELETE)
+	public boolean deleteUser(User user, Long deletedBy) {
+		return userRepository.softDelete(user.getId(), deletedBy);
 	}
 }

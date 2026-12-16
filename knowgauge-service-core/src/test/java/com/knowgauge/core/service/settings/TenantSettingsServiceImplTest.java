@@ -67,7 +67,7 @@ class TenantSettingsServiceImplTest {
 		SystemSettingsServiceImpl systemSettings = new SystemSettingsServiceImpl(mock(SettingRepository.class),
 				SettingConfigs.seededFor(core.definitions()), List.of(core));
 		systemSettings.afterSingletonsInstantiated();
-		service = new TenantSettingsServiceImpl(repository, tenants, systemSettings);
+		service = new TenantSettingsServiceImpl(repository, new TenantSettingsWriter(repository), tenants, systemSettings);
 		when(tenants.findById(TENANT))
 				.thenReturn(Optional.of(Tenant.builder().id(TENANT).type(TenantType.PERSONAL).build()));
 		when(repository.findByTenantId(TENANT)).thenReturn(List.of());

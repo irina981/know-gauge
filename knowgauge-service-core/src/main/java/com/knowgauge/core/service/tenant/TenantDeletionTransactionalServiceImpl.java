@@ -1,10 +1,16 @@
 package com.knowgauge.core.service.tenant;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.knowgauge.core.model.Tenant;
+import com.knowgauge.core.model.User;
+import com.knowgauge.core.model.enums.AuditAction;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.vectorstore.VectorStore;
+import com.knowgauge.core.service.audit.Audited;
 
 /** Short transactions of {@link TenantDeletionServiceImpl}, one per schema (ADR011). */
 @Service
@@ -24,9 +30,13 @@ public class TenantDeletionTransactionalServiceImpl {
 		return vectorStore.deleteByTenantId(tenantId);
 	}
 
-	/** @return whether the tenant still existed */
+	/**
+	 * @param users the tenant's users, who are deleted with it: each gets an audit event of their own
+	 * @return whether the tenant still existed
+	 */
 	@Transactional
-	public boolean deleteRows(Long tenantId, Long deletedBy) {
-		return tenantRepository.deleteWithUsersAndContent(tenantId, deletedBy);
+	@Audited(AuditAction.DELETE)
+	public boolean deleteRows(Tenant tenant, List<User> users, Long deletedBy) {
+		return tenantRepository.deleteWithUsersAndContent(tenant.getId(), deletedBy);
 	}
 }

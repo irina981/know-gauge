@@ -26,6 +26,7 @@ import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.UserRepository;
 import com.knowgauge.core.service.account.AccessChangedEvent;
+import com.knowgauge.core.service.account.UserWriter;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -41,16 +42,18 @@ public class TenantMemberRoleServiceImpl implements TenantMemberRoleService {
 
 	private final UserRepository userRepository;
 	private final TenantRepository tenantRepository;
+	private final UserWriter userWriter;
 	private final CurrentRolesProvider rolesProvider;
 	private final ExecutionContext executionContext;
 	private final TenantViewProvider tenantView;
 	private final ApplicationEventPublisher eventPublisher;
 
 	public TenantMemberRoleServiceImpl(UserRepository userRepository, TenantRepository tenantRepository,
-			CurrentRolesProvider rolesProvider, ExecutionContext executionContext, TenantViewProvider tenantView,
+			UserWriter userWriter, CurrentRolesProvider rolesProvider, ExecutionContext executionContext, TenantViewProvider tenantView,
 			ApplicationEventPublisher eventPublisher) {
 		this.userRepository = userRepository;
 		this.tenantRepository = tenantRepository;
+		this.userWriter = userWriter;
 		this.rolesProvider = rolesProvider;
 		this.executionContext = executionContext;
 		this.tenantView = tenantView;
@@ -83,8 +86,7 @@ public class TenantMemberRoleServiceImpl implements TenantMemberRoleService {
 		}
 		roles.removeAll(TENANT_ROLES);
 		roles.add(role);
-		user.setRoles(roles);
-		User saved = userRepository.save(user);
+		User saved = userWriter.changeRoles(user, roles);
 		log.info("Tenant {} - user {} changed the role of user {} to {}", tenant.getId(), callerId, user.getId(),
 				role);
 		// The user is emailed after the commit (KG-79).
