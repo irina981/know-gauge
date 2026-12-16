@@ -70,6 +70,7 @@ puts everything on one classpath. `@SpringBootApplication(scanBasePackages = "co
 | `VectorStore` | `core.port.vectorstore` | `PgVectorStore` | Spring Data for CRUD, native SQL through `@PersistenceContext(unitName="pgvector")` for sampling |
 | `StorageService` | `core.port.storage` | `MinIoStorageService` | Returns `StoredObject` record (key, etag, versionId, size, contentType) |
 | `InvitationMailer` | `core.port.notification` | `SpringMailInvitationMailer` | Throws `MailDeliveryException`; the invitation stores the error |
+| `AccessChangeMailer` | `core.port.notification` | `SpringMailAccessChangeMailer` | Emails users whose access changed (KG-79); called by `AccessChangeNotifier`, which only logs a failure |
 | `EmbeddingService` | `core.port.embedding` | `OpenAiEmbeddingServiceImpl` | Exposes `modelName()`. Embeddings are only comparable within the same model |
 | `DocumentParser` | `core.port.documentparser` | `PdfPageExtractionService` | Chosen at runtime by `contentType()` from a `List<DocumentParser>` |
 | `DocumentSplitter` | `core.port.documentsplitter` | `LangChainDocumentSplitter` | Takes the core `ChunkingPolicy` |

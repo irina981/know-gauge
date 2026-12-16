@@ -193,6 +193,7 @@ services:
       KG_MAIL_USERNAME: ${KG_MAIL_USERNAME:-}
       KG_MAIL_PASSWORD: ${KG_MAIL_PASSWORD:-}
       KG_MAIL_FROM: ${KG_MAIL_FROM:-KnowGauge <no-reply@knowgauge.local>}
+      KG_SUPPORT_EMAIL: ${KG_SUPPORT_EMAIL:-support@knowgauge.com}
       KG_PUBLIC_UI_URL: ${KG_PUBLIC_UI_URL:?Set KG_PUBLIC_UI_URL (the address participants open) in deploy/.env}
 
       OPENAI_API_KEY: ${OPENAI_API_KEY:?Set OPENAI_API_KEY in deploy/.env}
