@@ -122,6 +122,13 @@ public class UserJpaRepositoryAdapter implements UserRepository {
 	}
 
 	@Override
+	public List<Long> lockAdminIds() {
+		List<?> ids = em.createNativeQuery("SELECT ur.user_id FROM user_roles ur JOIN users u ON u.id = ur.user_id"
+				+ " WHERE ur.role_code = 'ADMIN' AND u.deleted = FALSE ORDER BY ur.user_id FOR UPDATE OF ur").getResultList();
+		return ids.stream().map(id -> ((Number) id).longValue()).toList();
+	}
+
+	@Override
 	public Page<UserSummary> findUserSummaries(UserSearch search, Pageable pageable, Instant usageFrom,
 			Instant usageTo) {
 		StringBuilder where = new StringBuilder(" where 1 = 1");

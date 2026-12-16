@@ -52,6 +52,12 @@ public interface UserRepository {
 	boolean setStatus(Long id, UserStatus status, Long changedBy);
 
 	/**
+	 * The ids of every {@code ADMIN} as the database has them now, with their role rows locked until the transaction
+	 * ends (KG-72): two changes to who is an admin run one after the other. Needs a transaction.
+	 */
+	List<Long> lockAdminIds();
+
+	/**
 	 * Users of every tenant for the admin list (KG-76), without the system user and deleted users, filtered, sorted by
 	 * {@link UserSearch#SORTABLE} properties and paged, with their roles. Tests and tokens count in [usageFrom,
 	 * usageTo).

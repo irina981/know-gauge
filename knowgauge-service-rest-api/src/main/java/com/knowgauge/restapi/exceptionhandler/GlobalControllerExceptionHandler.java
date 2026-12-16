@@ -49,6 +49,7 @@ import com.knowgauge.core.exception.TenantDeletionConflictException;
 import com.knowgauge.core.exception.TenantMemberRemovalConflictException;
 import com.knowgauge.core.exception.TenantRoleChangeConflictException;
 import com.knowgauge.core.exception.UserActivationConflictException;
+import com.knowgauge.core.exception.AdminRoleConflictException;
 import com.knowgauge.core.exception.TenantInvitationConflictException;
 import com.knowgauge.core.exception.TenantInvitationForbiddenException;
 import com.knowgauge.core.exception.TenantAccessDeniedException;
@@ -357,6 +358,14 @@ public class GlobalControllerExceptionHandler extends ResponseEntityExceptionHan
 			UserActivationConflictException ex) {
 		HttpErrorInfo responseBody = createHttpErrorInfo(HttpStatus.CONFLICT, request, ex);
 		log.warn("Deactivation refused: {}", ex.getMessage());
+		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.CONFLICT, request);
+	}
+
+	// Granting or revoking the application admin role (KG-72)
+	@ExceptionHandler(AdminRoleConflictException.class)
+	public ResponseEntity<Object> handleAdminRoleConflictException(WebRequest request, AdminRoleConflictException ex) {
+		HttpErrorInfo responseBody = createHttpErrorInfo(HttpStatus.CONFLICT, request, ex);
+		log.warn("Admin role change refused: {}", ex.getMessage());
 		return handleExceptionInternal(ex, responseBody, new HttpHeaders(), HttpStatus.CONFLICT, request);
 	}
 

@@ -16,6 +16,20 @@
 - On the first sign-in a user gets `TENANT_ADMIN` of their new personal tenant.
 - **The first admin:** a user whose **verified** email is listed in `kg.account.admin-emails` (`KG_ADMIN_EMAIL`)
   gets `ADMIN` when they sign in. This only adds the role; nothing is revoked when an email leaves the list.
+- **More admins** (KG-72): an `ADMIN` grants the role to another user and takes it back
+  (`PUT` / `DELETE /api/admin/users/{id}/roles/ADMIN`, `AdminRoleService`). It applies at once, also to tokens already
+  issued. The user keeps their workspace and their role in it; granting gives the workspace no limits (ADR014), and
+  revoking leaves its limits as they are.
+  - **Never revoked:** a default admin (an email in `kg.account.admin-emails`), yourself, the last `ADMIN` (`409`).
+    The admins' role rows are locked during a change, so two admins revoking each other leave one.
+- **An admin is never in an organization** (KG-72). An admin's account is never deleted or deactivated, so an
+  organization's tenant admins could neither remove them nor delete the organization. Therefore:
+  - only the active user of a personal workspace is granted the role (`409` otherwise);
+  - an `ADMIN` cannot accept an organization's invitation (`409`);
+  - a listed email that is already in an organization is not made `ADMIN` at sign-in (a warning is logged), and one
+    that signs in for the first time gets a personal workspace even if an organization invited it.
+
+  Admins who were in an organization before this rule keep the role until another admin revokes it.
 - `AccountResolutionFilter` turns the user's roles into the request's authorities (`ROLE_ADMIN`,
   `ROLE_TENANT_ADMIN`). `/api/me` returns them in `roles`.
 
@@ -31,10 +45,10 @@ identity provider, which may change later, and to allow more roles per user with
 * Adopted because: one place answers "who may do what", it can be queried and audited, and it moves with the
   data, not with the identity provider.
 * Adopted because: a user can hold several roles; organization tenants can add tenant roles later.
-* Adopted despite: the first admin needs a bootstrap rule (`kg.account.admin-emails`), and there is no screen yet
-  to grant or revoke roles. Until there is, it is done in SQL on `user_roles`.
+* Adopted despite: the first admin needs a bootstrap rule (`kg.account.admin-emails`), and only an
+  admin's email can start the list. Further admins are made on the admin Users page (KG-72).
 * Adopted despite: a role change applies once the cached account expires (`kg.security.oidc.account-cache-minutes`,
-  10 minutes). A tenant admin's change on the Users page (KG-75) forgets the cached account, so it applies at once.
+  10 minutes). A change on a Users page (KG-72, KG-75) forgets the cached account, so it applies at once.
 
 ### Option 2: Keycloak decides, the app copies the token's roles into `user_roles`
 #### Consequences

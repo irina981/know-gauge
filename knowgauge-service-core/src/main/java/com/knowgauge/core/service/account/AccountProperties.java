@@ -19,8 +19,8 @@ public class AccountProperties {
 
 	/**
 	 * Emails that get the ADMIN role when they sign in with a verified email (KG_ADMIN_EMAIL). This is how the
-	 * first application admin is made; the identity provider knows nothing about roles. Nothing is revoked when an
-	 * email is removed here.
+	 * first application admin is made; the identity provider knows nothing about roles. Only in a personal workspace,
+	 * and never revoked while the email is listed (KG-72). Nothing is revoked when an email is removed here.
 	 */
 	private List<String> adminEmails = new ArrayList<>();
 

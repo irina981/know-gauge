@@ -40,7 +40,8 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
     open; `/api/admin/**` and the rest of actuator need the `ADMIN` role.
   - Roles are KnowGauge's, never Keycloak's ([ADR012](docs/adr/ADR012-roles-kept-by-knowgauge.md)): tables `roles` and
     `user_roles` (several per user). Every user is `TENANT_ADMIN` of their tenant; a verified email in
-    `kg.account.admin-emails` (`KG_ADMIN_EMAIL`) gets `ADMIN` at sign-in. Don't add roles to the realm files.
+    `kg.account.admin-emails` (`KG_ADMIN_EMAIL`) gets `ADMIN` at sign-in, and an `ADMIN` grants it to others or revokes it
+    (never from a listed email). An `ADMIN` is never in an organization. Don't add roles to the realm files.
   - An `ADMIN` creates workspaces of any type and invites people by email (`/join/{token}`,
     [ADR015](docs/adr/ADR015-admins-create-workspaces-and-invite.md)): a personal one needs exactly one invitee, an
     organization at least one (`TENANT_ADMIN`), a library none. A user still has one tenant: accepting moves them

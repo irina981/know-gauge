@@ -76,6 +76,24 @@ public interface AdminApi {
 			@ApiResponse(responseCode = "503", description = "The sign-in service failed; the user stays deactivated, try again") })
 	ResponseEntity<Void> activateUser(@PathVariable Long userId);
 
+	@PutMapping("/api/admin/users/{userId}/roles/ADMIN")
+	@Operation(summary = "Make a user an application admin", description = "Grants the ADMIN role (KG-72). Only to the active user of a personal workspace, never to a member of an organization. They keep their workspace and their role in it, and the workspace gets no limits. Applies at once, also to a token issued before.")
+	@ApiResponses({ @ApiResponse(responseCode = "204", description = "Granted, or already an application admin"),
+			@ApiResponse(responseCode = "401", description = "Not signed in"),
+			@ApiResponse(responseCode = "403", description = "Not an ADMIN"),
+			@ApiResponse(responseCode = "404", description = "No such user"),
+			@ApiResponse(responseCode = "409", description = "A user who is not in a personal workspace, or a deactivated one") })
+	ResponseEntity<Void> grantAdmin(@PathVariable Long userId);
+
+	@DeleteMapping("/api/admin/users/{userId}/roles/ADMIN")
+	@Operation(summary = "Take the application admin role back", description = "Revokes the ADMIN role (KG-72). The user keeps their workspace, with the limits it has now, and their role in it. Applies at once, also to a token issued before. Never from yourself, the last admin, or a default admin (an email the application is configured with).")
+	@ApiResponses({ @ApiResponse(responseCode = "204", description = "Revoked, or not an application admin"),
+			@ApiResponse(responseCode = "401", description = "Not signed in"),
+			@ApiResponse(responseCode = "403", description = "Not an ADMIN"),
+			@ApiResponse(responseCode = "404", description = "No such user"),
+			@ApiResponse(responseCode = "409", description = "Yourself, a default admin or the last admin") })
+	ResponseEntity<Void> revokeAdmin(@PathVariable Long userId);
+
 	@GetMapping("/api/admin/tenants/{id}/settings")
 	@Operation(summary = "List a tenant's settings", description = "The tenant-level settings (for now the tenant limits) of one tenant: the system value, the tenant's own value if it has one, and the value in effect (ADR014).")
 	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Settings returned"),

@@ -20,6 +20,7 @@ import com.knowgauge.core.model.enums.UserStatus;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.service.admin.TenantAdminService;
 import com.knowgauge.core.service.admin.UserAdminService;
+import com.knowgauge.core.service.account.AdminRoleService;
 import com.knowgauge.core.service.account.UserActivationService;
 import com.knowgauge.core.service.account.UserActivationService.ChangedUser;
 import com.knowgauge.core.service.settings.SettingDefinition;
@@ -43,13 +44,15 @@ public class AdminController implements AdminApi {
 
 	private final TenantDeletionService deletionService;
 	private final UserActivationService activationService;
+	private final AdminRoleService adminRoleService;
 	private final ObjectProvider<AccountResolver> accountResolver;
 
 	public AdminController(TenantAdminService tenantAdminService, UserAdminService userAdminService,
 			TenantSettingsService tenantSettingsService, AdminMapper adminMapper,
 			TenantDeletionService deletionService, UserActivationService activationService,
-			ObjectProvider<AccountResolver> accountResolver) {
+			AdminRoleService adminRoleService, ObjectProvider<AccountResolver> accountResolver) {
 		this.activationService = activationService;
+		this.adminRoleService = adminRoleService;
 		this.tenantAdminService = tenantAdminService;
 		this.userAdminService = userAdminService;
 		this.tenantSettingsService = tenantSettingsService;
@@ -98,7 +101,21 @@ public class AdminController implements AdminApi {
 		return ResponseEntity.noContent().build();
 	}
 
-	/** The user's next request reads their new state (KG-73). Also used by {@link TenantController}. */
+	@Override
+	@RolesAllowed(Roles.ADMIN)
+	public ResponseEntity<Void> grantAdmin(Long userId) {
+		forget(accountResolver, adminRoleService.grant(userId));
+		return ResponseEntity.noContent().build();
+	}
+
+	@Override
+	@RolesAllowed(Roles.ADMIN)
+	public ResponseEntity<Void> revokeAdmin(Long userId) {
+		forget(accountResolver, adminRoleService.revoke(userId));
+		return ResponseEntity.noContent().build();
+	}
+
+	/** The user's next request reads their new state (KG-72, KG-73). Also used by {@link TenantController}. */
 	static void forget(ObjectProvider<AccountResolver> accountResolver, ChangedUser changed) {
 		accountResolver.ifAvailable(resolver -> resolver.evict(changed.userSubject()));
 	}
