@@ -40,10 +40,9 @@ import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.identity.IdentityProvider;
-import com.knowgauge.core.port.notification.AccessChangeMailer;
-import com.knowgauge.core.port.notification.AccessChangeMailer.AccessChangeMail;
-import com.knowgauge.core.port.notification.InvitationMailer;
-import com.knowgauge.core.port.notification.TenantInvitationMailer;
+import com.knowgauge.core.port.notification.AccessChangeNotification;
+import com.knowgauge.core.port.notification.Notification;
+import com.knowgauge.core.port.notification.NotificationSender;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.UserRepository;
 import com.knowgauge.core.port.storage.StorageService;
@@ -88,13 +87,9 @@ class UserActivationIT {
 	@MockitoBean
 	private StorageService storage;
 	@MockitoBean
-	private InvitationMailer mailer;
+	private NotificationSender notificationSender;
 	@MockitoBean
 	private IdentityProvider identity;
-	@MockitoBean
-	private TenantInvitationMailer tenantMailer;
-	@MockitoBean
-	private AccessChangeMailer accessMailer;
 
 	@Autowired
 	private MockMvc mvc;
@@ -137,8 +132,8 @@ class UserActivationIT {
 		verify(identity).setEnabled(ben, true);
 		mvc.perform(get("/api/me").with(user(ben))).andExpect(status().isOk());
 		assertThat(users.findById(benId).orElseThrow().isActive()).isTrue();
-		assertThat(accessMails()).extracting(AccessChangeMail::to).containsOnly(ben + "@example.com");
-		assertThat(accessMails()).extracting(AccessChangeMail::change).containsExactly(AccessChange.DEACTIVATED,
+		assertThat(accessNotifications()).extracting(Notification::recipient).containsOnly(ben + "@example.com");
+		assertThat(accessNotifications()).extracting(n -> content(n).change()).containsExactly(AccessChange.DEACTIVATED,
 				AccessChange.REACTIVATED);
 	}
 
@@ -169,7 +164,7 @@ class UserActivationIT {
 				.andExpect(status().isServiceUnavailable());
 
 		assertThat(users.findByExternalId(gil).orElseThrow().isActive()).isTrue();
-		assertThat(accessMails()).isEmpty();
+		assertThat(accessNotifications()).isEmpty();
 		mvc.perform(get("/api/me").with(user(gil))).andExpect(status().isOk());
 	}
 
@@ -201,12 +196,16 @@ class UserActivationIT {
 
 	// ---------------- helpers ----------------
 
-	/** The emails about changed access sent so far (KG-79). */
-	private List<AccessChangeMail> accessMails() {
+	/** The notifications about changed access sent so far (KG-79). */
+	private List<Notification> accessNotifications() {
 		@SuppressWarnings("unchecked")
-		ArgumentCaptor<List<AccessChangeMail>> mails = ArgumentCaptor.forClass(List.class);
-		verify(accessMailer, atLeast(0)).send(mails.capture());
-		return mails.getAllValues().stream().flatMap(List::stream).toList();
+		ArgumentCaptor<List<Notification>> sent = ArgumentCaptor.forClass(List.class);
+		verify(notificationSender, atLeast(0)).sendAll(sent.capture());
+		return sent.getAllValues().stream().flatMap(List::stream).toList();
+	}
+
+	private static AccessChangeNotification content(Notification notification) {
+		return (AccessChangeNotification) notification.content();
 	}
 
 	private long tenant(TenantType type) {

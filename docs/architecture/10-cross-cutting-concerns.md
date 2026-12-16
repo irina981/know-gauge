@@ -77,13 +77,18 @@ first sign-in, or one an `ADMIN` created and invited them to: a `PERSONAL` tenan
 - Planned (TODO.md): members of several tenants with a switcher (Keycloak Organizations), and per-tenant storage
   prefix or bucket policies.
 
-## Emails about changed access
+## Notifications
+
+Core notifies through the port `NotificationSender`, with a typed record per kind; infra sends an email from a template file
+([ADR023](../adr/ADR023-one-notification-port-with-email-templates.md)).
+
+### Changed access
 
 Users are told by email when someone changes their access (KG-79): another role in their organization, deactivated or
 reactivated, removed, made or no longer an application admin, or their workspace or organization deleted.
 
-- The services publish an `AccessChangedEvent`; `AccessChangeNotifier` sends the emails through the port
-  `AccessChangeMailer`. The event is published inside the transaction that makes the change, or, when the change takes
+- The services publish an `AccessChangedEvent`; `AccessChangeNotifier` sends the emails through
+  `NotificationSender`. The event is published inside the transaction that makes the change, or, when the change takes
   several steps (deactivating, removing, deleting a workspace), after the last one. The notifier runs after the
   commit, or at once without a transaction (`fallbackExecution`). A change that fails is never announced.
 - A failed send is logged and changes nothing else. It is not repeated.

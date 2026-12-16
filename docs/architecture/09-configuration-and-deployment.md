@@ -71,7 +71,7 @@ the storage endpoint, so the application **does not start without a profile**. T
 | `kg.settings.token-price-catalog.*` | `LiteLlmTokenPriceCatalog` | `url` (LiteLLM's `model_prices_and_context_window.json`), `cache-hours` (6) |
 | `kg.invitations.*` | `InvitationProperties` | `link-base-url` (public UI address; links are `<base>/i/<token>`), `max-per-request` (100) |
 | `kg.retrieval.focused.*` | `FocusedRetrievalProperties` | `max-distance` (0.65), `max-gap-to-best` (0.20): which chunks count as about the focus text in FOCUSED retrieval ([05](05-retrieval.md#focused-similarity-search)) |
-| `kg.mail.from` | `SpringMailInvitationMailer` | Sender of invitation emails. SMTP itself is Spring's `spring.mail.*` (Mailpit `localhost:1025` in `local`; `KG_MAIL_*` in `prod`). `management.health.mail.enabled=false`, so an unreachable SMTP server does not mark the service down. `spring.mail.properties.mail.smtp.*timeout` (5 s to connect, 10 s to read and write) keep a hanging server from blocking the request that sends |
+| `kg.mail.from` | `SpringMailNotificationSender` | Sender of every email. SMTP itself is Spring's `spring.mail.*` (Mailpit `localhost:1025` in `local`; `KG_MAIL_*` in `prod`). `management.health.mail.enabled=false`, so an unreachable SMTP server does not mark the service down. `spring.mail.properties.mail.smtp.*timeout` (5 s to connect, 10 s to read and write) keep a hanging server from blocking the request that sends |
 | `kg.mail.support` | `AccessChangeNotifier` | Where emails about a changed access send questions when a KnowGauge administrator made the change (`KG_SUPPORT_EMAIL`, default `support@knowgauge.com`, as in the UI) |
 
 Property-name styles are mixed (`camelCase` in `kg.chunking`/`kg.storage` timeouts, `kebab-case` elsewhere).

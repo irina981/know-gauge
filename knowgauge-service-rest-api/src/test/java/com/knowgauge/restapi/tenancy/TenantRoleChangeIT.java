@@ -31,17 +31,16 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
-import com.knowgauge.core.exception.MailDeliveryException;
+import com.knowgauge.core.exception.NotificationDeliveryException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
 import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.identity.IdentityProvider;
-import com.knowgauge.core.port.notification.AccessChangeMailer;
-import com.knowgauge.core.port.notification.AccessChangeMailer.AccessChangeMail;
-import com.knowgauge.core.port.notification.InvitationMailer;
-import com.knowgauge.core.port.notification.TenantInvitationMailer;
+import com.knowgauge.core.port.notification.AccessChangeNotification;
+import com.knowgauge.core.port.notification.Notification;
+import com.knowgauge.core.port.notification.NotificationSender;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.UserRepository;
 import com.knowgauge.core.port.storage.StorageService;
@@ -86,13 +85,9 @@ class TenantRoleChangeIT {
 	@MockitoBean
 	private StorageService storage;
 	@MockitoBean
-	private InvitationMailer mailer;
+	private NotificationSender notificationSender;
 	@MockitoBean
 	private IdentityProvider identity;
-	@MockitoBean
-	private TenantInvitationMailer tenantMailer;
-	@MockitoBean
-	private AccessChangeMailer accessMailer;
 
 	@Autowired
 	private MockMvc mvc;
@@ -124,12 +119,12 @@ class TenantRoleChangeIT {
 		mvc.perform(get("/api/tenant/users").with(user(ana))).andExpect(status().isOk())
 				.andExpect(jsonPath("$[?(@.id == " + benId + ")].roles[0]").value("TENANT_VIEWER"));
 		// KG-79: Ben is told, by whom and whom to ask.
-		assertThat(accessMails()).singleElement().satisfies(mail -> {
-			assertThat(mail.to()).isEqualTo(ben + "@example.com");
-			assertThat(mail.change()).isEqualTo(AccessChange.ROLE_CHANGED);
-			assertThat(mail.role()).isEqualTo(Role.TENANT_VIEWER);
-			assertThat(mail.changedBy()).isEqualTo(ana);
-			assertThat(mail.contactAddress()).isEqualTo(ana + "@example.com");
+		assertThat(accessNotifications()).singleElement().satisfies(notification -> {
+			assertThat(notification.recipient()).isEqualTo(ben + "@example.com");
+			assertThat(content(notification).change()).isEqualTo(AccessChange.ROLE_CHANGED);
+			assertThat(content(notification).role()).isEqualTo(Role.TENANT_VIEWER);
+			assertThat(content(notification).changedBy()).isEqualTo(ana);
+			assertThat(content(notification).contactAddress()).isEqualTo(ana + "@example.com");
 		});
 	}
 
@@ -138,7 +133,7 @@ class TenantRoleChangeIT {
 		long organization = organization();
 		String gina = member("gina-" + run, organization, Role.TENANT_ADMIN);
 		String hugo = member("hugo-" + run, organization, Role.TENANT_USER);
-		doThrow(new MailDeliveryException("down", null)).when(accessMailer).send(any());
+		doThrow(new NotificationDeliveryException("down", null)).when(notificationSender).sendAll(any());
 
 		mvc.perform(role(idOf(hugo), "TENANT_VIEWER").with(user(gina))).andExpect(status().isNoContent());
 
@@ -176,12 +171,16 @@ class TenantRoleChangeIT {
 
 	// ---------------- helpers ----------------
 
-	/** The emails about changed access sent so far (KG-79). */
-	private List<AccessChangeMail> accessMails() {
+	/** The notifications about changed access sent so far (KG-79). */
+	private List<Notification> accessNotifications() {
 		@SuppressWarnings("unchecked")
-		ArgumentCaptor<List<AccessChangeMail>> mails = ArgumentCaptor.forClass(List.class);
-		verify(accessMailer, atLeast(0)).send(mails.capture());
-		return mails.getAllValues().stream().flatMap(List::stream).toList();
+		ArgumentCaptor<List<Notification>> sent = ArgumentCaptor.forClass(List.class);
+		verify(notificationSender, atLeast(0)).sendAll(sent.capture());
+		return sent.getAllValues().stream().flatMap(List::stream).toList();
+	}
+
+	private static AccessChangeNotification content(Notification notification) {
+		return (AccessChangeNotification) notification.content();
 	}
 
 	private static MockHttpServletRequestBuilder role(long userId, String role) {

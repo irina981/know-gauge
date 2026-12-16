@@ -9,11 +9,12 @@ import org.springframework.stereotype.Service;
 
 import com.knowgauge.core.context.ExecutionContext;
 import com.knowgauge.core.service.access.RolePermissions;
-import com.knowgauge.core.exception.MailDeliveryException;
+import com.knowgauge.core.exception.NotificationDeliveryException;
 import com.knowgauge.core.model.Attempt;
 import com.knowgauge.core.model.TestInvitation;
-import com.knowgauge.core.port.notification.InvitationMailer;
-import com.knowgauge.core.port.notification.InvitationMailer.InvitationMail;
+import com.knowgauge.core.port.notification.Notification;
+import com.knowgauge.core.port.notification.NotificationSender;
+import com.knowgauge.core.port.notification.TestInvitationNotification;
 import com.knowgauge.core.service.invitation.InvitationTransactionalServiceImpl.Prepared;
 import com.knowgauge.core.util.Emails;
 
@@ -30,17 +31,18 @@ public class InvitationServiceImpl implements InvitationService {
 	private static final int MAX_MESSAGE_LENGTH = 2000;
 
 	private final InvitationTransactionalServiceImpl transactionalService;
-	private final InvitationMailer mailer;
+	private final NotificationSender notificationSender;
 	private final InvitationProperties properties;
 	private final ExecutionContext executionContext;
 
 	private final RolePermissions permissions;
 
-	public InvitationServiceImpl(InvitationTransactionalServiceImpl transactionalService, InvitationMailer mailer,
-			InvitationProperties properties, ExecutionContext executionContext, RolePermissions permissions) {
+	public InvitationServiceImpl(InvitationTransactionalServiceImpl transactionalService,
+			NotificationSender notificationSender, InvitationProperties properties, ExecutionContext executionContext,
+			RolePermissions permissions) {
 		this.permissions = permissions;
 		this.transactionalService = transactionalService;
-		this.mailer = mailer;
+		this.notificationSender = notificationSender;
 		this.properties = properties;
 		this.executionContext = executionContext;
 	}
@@ -95,10 +97,10 @@ public class InvitationServiceImpl implements InvitationService {
 	private TestInvitation send(long tenantId, Prepared prepared, TestInvitation invitation, String message) {
 		String error = null;
 		try {
-			mailer.send(new InvitationMail(invitation.getEmail(), prepared.test().getName(),
-					prepared.test().getDescription(), prepared.questionCount(),
-					properties.linkFor(invitation.getPublicToken()), message));
-		} catch (MailDeliveryException e) {
+			notificationSender.send(new Notification(invitation.getEmail(),
+					new TestInvitationNotification(prepared.test().getName(), prepared.test().getDescription(),
+							prepared.questionCount(), properties.linkFor(invitation.getPublicToken()), message)));
+		} catch (NotificationDeliveryException e) {
 			error = e.getMessage();
 			log.warn("Test {} - invitation {} to {} could not be sent: {}", prepared.test().getId(),
 					invitation.getId(), invitation.getEmail(), error);

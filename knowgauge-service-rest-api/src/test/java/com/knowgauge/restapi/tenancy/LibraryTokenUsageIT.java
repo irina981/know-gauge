@@ -47,9 +47,7 @@ import com.knowgauge.core.model.User;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.embedding.EmbeddingService;
 import com.knowgauge.core.port.identity.IdentityProvider;
-import com.knowgauge.core.port.notification.AccessChangeMailer;
-import com.knowgauge.core.port.notification.InvitationMailer;
-import com.knowgauge.core.port.notification.TenantInvitationMailer;
+import com.knowgauge.core.port.notification.NotificationSender;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.UserRepository;
 import com.knowgauge.core.port.storage.StorageService;
@@ -101,13 +99,9 @@ class LibraryTokenUsageIT {
 	@MockitoBean
 	private EmbeddingService embedding;
 	@MockitoBean
-	private InvitationMailer mailer;
+	private NotificationSender notificationSender;
 	@MockitoBean
 	private IdentityProvider identity;
-	@MockitoBean
-	private TenantInvitationMailer tenantMailer;
-	@MockitoBean
-	private AccessChangeMailer accessMailer;
 
 	@Autowired
 	private MockMvc mvc;

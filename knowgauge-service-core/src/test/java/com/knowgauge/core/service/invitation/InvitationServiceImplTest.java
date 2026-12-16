@@ -21,12 +21,13 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import com.knowgauge.core.context.ExecutionContext;
-import com.knowgauge.core.exception.MailDeliveryException;
+import com.knowgauge.core.exception.NotificationDeliveryException;
 import com.knowgauge.core.model.Attempt;
 import com.knowgauge.core.model.TestInvitation;
 import com.knowgauge.core.model.enums.AttemptStatus;
-import com.knowgauge.core.port.notification.InvitationMailer;
-import com.knowgauge.core.port.notification.InvitationMailer.InvitationMail;
+import com.knowgauge.core.port.notification.Notification;
+import com.knowgauge.core.port.notification.NotificationSender;
+import com.knowgauge.core.port.notification.TestInvitationNotification;
 import com.knowgauge.core.service.invitation.InvitationService.InvitationView;
 import com.knowgauge.core.service.invitation.InvitationTransactionalServiceImpl.Prepared;
 
@@ -36,7 +37,7 @@ class InvitationServiceImplTest {
 	private static final long TEST_ID = 5L;
 
 	private InvitationTransactionalServiceImpl transactional;
-	private InvitationMailer mailer;
+	private NotificationSender notificationSender;
 	private InvitationServiceImpl service;
 	private final com.knowgauge.core.model.Test test = com.knowgauge.core.model.Test.builder().id(TEST_ID)
 			.tenantId(TENANT).name("Safety basics").build();
@@ -44,13 +45,13 @@ class InvitationServiceImplTest {
 	@BeforeEach
 	void setUp() {
 		transactional = mock(InvitationTransactionalServiceImpl.class);
-		mailer = mock(InvitationMailer.class);
+		notificationSender = mock(NotificationSender.class);
 		ExecutionContext context = mock(ExecutionContext.class);
 		when(context.tenantId()).thenReturn(TENANT);
 		InvitationProperties properties = new InvitationProperties();
 		properties.setLinkBaseUrl("https://tests.example.com/");
 		properties.setMaxPerRequest(3);
-		service = new InvitationServiceImpl(transactional, mailer, properties, context, com.knowgauge.core.support.Permissions.unrestricted());
+		service = new InvitationServiceImpl(transactional, notificationSender, properties, context, com.knowgauge.core.support.Permissions.unrestricted());
 		when(transactional.recordSend(eq(TENANT), anyLong(), any())).thenAnswer(inv -> {
 			TestInvitation updated = TestInvitation.builder().id(inv.getArgument(1)).sendCount(1)
 					.sendError(inv.getArgument(2)).build();
@@ -69,19 +70,20 @@ class InvitationServiceImplTest {
 		verify(transactional).prepare(eq(TENANT), eq(TEST_ID), emails.capture());
 		assertThat(emails.getValue()).containsExactly("ana@example.com", "marko@example.com");
 
-		ArgumentCaptor<InvitationMail> mails = ArgumentCaptor.forClass(InvitationMail.class);
-		verify(mailer, org.mockito.Mockito.times(2)).send(mails.capture());
-		assertThat(mails.getAllValues()).extracting(InvitationMail::link)
+		ArgumentCaptor<Notification> sent = ArgumentCaptor.forClass(Notification.class);
+		verify(notificationSender, org.mockito.Mockito.times(2)).send(sent.capture());
+		assertThat(sent.getAllValues()).extracting(m -> ((TestInvitationNotification) m.content()).link())
 				.containsExactly("https://tests.example.com/i/tok-a", "https://tests.example.com/i/tok-m");
-		assertThat(mails.getAllValues()).extracting(InvitationMail::personalMessage).containsOnly("Good luck!");
+		assertThat(sent.getAllValues()).extracting(m -> ((TestInvitationNotification) m.content()).personalMessage())
+				.containsOnly("Good luck!");
 		assertThat(result).hasSize(2);
 	}
 
 	@Test
 	void aFailedSendIsRecordedAndDoesNotStopTheOthers() {
 		givenPrepared(Map.of(), invitation(1L, "ana@example.com", "tok-a"), invitation(2L, "marko@example.com", "tok-m"));
-		doThrow(new MailDeliveryException("Connection refused", null)).when(mailer).send(org.mockito.ArgumentMatchers
-				.<InvitationMail>argThat(m -> m != null && m.to().equals("ana@example.com")));
+		doThrow(new NotificationDeliveryException("Connection refused", null)).when(notificationSender).send(org.mockito.ArgumentMatchers
+				.<Notification>argThat(m -> m != null && m.recipient().equals("ana@example.com")));
 
 		List<InvitationView> result = service.invite(TEST_ID, List.of("ana@example.com", "marko@example.com"), null);
 
@@ -97,7 +99,7 @@ class InvitationServiceImplTest {
 
 		List<InvitationView> result = service.invite(TEST_ID, List.of("ana@example.com"), null);
 
-		verify(mailer, never()).send(any());
+		verify(notificationSender, never()).send(any());
 		assertThat(result.get(0).attempt()).isSameAs(used);
 	}
 

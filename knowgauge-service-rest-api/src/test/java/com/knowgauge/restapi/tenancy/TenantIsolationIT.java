@@ -63,7 +63,7 @@ import com.knowgauge.core.model.enums.TestCoverageMode;
 import com.knowgauge.core.model.enums.TestDifficulty;
 import com.knowgauge.core.model.enums.TestStatus;
 import com.knowgauge.core.model.enums.VersionOrigin;
-import com.knowgauge.core.port.notification.InvitationMailer;
+import com.knowgauge.core.port.notification.NotificationSender;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.TestQuestionRepository;
 import com.knowgauge.core.port.repository.TestRepository;
@@ -117,7 +117,7 @@ class TenantIsolationIT {
 	@MockitoBean
 	private StorageService storage;
 	@MockitoBean
-	private InvitationMailer mailer;
+	private NotificationSender notificationSender;
 
 	@Autowired
 	private MockMvc mvc;

@@ -40,9 +40,7 @@ import com.knowgauge.core.model.enums.TestCoverageMode;
 import com.knowgauge.core.model.enums.TestDifficulty;
 import com.knowgauge.core.model.enums.TestStatus;
 import com.knowgauge.core.port.identity.IdentityProvider;
-import com.knowgauge.core.port.notification.AccessChangeMailer;
-import com.knowgauge.core.port.notification.InvitationMailer;
-import com.knowgauge.core.port.notification.TenantInvitationMailer;
+import com.knowgauge.core.port.notification.NotificationSender;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.TestRepository;
 import com.knowgauge.core.port.repository.UserRepository;
@@ -85,13 +83,9 @@ class AdminUserListIT {
 	@MockitoBean
 	private StorageService storage;
 	@MockitoBean
-	private InvitationMailer mailer;
+	private NotificationSender notificationSender;
 	@MockitoBean
 	private IdentityProvider identity;
-	@MockitoBean
-	private TenantInvitationMailer tenantMailer;
-	@MockitoBean
-	private AccessChangeMailer accessMailer;
 
 	@Autowired
 	private MockMvc mvc;

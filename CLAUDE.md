@@ -93,7 +93,7 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
 | `knowgauge-service-infra/*-repository-springdata-jpa` | Main DB: JPA entities, Spring Data repos, `*JpaRepositoryAdapter` implementing core repository ports |
 | `knowgauge-service-infra/*-vectorstore-pgvector` | Vector DB: `ChunkEmbeddingEntity`, `PgVectorStore` (native SQL sampling) |
 | `knowgauge-service-infra/*-storage-minio` | `MinIoStorageService` |
-| `knowgauge-service-infra/*-mail-springmail` | `SpringMailInvitationMailer` (invitation emails over SMTP), `SpringMailAccessChangeMailer` (changed access, KG-79) |
+| `knowgauge-service-infra/*-mail-springmail` | `SpringMailNotificationSender` (every email over SMTP) and its Mustache texts (`src/main/resources/mailtemplates`) |
 | `knowgauge-service-infra/*-identity-keycloak` | `KeycloakIdentityProvider` (creates users through Keycloak's admin API at sign-up) |
 | `knowgauge-service-infra/*-pricing-litellm` | `LiteLlmTokenPriceCatalog` (token prices and model names from LiteLLM's public price catalog) |
 | `knowgauge-service-infra/*-embedding-langchain4j-openai` | `OpenAiEmbeddingServiceImpl` |
@@ -141,6 +141,8 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
   `RolePermissions` (or `ContentScope.requireWritable` for library content). Reads stay open to every role.
 - A change to a user's access (role, status, removal, `ADMIN`, deleted workspace) publishes an `AccessChangedEvent` once
   it is complete; `AccessChangeNotifier` emails the user (KG-79).
+- **Every notification goes through `NotificationSender`** ([ADR023](docs/adr/ADR023-one-notification-port-with-email-templates.md)): a new one is a
+  `NotificationContent` record in core plus a template file in the mail module, never text in Java.
 - Translate provider errors to typed core exceptions (`Storage*`, `Embedding*`, `LlmResponseParsingException`) in
   the adapter. Resilience4j retry configs whitelist the transient types. Add HTTP mappings in
   `GlobalControllerExceptionHandler`.

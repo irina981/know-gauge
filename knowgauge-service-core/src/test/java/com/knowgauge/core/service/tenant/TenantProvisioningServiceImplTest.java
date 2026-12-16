@@ -18,14 +18,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import com.knowgauge.core.exception.MailDeliveryException;
+import com.knowgauge.core.exception.NotificationDeliveryException;
 import com.knowgauge.core.exception.TenantInvitationConflictException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.TenantInvitation;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
-import com.knowgauge.core.port.notification.TenantInvitationMailer;
-import com.knowgauge.core.port.notification.TenantInvitationMailer.TenantInvitationMail;
+import com.knowgauge.core.port.notification.Notification;
+import com.knowgauge.core.port.notification.NotificationSender;
+import com.knowgauge.core.port.notification.TenantInvitationNotification;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.TenantInvitationRepository;
 import com.knowgauge.core.service.admin.TenantAdminService;
@@ -39,7 +40,7 @@ class TenantProvisioningServiceImplTest {
 	private TenantRepository tenantRepository;
 	private TenantInvitationRepository invitationRepository;
 	private TenantSettingsService tenantSettings;
-	private TenantInvitationMailer mailer;
+	private NotificationSender notificationSender;
 	private ContentScope contentScope;
 	private TenantProvisioningServiceImpl service;
 	private final AtomicLong ids = new AtomicLong(100);
@@ -50,7 +51,7 @@ class TenantProvisioningServiceImplTest {
 		tenantRepository = mock(TenantRepository.class);
 		invitationRepository = mock(TenantInvitationRepository.class);
 		tenantSettings = mock(TenantSettingsService.class);
-		mailer = mock(TenantInvitationMailer.class);
+		notificationSender = mock(NotificationSender.class);
 		contentScope = mock(ContentScope.class);
 		when(tenantRepository.save(any())).thenAnswer(inv -> {
 			Tenant tenant = inv.getArgument(0);
@@ -75,7 +76,7 @@ class TenantProvisioningServiceImplTest {
 		properties.setLinkBaseUrl("https://app.example.com/");
 		service = new TenantProvisioningServiceImpl(
 				new TenantProvisioningTransactionalServiceImpl(tenantRepository, invitationRepository, tenantSettings),
-				mailer, properties, mock(TenantAdminService.class), contentScope);
+				notificationSender, properties, mock(TenantAdminService.class), contentScope);
 	}
 
 	@Test
@@ -93,11 +94,13 @@ class TenantProvisioningServiceImplTest {
 		assertThat(stored).extracting(TenantInvitation::getRole).containsOnly(Role.TENANT_ADMIN);
 		assertThat(stored).allSatisfy(i -> assertThat(i.getSentAt()).isNotNull());
 
-		ArgumentCaptor<TenantInvitationMail> mail = ArgumentCaptor.forClass(TenantInvitationMail.class);
-		verify(mailer, org.mockito.Mockito.times(2)).send(mail.capture());
-		assertThat(mail.getAllValues().get(0).link())
+		ArgumentCaptor<Notification> sent = ArgumentCaptor.forClass(Notification.class);
+		verify(notificationSender, org.mockito.Mockito.times(2)).send(sent.capture());
+		assertThat(sent.getAllValues().get(0).recipient()).isEqualTo("ana@example.com");
+		TenantInvitationNotification content = (TenantInvitationNotification) sent.getAllValues().get(0).content();
+		assertThat(content.link())
 				.isEqualTo("https://app.example.com/join/" + stored.get(0).getPublicToken());
-		assertThat(mail.getAllValues().get(0).personalMessage()).isEqualTo("Welcome!");
+		assertThat(content.personalMessage()).isEqualTo("Welcome!");
 		verify(tenantSettings, never()).setUnlimited(any());
 	}
 
@@ -125,12 +128,12 @@ class TenantProvisioningServiceImplTest {
 
 		verify(tenantSettings).setUnlimited(101L);
 		verify(contentScope).refreshLibraries();
-		verify(mailer, never()).send(any());
+		verify(notificationSender, never()).send(any());
 	}
 
 	@Test
 	void aFailedSendIsKeptOnTheInvitation() {
-		doThrow(new MailDeliveryException("SMTP down", null)).when(mailer).send(any());
+		doThrow(new NotificationDeliveryException("SMTP down", null)).when(notificationSender).send(any());
 
 		service.create(TenantType.PERSONAL, "Ana", List.of("ana@example.com"), null);
 
@@ -167,7 +170,7 @@ class TenantProvisioningServiceImplTest {
 
 		assertThat(result).extracting(TenantInvitation::getEmail).containsExactly("ana@example.com",
 				"marko@example.com");
-		verify(mailer, org.mockito.Mockito.times(2)).send(any()); // create + marko
+		verify(notificationSender, org.mockito.Mockito.times(2)).send(any()); // create + marko
 		assertThatThrownBy(() -> service.resend(tenantId, accepted.getId(), null))
 				.isInstanceOf(TenantInvitationConflictException.class);
 		assertThatThrownBy(() -> service.revoke(tenantId, accepted.getId()))

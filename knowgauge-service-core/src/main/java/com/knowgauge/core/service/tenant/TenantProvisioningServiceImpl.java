@@ -7,13 +7,14 @@ import java.util.Set;
 
 import org.springframework.stereotype.Service;
 
-import com.knowgauge.core.exception.MailDeliveryException;
+import com.knowgauge.core.exception.NotificationDeliveryException;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.TenantInvitation;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
-import com.knowgauge.core.port.notification.TenantInvitationMailer;
-import com.knowgauge.core.port.notification.TenantInvitationMailer.TenantInvitationMail;
+import com.knowgauge.core.port.notification.Notification;
+import com.knowgauge.core.port.notification.NotificationSender;
+import com.knowgauge.core.port.notification.TenantInvitationNotification;
 import com.knowgauge.core.service.admin.TenantAdminService;
 import com.knowgauge.core.service.content.ContentScope;
 import com.knowgauge.core.service.invitation.InvitationProperties;
@@ -35,16 +36,16 @@ public class TenantProvisioningServiceImpl implements TenantProvisioningService 
 	private static final Set<Role> TENANT_ROLES = EnumSet.of(Role.TENANT_ADMIN, Role.TENANT_USER, Role.TENANT_VIEWER);
 
 	private final TenantProvisioningTransactionalServiceImpl transactionalService;
-	private final TenantInvitationMailer mailer;
+	private final NotificationSender notificationSender;
 	private final InvitationProperties properties;
 	private final TenantAdminService tenantAdminService;
 	private final ContentScope contentScope;
 
 	public TenantProvisioningServiceImpl(TenantProvisioningTransactionalServiceImpl transactionalService,
-			TenantInvitationMailer mailer, InvitationProperties properties, TenantAdminService tenantAdminService,
+			NotificationSender notificationSender, InvitationProperties properties, TenantAdminService tenantAdminService,
 			ContentScope contentScope) {
 		this.transactionalService = transactionalService;
-		this.mailer = mailer;
+		this.notificationSender = notificationSender;
 		this.properties = properties;
 		this.tenantAdminService = tenantAdminService;
 		this.contentScope = contentScope;
@@ -146,9 +147,10 @@ public class TenantProvisioningServiceImpl implements TenantProvisioningService 
 	private TenantInvitation send(Tenant tenant, TenantInvitation invitation, String message) {
 		String error = null;
 		try {
-			mailer.send(new TenantInvitationMail(invitation.getEmail(), tenant.getName(), tenant.getType(),
-					properties.tenantLinkFor(invitation.getPublicToken()), message));
-		} catch (MailDeliveryException e) {
+			notificationSender.send(new Notification(invitation.getEmail(),
+					new TenantInvitationNotification(invitation.getEmail(), tenant.getName(), tenant.getType(),
+							properties.tenantLinkFor(invitation.getPublicToken()), message)));
+		} catch (NotificationDeliveryException e) {
 			error = e.getMessage();
 			log.warn("Tenant {} - invitation {} to {} could not be sent: {}", tenant.getId(), invitation.getId(),
 					invitation.getEmail(), error);

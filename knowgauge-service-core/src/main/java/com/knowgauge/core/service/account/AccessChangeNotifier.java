@@ -13,25 +13,26 @@ import com.knowgauge.core.model.User;
 import com.knowgauge.core.model.enums.AccessChange;
 import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.model.enums.TenantType;
-import com.knowgauge.core.port.notification.AccessChangeMailer;
-import com.knowgauge.core.port.notification.AccessChangeMailer.AccessChangeMail;
+import com.knowgauge.core.port.notification.AccessChangeNotification;
+import com.knowgauge.core.port.notification.Notification;
+import com.knowgauge.core.port.notification.NotificationSender;
 
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Emails users whose access changed (KG-79), so they don't find out from a refused request. Runs after the change
- * commits, or at once when it was published outside a transaction ({@code fallbackExecution}): mail never holds a
- * transaction open, and a failed one is only logged.
+ * Notifies users whose access changed (KG-79), so they don't find out from a refused request. Runs after the change
+ * commits, or at once when it was published outside a transaction ({@code fallbackExecution}): sending never holds a
+ * transaction open, and a failure is only logged.
  */
 @Slf4j
 @Component
 public class AccessChangeNotifier {
 
-	private final AccessChangeMailer mailer;
+	private final NotificationSender notificationSender;
 	private final String supportEmail;
 
-	public AccessChangeNotifier(AccessChangeMailer mailer, @Value("${kg.mail.support}") String supportEmail) {
-		this.mailer = mailer;
+	public AccessChangeNotifier(NotificationSender notificationSender, @Value("${kg.mail.support}") String supportEmail) {
+		this.notificationSender = notificationSender;
 		this.supportEmail = supportEmail;
 	}
 
@@ -39,15 +40,15 @@ public class AccessChangeNotifier {
 	public void onAccessChanged(AccessChangedEvent event) {
 		List<Long> userIds = event.users().stream().map(User::getId).toList();
 		try {
-			List<AccessChangeMail> mails = event.users().stream().filter(user -> isTold(user, event))
-					.map(user -> mail(user, event)).toList();
-			if (mails.isEmpty()) {
+			List<Notification> notifications = event.users().stream().filter(user -> isTold(user, event))
+					.map(user -> new Notification(user.getEmail(), content(user, event))).toList();
+			if (notifications.isEmpty()) {
 				return;
 			}
-			mailer.send(mails);
-			log.info("Access change {} of users {} - {} emails sent", event.change(), userIds, mails.size());
+			notificationSender.sendAll(notifications);
+			log.info("Access change {} of users {} - {} notified", event.change(), userIds, notifications.size());
 		} catch (RuntimeException e) {
-			log.warn("Access change {} of users {} - not every email could be sent: {}", event.change(), userIds,
+			log.warn("Access change {} of users {} - not everyone could be notified: {}", event.change(), userIds,
 					e.getMessage());
 		}
 	}
@@ -63,12 +64,12 @@ public class AccessChangeNotifier {
 		return event.change() == AccessChange.TENANT_DELETED || !isOwnChange(user, event);
 	}
 
-	private AccessChangeMail mail(User user, AccessChangedEvent event) {
+	private AccessChangeNotification content(User user, AccessChangedEvent event) {
 		Tenant tenant = event.tenant();
 		boolean ownChange = isOwnChange(user, event);
 		User admin = isAdminOfTheOrganization(event.changedBy(), tenant) ? event.changedBy() : null;
 		boolean askTheAdmin = admin != null && !ownChange && hasText(admin.getEmail());
-		return new AccessChangeMail(user.getEmail(), user.getDisplayName(), event.change(),
+		return new AccessChangeNotification(event.change(), user.getDisplayName(),
 				tenant == null ? null : tenant.getName(), tenant == null ? null : tenant.getType(), event.role(),
 				admin == null ? null : nameOf(admin), ownChange, askTheAdmin ? admin.getEmail() : supportEmail);
 	}

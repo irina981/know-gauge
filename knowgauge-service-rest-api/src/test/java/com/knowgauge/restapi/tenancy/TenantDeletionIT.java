@@ -64,10 +64,9 @@ import com.knowgauge.core.model.enums.TestDifficulty;
 import com.knowgauge.core.model.enums.TestStatus;
 import com.knowgauge.core.model.enums.VersionOrigin;
 import com.knowgauge.core.port.identity.IdentityProvider;
-import com.knowgauge.core.port.notification.AccessChangeMailer;
-import com.knowgauge.core.port.notification.AccessChangeMailer.AccessChangeMail;
-import com.knowgauge.core.port.notification.InvitationMailer;
-import com.knowgauge.core.port.notification.TenantInvitationMailer;
+import com.knowgauge.core.port.notification.AccessChangeNotification;
+import com.knowgauge.core.port.notification.Notification;
+import com.knowgauge.core.port.notification.NotificationSender;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.TestQuestionRepository;
 import com.knowgauge.core.port.repository.TestRepository;
@@ -117,13 +116,9 @@ class TenantDeletionIT {
 	@MockitoBean
 	private StorageService storage;
 	@MockitoBean
-	private InvitationMailer mailer;
+	private NotificationSender notificationSender;
 	@MockitoBean
 	private IdentityProvider identity;
-	@MockitoBean
-	private TenantInvitationMailer tenantMailer;
-	@MockitoBean
-	private AccessChangeMailer accessMailer;
 
 	@Autowired
 	private MockMvc mvc;
@@ -257,10 +252,10 @@ class TenantDeletionIT {
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE tenant_id = ? AND deleted AND updated_by = ?",
 				Integer.class, organization, ginaId)).isEqualTo(2);
 		// KG-79: both are told, at the address they had; Gina did it herself.
-		assertThat(accessMails()).extracting(AccessChangeMail::to).containsExactlyInAnyOrder(gina + "@example.com",
+		assertThat(accessNotifications()).extracting(Notification::recipient).containsExactlyInAnyOrder(gina + "@example.com",
 				hugo + "@example.com");
-		assertThat(accessMails()).allSatisfy(
-				mail -> assertThat(mail.ownChange()).isEqualTo(mail.to().equals(gina + "@example.com")));
+		assertThat(accessNotifications()).allSatisfy(
+				n -> assertThat(content(n).ownChange()).isEqualTo(n.recipient().equals(gina + "@example.com")));
 		mvc.perform(get("/api/me").with(user(hugo))).andExpect(status().isUnauthorized());
 	}
 
@@ -301,7 +296,7 @@ class TenantDeletionIT {
 		assertThat(rowsOf(faysOldTenant)).isEmpty();
 		verify(storage).delete(startsWith(faysOldTenant + "/"));
 		assertThat(users.findByExternalId(fay).orElseThrow().getTenantId()).isEqualTo(organization);
-		assertThat(accessMails()).isEmpty();
+		assertThat(accessNotifications()).isEmpty();
 		verify(identity, never()).deleteUser(anyString());
 		mvc.perform(get("/api/me").with(user(fay))).andExpect(status().isOk());
 	}
@@ -383,10 +378,10 @@ class TenantDeletionIT {
 		assertThat(users.findByExternalId(rosa)).isEmpty();
 		assertThat(jdbc.queryForObject("SELECT updated_by FROM users WHERE id = ? AND deleted",
 				Long.class, rosaId)).isEqualTo(quinnId);
-		assertThat(accessMails()).singleElement().satisfies(mail -> {
-			assertThat(mail.to()).isEqualTo(rosa + "@example.com");
-			assertThat(mail.change()).isEqualTo(AccessChange.REMOVED);
-			assertThat(mail.changedBy()).isEqualTo(quinn);
+		assertThat(accessNotifications()).singleElement().satisfies(notification -> {
+			assertThat(notification.recipient()).isEqualTo(rosa + "@example.com");
+			assertThat(content(notification).change()).isEqualTo(AccessChange.REMOVED);
+			assertThat(content(notification).changedBy()).isEqualTo(quinn);
 		});
 		before.computeIfPresent("users", (table, count) -> count - 1);
 		assertThat(rowsOf(organization)).isEqualTo(before);
@@ -419,12 +414,16 @@ class TenantDeletionIT {
 
 	// ---------------- helpers ----------------
 
-	/** The emails about changed access sent so far (KG-79). */
-	private List<AccessChangeMail> accessMails() {
+	/** The notifications about changed access sent so far (KG-79). */
+	private List<Notification> accessNotifications() {
 		@SuppressWarnings("unchecked")
-		ArgumentCaptor<List<AccessChangeMail>> mails = ArgumentCaptor.forClass(List.class);
-		verify(accessMailer, atLeast(0)).send(mails.capture());
-		return mails.getAllValues().stream().flatMap(List::stream).toList();
+		ArgumentCaptor<List<Notification>> sent = ArgumentCaptor.forClass(List.class);
+		verify(notificationSender, atLeast(0)).sendAll(sent.capture());
+		return sent.getAllValues().stream().flatMap(List::stream).toList();
+	}
+
+	private static AccessChangeNotification content(Notification notification) {
+		return (AccessChangeNotification) notification.content();
 	}
 
 	/** A topic, an ingested-looking document with an embedding, a published test with an attempt and an invitation. */

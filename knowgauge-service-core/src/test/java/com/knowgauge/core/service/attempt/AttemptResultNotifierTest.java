@@ -11,55 +11,52 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import com.knowgauge.core.exception.MailDeliveryException;
+import com.knowgauge.core.exception.NotificationDeliveryException;
 import com.knowgauge.core.model.Attempt;
 import com.knowgauge.core.model.enums.AttemptStatus;
-import com.knowgauge.core.port.notification.ResultMailer;
-import com.knowgauge.core.port.notification.ResultMailer.ResultMail;
+import com.knowgauge.core.port.notification.AttemptResultNotification;
+import com.knowgauge.core.port.notification.Notification;
+import com.knowgauge.core.port.notification.NotificationSender;
 import com.knowgauge.core.service.invitation.InvitationProperties;
 
 class AttemptResultNotifierTest {
 
-	private ResultMailer mailer;
+	private NotificationSender notificationSender;
 	private AttemptResultNotifier notifier;
 
 	@BeforeEach
 	void setUp() {
-		mailer = mock(ResultMailer.class);
+		notificationSender = mock(NotificationSender.class);
 		InvitationProperties properties = new InvitationProperties();
 		properties.setLinkBaseUrl("https://tests.example.com");
-		notifier = new AttemptResultNotifier(mailer, properties);
+		notifier = new AttemptResultNotifier(notificationSender, properties);
 	}
 
 	@Test
 	void sendsTheScoreAndTheResultsLinkToTheParticipant() {
 		notifier.onScored(new AttemptScoredEvent(scored("ana@example.com"), "Safety basics"));
 
-		ArgumentCaptor<ResultMail> mail = ArgumentCaptor.forClass(ResultMail.class);
-		verify(mailer).send(mail.capture());
-		assertThat(mail.getValue().to()).isEqualTo("ana@example.com");
-		assertThat(mail.getValue().participantName()).isEqualTo("Ana");
-		assertThat(mail.getValue().testName()).isEqualTo("Safety basics");
-		assertThat(mail.getValue().correctCount()).isEqualTo(8);
-		assertThat(mail.getValue().totalQuestions()).isEqualTo(10);
-		assertThat(mail.getValue().scorePercent()).isEqualTo(80.0);
-		assertThat(mail.getValue().resultsLink()).isEqualTo("https://tests.example.com/r/attempt-token");
+		ArgumentCaptor<Notification> sent = ArgumentCaptor.forClass(Notification.class);
+		verify(notificationSender).send(sent.capture());
+		assertThat(sent.getValue().recipient()).isEqualTo("ana@example.com");
+		assertThat(sent.getValue().content()).isEqualTo(new AttemptResultNotification("Ana", "Safety basics", 8, 10, 80.0,
+				"https://tests.example.com/r/attempt-token"));
 	}
 
 	@Test
 	void sendsNothingForAttemptsWithoutAnEmail() {
 		notifier.onScored(new AttemptScoredEvent(scored(null), "Safety basics"));
 
-		verify(mailer, never()).send(any());
+		verify(notificationSender, never()).send(any());
 	}
 
 	@Test
 	void aMailFailureIsOnlyLogged() {
-		doThrow(new MailDeliveryException("Connection refused", null)).when(mailer).send(any());
+		doThrow(new NotificationDeliveryException("Connection refused", null)).when(notificationSender).send(any());
 
 		notifier.onScored(new AttemptScoredEvent(scored("ana@example.com"), "Safety basics"));
 
-		verify(mailer).send(any());
+		verify(notificationSender).send(any());
 	}
 
 	private static Attempt scored(String email) {
