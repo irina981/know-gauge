@@ -209,6 +209,8 @@ services:
       # Interrupted generations and ingestions become FAILED after this time (ADR020)
       KG_RECOVERY_STUCK_AFTER: ${KG_RECOVERY_STUCK_AFTER:-30m}
       KG_RECOVERY_INTERVAL: ${KG_RECOVERY_INTERVAL:-10m}
+      # How long audit events are kept (ADR024)
+      KG_AUDIT_RETENTION: ${KG_AUDIT_RETENTION:-12m}
 
       # Only used in security mode fixed (no sign-in); application-prod.properties needs a value.
       KG_TENANT_ID: ${KG_TENANT_ID:-1}
