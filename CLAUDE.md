@@ -220,6 +220,10 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
     is healthy. Restart another container only when its configuration changed, and never remove volumes (`down -v`).
     An open shell may hold an old `OPENAI_API_KEY`: take it from the Windows user environment first, without printing it.
   - Not needed for changes to docs or tests only.
+- **UI changes use the existing style** (`know-gauge-ui`). Don't invent unrelated colours or styles: reuse the theme
+  (`src/app/theme.ts`), the shared components (`src/shared/components.tsx`) and what the same page already shows. A colour
+  with a meaning is exactly the one already used for it, e.g. the green of the correct answer's check mark
+  (`--mantine-color-teal-light-color`), not another shade of teal.
 - **Tenant, not workspace, in backend names.** What the UI calls a "workspace" is the backend's tenant. Classes,
   packages, methods, fields and variables say `Tenant` / `tenant` (`TenantInvitation`, `core.service.tenant`,
   `TenantController`), never `Workspace`, and so do URLs (`/api/tenant/**`), JSON fields (`tenantName`), tables,
