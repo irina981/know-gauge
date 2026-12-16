@@ -23,6 +23,8 @@ public interface DocumentRepository {
 
 	Optional<Document> findByTenantIdInAndId(Collection<Long> tenantIds, Long id);
 
+	List<Document> findByTenantIdInAndIdIn(Collection<Long> tenantIds, Collection<Long> ids);
+
 	Page<Document> findByTenantIdInAndTopicId(Collection<Long> tenantIds, Long topicId, Pageable pageable);
 
 	List<Document> findByTenantIdInAndTopicIdIn(Collection<Long> tenantIds, List<Long> topicIds);

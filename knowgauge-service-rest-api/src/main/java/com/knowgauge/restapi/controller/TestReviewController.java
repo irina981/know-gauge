@@ -103,8 +103,7 @@ public class TestReviewController implements TestReviewApi {
 
 	@Override
 	public ResponseEntity<List<TestQuestionVersionDto>> getVersions(Long testId, Long questionId) {
-		return ResponseEntity
-				.ok(reviewService.getVersions(testId, questionId).stream().map(questionMapper::toDto).toList());
+		return ResponseEntity.ok(questionMapper.toVersionDtos(reviewService.getVersions(testId, questionId)));
 	}
 
 	@Override

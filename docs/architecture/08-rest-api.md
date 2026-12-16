@@ -249,7 +249,8 @@ and `TestDto.focusQuery` returns it. Enum fields are strings, parsed case-insens
   "correctOptions": ["A"],
   "flaggedOptions": ["B"],
   "explanation": "…",
-  "sourceChunkIds": [10101, 10102]
+  "sourceChunkIds": [10101, 10102],
+  "sources": [{ "chunkId": 10101, "documentId": 12, "documentTitle": "…", "startPage": 3, "endPage": 4 }, …]
 }
 ```
 

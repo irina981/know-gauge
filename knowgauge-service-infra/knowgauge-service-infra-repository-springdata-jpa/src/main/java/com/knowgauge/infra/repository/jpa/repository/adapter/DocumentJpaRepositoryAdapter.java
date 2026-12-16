@@ -111,6 +111,11 @@ public class DocumentJpaRepositoryAdapter implements DocumentRepository {
 	}
 
 	@Override
+	public List<Document> findByTenantIdInAndIdIn(Collection<Long> tenantIds, Collection<Long> ids) {
+		return jpaRepository.findByTenantIdInAndIdIn(tenantIds, ids).stream().map(mapper::toDomain).toList();
+	}
+
+	@Override
 	public List<Document> findByTenantIdInAndTopicIdIn(Collection<Long> tenantIds, List<Long> topicIds) {
 		return jpaRepository.findByTenantIdInAndTopicIdIn(tenantIds, topicIds).stream().map(mapper::toDomain).toList();
 	}

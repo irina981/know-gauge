@@ -19,5 +19,6 @@ public record TestQuestionDto(
 		@Schema(description = "Answer key", example = "[\"A\",\"C\"]") List<String> correctOptions,
 		@Schema(description = "Letters of options flagged by the verifier", example = "[\"B\"]") List<String> flaggedOptions,
 		@Schema(description = "Short explanation for the correct answer") String explanation,
-		@Schema(description = "Chunk ids used as grounding sources", example = "[10101, 10102]") List<Long> sourceChunkIds) {
+		@Schema(description = "Chunk ids used as grounding sources", example = "[10101, 10102]") List<Long> sourceChunkIds,
+		@Schema(description = "The passages of sourceChunkIds by document and page, then any other passage a verifier's reason names") List<QuestionSourceDto> sources) {
 }

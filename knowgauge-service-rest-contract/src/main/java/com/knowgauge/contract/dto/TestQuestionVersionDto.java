@@ -21,6 +21,7 @@ public record TestQuestionVersionDto(
 		@Schema(description = "Letters of flagged options", example = "[]") List<String> flaggedOptions,
 		@Schema(description = "Explanation") String explanation,
 		@Schema(description = "Grounding chunk ids") List<Long> sourceChunkIds,
+		@Schema(description = "The passages of sourceChunkIds by document and page, then any other passage a verifier's reason names") List<QuestionSourceDto> sources,
 		@Schema(description = "Creation time (UTC)") Instant createdAt,
 		@Schema(description = "Author user id; null = system (LLM generation)") Long createdBy) {
 }

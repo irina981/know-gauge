@@ -22,6 +22,8 @@ public interface DocumentJpaRepository extends JpaRepository<DocumentEntity, Lon
 
 	Optional<DocumentEntity> findByTenantIdInAndId(Collection<Long> tenantIds, Long id);
 
+	List<DocumentEntity> findByTenantIdInAndIdIn(Collection<Long> tenantIds, Collection<Long> ids);
+
 	Page<DocumentEntity> findByTenantIdInAndTopicId(Collection<Long> tenantIds, Long topicId, Pageable pageable);
 
 	@Modifying(clearAutomatically = true, flushAutomatically = true)

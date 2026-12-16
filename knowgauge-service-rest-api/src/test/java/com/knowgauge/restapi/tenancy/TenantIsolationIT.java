@@ -50,6 +50,7 @@ import org.testcontainers.utility.DockerImageName;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.knowgauge.core.model.ChunkEmbedding;
+import com.knowgauge.core.model.DocumentChunk;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.model.TestQuestion;
@@ -65,6 +66,7 @@ import com.knowgauge.core.model.enums.TestDifficulty;
 import com.knowgauge.core.model.enums.TestStatus;
 import com.knowgauge.core.model.enums.VersionOrigin;
 import com.knowgauge.core.port.notification.NotificationSender;
+import com.knowgauge.core.port.repository.DocumentChunkRepository;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.TestQuestionRepository;
 import com.knowgauge.core.port.repository.TestRepository;
@@ -133,7 +135,11 @@ class TenantIsolationIT {
 	@Autowired
 	private TestQuestionRepository questions;
 	@Autowired
+	private DocumentChunkRepository chunks;
+	@Autowired
 	private VectorStore vectorStore;
+	@Autowired
+	private PlatformTransactionManager transactionManager;
 	@Autowired
 	@Qualifier("vectorTransactionManager")
 	private PlatformTransactionManager vectorTransactionManager;
@@ -311,6 +317,32 @@ class TenantIsolationIT {
 		}
 	}
 
+	/** A question that cites another tenant's passage (which none should) never names its document (KG-96). */
+	@Test
+	void borisQuestionNeverNamesAnasDocument() throws Exception {
+		long chunk = chunks.save(DocumentChunk.builder().tenantId(anasTenant).topicId(topic).documentId(document)
+				.documentVersion(1).ordinal(0).chunkText("Ana's text").startPage(3).endPage(4).build()).getId();
+		long anasTest = saveTest("Ana's cited test", TestStatus.GENERATED).getId();
+		long borisTest = saveTest(borisTenant, "Boris's cited test", TestStatus.GENERATED).getId();
+		try {
+			saveQuestion(anasTenant, anasTest, List.of(chunk));
+			saveQuestion(borisTenant, borisTest, List.of(chunk));
+
+			mvc.perform(get("/api/tests/" + anasTest + "/questions").with(user(ANA))).andExpect(status().isOk())
+					.andExpect(jsonPath("$[0].sources[0].documentTitle").value("Ana's document"))
+					.andExpect(jsonPath("$[0].sources[0].startPage").value(3));
+			mvc.perform(get("/api/tests/" + borisTest + "/questions").with(user(BORIS))).andExpect(status().isOk())
+					.andExpect(jsonPath("$[0].sources[0].chunkId").value(chunk))
+					.andExpect(jsonPath("$[0].sources[0].documentId").isEmpty())
+					.andExpect(jsonPath("$[0].sources[0].documentTitle").isEmpty());
+		} finally {
+			tests.deleteByTenantIdAndId(anasTenant, anasTest);
+			tests.deleteByTenantIdAndId(borisTenant, borisTest);
+			new TransactionTemplate(transactionManager).executeWithoutResult(
+					tx -> chunks.deleteByTenantIdAndDocumentIdAndDocumentVersion(anasTenant, document, 1));
+		}
+	}
+
 	/** Deleting a workspace takes no resource id of a tenant's own (ADR021): only an ADMIN names one. */
 	@Test
 	void borisCannotDeleteAnasWorkspace() throws Exception {
@@ -476,18 +508,22 @@ class TenantIsolationIT {
 	}
 
 	private TestQuestion saveQuestion(long testId) {
+		return saveQuestion(anasTenant, testId, List.of());
+	}
+
+	private TestQuestion saveQuestion(long tenant, long testId, List<Long> sourceChunkIds) {
 		TestQuestionVersion content = new TestQuestionVersion();
-		content.setTenantId(anasTenant);
+		content.setTenantId(tenant);
 		content.setVersionNo(1);
 		content.setOrigin(VersionOrigin.GENERATED);
 		content.setQuestionText("Which answer is Ana's?");
-		content.setSourceChunkIds(List.of());
+		content.setSourceChunkIds(sourceChunkIds);
 		content.setCreatedAt(Instant.now());
 		for (OptionLetter letter : OptionLetter.values()) {
 			content.addOption(TestQuestionOption.builder().letter(letter).text("Option " + letter)
 					.correct(letter == OptionLetter.A).build());
 		}
-		TestQuestion slot = TestQuestion.builder().tenantId(anasTenant).testId(testId).questionIndex(0)
+		TestQuestion slot = TestQuestion.builder().tenantId(tenant).testId(testId).questionIndex(0)
 				.status(QuestionStatus.OK).currentVersion(content).build();
 		return questions.saveNewWithInitialVersions(List.of(slot)).get(0);
 	}

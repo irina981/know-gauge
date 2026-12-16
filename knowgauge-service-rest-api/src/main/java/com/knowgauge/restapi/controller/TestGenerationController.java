@@ -69,7 +69,7 @@ public class TestGenerationController implements TestGenerationApi {
 	@Override
 	public ResponseEntity<List<TestQuestionDto>> getTestQuestionsByTestId(Long id) {
 		return testGenerationService.getQuestionsByTestId(id)
-				.map(questions -> ResponseEntity.ok(questions.stream().map(testQuestionMapper::toDto).toList()))
+				.map(questions -> ResponseEntity.ok(testQuestionMapper.toQuestionDtos(questions)))
 				.orElseGet(() -> ResponseEntity.notFound().build());
 	}
 
