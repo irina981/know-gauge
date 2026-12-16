@@ -24,7 +24,7 @@ public class AccountProperties {
 	 */
 	private List<String> adminEmails = new ArrayList<>();
 
-	boolean isAdminEmail(String email) {
+	public boolean isAdminEmail(String email) {
 		if (email == null || email.isBlank()) {
 			return false;
 		}

@@ -12,22 +12,26 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.knowgauge.core.model.UserSearch;
 import com.knowgauge.core.model.UserSummary;
+import com.knowgauge.core.model.enums.Role;
 import com.knowgauge.core.port.repository.UserRepository;
+import com.knowgauge.core.service.account.AccountProperties;
 import com.knowgauge.core.service.usage.UsagePeriod;
 
 @Service
 public class UserAdminServiceImpl implements UserAdminService {
 
 	private final UserRepository userRepository;
+	private final AccountProperties accountProperties;
 	private final Clock clock;
 
 	@Autowired
-	public UserAdminServiceImpl(UserRepository userRepository) {
-		this(userRepository, Clock.systemUTC());
+	public UserAdminServiceImpl(UserRepository userRepository, AccountProperties accountProperties) {
+		this(userRepository, accountProperties, Clock.systemUTC());
 	}
 
-	UserAdminServiceImpl(UserRepository userRepository, Clock clock) {
+	UserAdminServiceImpl(UserRepository userRepository, AccountProperties accountProperties, Clock clock) {
 		this.userRepository = userRepository;
+		this.accountProperties = accountProperties;
 		this.clock = clock;
 	}
 
@@ -43,6 +47,8 @@ public class UserAdminServiceImpl implements UserAdminService {
 		}
 		// This month (UTC), like the tenant list and the usage page.
 		UsagePeriod month = UsagePeriod.currentMonth(clock);
-		return userRepository.findUserSummaries(search, pageable, month.from(), month.to());
+		return userRepository.findUserSummaries(search, pageable, month.from(), month.to())
+				.map(user -> user.withDefaultAdmin(
+						user.roles().contains(Role.ADMIN) && accountProperties.isAdminEmail(user.email())));
 	}
 }

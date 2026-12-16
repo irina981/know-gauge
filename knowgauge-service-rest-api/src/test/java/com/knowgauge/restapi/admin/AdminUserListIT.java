@@ -147,6 +147,7 @@ class AdminUserListIT {
 		assertThat(hugoRow.get("testsThisMonth").asLong()).isEqualTo(1);
 		assertThat(hugoRow.get("tokensThisMonth").asLong()).isEqualTo(5);
 		assertThat(page.get("content").get(0).get("tokensThisMonth").asLong()).isZero();
+		assertThat(hugoRow.get("defaultAdmin").asBoolean(true)).isFalse();
 	}
 
 	@Test
@@ -160,6 +161,7 @@ class AdminUserListIT {
 		JsonNode admins = list("admin=true&size=100");
 		assertThat(names(admins)).contains(ADMIN);
 		admins.get("content").forEach(row -> assertThat(row.get("roles").toString()).contains("ADMIN"));
+		assertThat(list("search=" + ADMIN).get("content").get(0).get("defaultAdmin").asBoolean()).isTrue();
 	}
 
 	@Test
