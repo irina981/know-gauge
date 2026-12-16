@@ -76,6 +76,15 @@ class UsageServiceImplTest {
 	}
 
 	@Test
+	void theLimitOfAnotherPayingTenantIsChecked() {
+		when(settings.limits(8L)).thenReturn(new TenantLimits(100L, null, null, null, null, null));
+		when(usageRepository.tokens(8L, NOV_1, DEC_1)).thenReturn(List.of(tokens(1L, "gpt-4.1", 100, 0)));
+
+		assertThatThrownBy(() -> service.requireTokensLeft(8L)).isInstanceOf(TokenLimitReachedException.class);
+		verify(settings, never()).limits(TENANT);
+	}
+
+	@Test
 	void usageIsSplitPerUser() {
 		when(usageRepository.tokens(TENANT, NOV_1, DEC_1)).thenReturn(List.of(tokens(1L, "gpt-4.1", 600, 300),
 				tokens(1L, "text-embedding-3-small", 50, 0), tokens(2L, "gpt-4.1", 10, 5), tokens(null, "gpt-4.1", 7, 7)));

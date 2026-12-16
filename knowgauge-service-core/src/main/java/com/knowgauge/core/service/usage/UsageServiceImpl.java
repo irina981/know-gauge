@@ -59,7 +59,12 @@ public class UsageServiceImpl implements UsageService {
 	@Override
 	@Transactional(readOnly = true)
 	public void requireTokensLeft() {
-		Long tenantId = executionContext.tenantId();
+		requireTokensLeft(executionContext.tenantId());
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public void requireTokensLeft(Long tenantId) {
 		Optional<Long> limit = Optional.ofNullable(tenantSettings.limits(tenantId).monthlyTokens());
 		if (limit.isEmpty()) {
 			return;

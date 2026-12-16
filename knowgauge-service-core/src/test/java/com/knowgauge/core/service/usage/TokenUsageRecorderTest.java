@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import com.knowgauge.core.context.ExecutionContext;
+import com.knowgauge.core.model.Document;
 import com.knowgauge.core.model.TokenPrice;
 import com.knowgauge.core.model.TokenUsage;
 import com.knowgauge.core.model.TokenUsageTotal;
@@ -59,12 +60,47 @@ class TokenUsageRecorderTest {
 	void aJobsEmbeddingCountsForTheUploader() {
 		when(context.userId()).thenReturn(OptionalLong.of(ExecutionContext.SYSTEM_USER_ID));
 
-		recorder.recordEmbedding("text-embedding-3-small", 900, 5L, 11L);
+		recorder.recordDocumentEmbedding(7L, "text-embedding-3-small", 900, document(7L, 11L));
 
 		TokenUsage usage = saved();
 		assertThat(usage.userId()).isEqualTo(11L);
 		assertThat(usage.tenantId()).isEqualTo(7L);
 		assertThat(usage.costUsd()).isNull();
+	}
+
+	@Test
+	void aLibraryDocumentIsPaidByTheGivenTenant() {
+		recorder.recordDocumentEmbedding(7L, "text-embedding-3-small", 900, document(1L, 11L));
+
+		TokenUsage usage = saved();
+		assertThat(usage.tenantId()).isEqualTo(7L);
+		assertThat(usage.contentTenantId()).isEqualTo(1L);
+		assertThat(usage.userId()).isEqualTo(3L);
+		assertThat(usage.documentId()).isEqualTo(5L);
+	}
+
+	@Test
+	void aCallNobodyPaysForIsKept() {
+		when(context.userId()).thenReturn(OptionalLong.of(ExecutionContext.SYSTEM_USER_ID));
+
+		recorder.recordDocumentEmbedding(null, "gpt-4.1", 1_000, document(1L, ExecutionContext.SYSTEM_USER_ID));
+
+		TokenUsage usage = saved();
+		assertThat(usage.tenantId()).isNull();
+		assertThat(usage.userId()).isNull();
+		assertThat(usage.contentTenantId()).isEqualTo(1L);
+		assertThat(usage.costUsd()).isEqualByComparingTo("0.002");
+	}
+
+	@Test
+	void aFocusTextIsPaidByTheCurrentTenant() {
+		recorder.recordEmbedding("text-embedding-3-small", 12);
+
+		assertThat(saved().tenantId()).isEqualTo(7L);
+	}
+
+	private static Document document(Long tenantId, Long createdBy) {
+		return Document.builder().id(5L).tenantId(tenantId).createdBy(createdBy).build();
 	}
 
 	@Test

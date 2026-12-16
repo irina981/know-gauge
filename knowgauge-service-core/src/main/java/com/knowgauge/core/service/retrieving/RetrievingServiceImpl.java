@@ -187,7 +187,7 @@ public class RetrievingServiceImpl implements RetrievingService {
 		}
 		String embeddingModel = embeddingService.modelName();
 		EmbeddingService.Embedded embedded = embeddingService.embed(focusQuery);
-		tokenUsage.recordEmbedding(embeddingModel, embedded.tokens(), null, null);
+		tokenUsage.recordEmbedding(embeddingModel, embedded.tokens());
 		float[] queryEmbedding = embedded.vector();
 		int wanted = limit;
 

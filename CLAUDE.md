@@ -166,8 +166,9 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
 - Review actions (`TestReviewService`): accept fix, regenerate, manual replace, keep as is (`dismissFlags`,
   comment required, [ADR008](docs/adr/ADR008-keep-question-as-is.md)). Each writes a `TestEvent` with the
   actor. Record every LLM call through `GenerationRunRecorder` (it also writes the tokens to `token_usage`; embeddings go
-  through `TokenUsageRecorder.recordEmbedding`, [ADR019](docs/adr/ADR019-token-usage-table.md); usage and limits sum only
-  that table) and every state change through
+  through `TokenUsageRecorder`, [ADR019](docs/adr/ADR019-token-usage-table.md); usage and limits sum only that table, whose
+  `tenant_id` is the tenant that pays, never a library: `UsagePayer`,
+  [ADR022](docs/adr/ADR022-who-pays-for-tokens.md)) and every state change through
   `TestHistoryRecorder`, in the same transaction as the change.
 - Prompt templates are `{{var}}` text files in `core/src/main/resources/prompttemplates/`. For `MULTIPLE_CORRECT`
   the builder appends `-multiple-correct` to the template ID. Output "schemas" (`*-output-template.json`) are

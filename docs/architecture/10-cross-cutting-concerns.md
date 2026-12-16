@@ -64,6 +64,7 @@ first sign-in, or one an `ADMIN` created and invited them to: a `PERSONAL` tenan
   Library content can be read by everyone and changed only by an `ADMIN` (otherwise 403,
   `ReadOnlyContentException`); `TopicDto` / `DocumentDto.readOnly` reflect this. Sub-topics and documents live in
   their topic's tenant, and ingestion runs in the document's tenant (`ExecutionContext.runAs`).
+  Its tokens are paid by the tenant `UsagePayer` names, never by a library (ADR022).
   `document_sections` have no tenant column and are filtered through their document.
 - Deliberate exceptions: lookups by public token (`/api/public/**`, the token's row gives the tenant),
   `DocumentRepository.findTenantIdsByStatus`, `findIngestingSinceBefore` and `TestRepository.findCreatedSinceBefore` (jobs,

@@ -36,8 +36,13 @@ public class TokenUsageEntity {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Column(name = "tenant_id", nullable = false)
+	/** The tenant that pays, never a library; {@code null} when nobody does (ADR022). */
+	@Column(name = "tenant_id")
 	private Long tenantId;
+
+	/** The tenant of the processed document; {@code null} for calls without one. */
+	@Column(name = "content_tenant_id")
+	private Long contentTenantId;
 
 	@Column(name = "user_id")
 	private Long userId;

@@ -113,8 +113,7 @@ Some `kg.*` values can be changed at runtime on **Administration → System sett
 - **Embeddings** (read-only): the embedding model (`kg.embedding.openai.model`), the vector size
   (`kg.embedding.dimension`) checked against the catalog's `output_vector_size`, the catalog price, and the stored
   embeddings per model (`VectorStore.countByEmbeddingModel`). It is not an override: every vector belongs to the model
-  that made it and every vector query filters by model, so a change means re-ingesting all documents. Embedding
-  tokens are not counted in usage yet.
+  that made it and every vector query filters by model, so a change means re-ingesting all documents.
 
 ## Secrets and environment variables
 

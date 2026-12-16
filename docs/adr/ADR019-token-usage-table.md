@@ -15,6 +15,7 @@ model, tokens, cost at that moment, test and document.
 - **Embeddings count too**, also towards the limit: ingestion checks it first. Over the limit the document becomes `FAILED`
   (so the scheduled job does not pick it again and again) and can be processed later.
 - The user is the one who caused the call. For the scheduled ingestion it is whoever uploaded the document.
+  *Changed by ADR022 (KG-91): the tenant is the one that pays, which for a library document is the user's, never the library.*
 - The cost is stored with the prices of that moment. Calls of a model without a price store none and are priced with
   today's price once there is one.
 

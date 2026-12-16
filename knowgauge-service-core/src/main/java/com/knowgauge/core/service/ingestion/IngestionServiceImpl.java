@@ -3,6 +3,7 @@ package com.knowgauge.core.service.ingestion;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ import com.knowgauge.core.service.content.ContentScope;
 import com.knowgauge.core.service.content.DocumentService;
 import com.knowgauge.core.service.settings.TenantSettingsService;
 import com.knowgauge.core.service.usage.TokenUsageRecorder;
+import com.knowgauge.core.service.usage.UsagePayer;
 import com.knowgauge.core.service.usage.UsageService;
 
 import lombok.extern.slf4j.Slf4j;
@@ -44,16 +46,18 @@ public class IngestionServiceImpl implements IngestionService {
 	private final ContentScope contentScope;
 	private final UsageService usageService;
 	private final TokenUsageRecorder tokenUsage;
+	private final UsagePayer usagePayer;
 	private final TenantSettingsService tenantSettings;
 
 	public IngestionServiceImpl(List<DocumentParser> pageExtractionServices,
 			ChunkingService chunkingService, DocumentService documentService,
 			IngestionTransactionalServiceImpl ingestionTransactionalService, EmbeddingService embeddingService, IngestionVectorTransactionalServiceImpl ingestionVectorTransactionalService, ChunkingPolicy chunkingPolicy,
 			ExecutionContext executionContext, ContentScope contentScope, UsageService usageService,
-			TokenUsageRecorder tokenUsage, TenantSettingsService tenantSettings) {
+			TokenUsageRecorder tokenUsage, UsagePayer usagePayer, TenantSettingsService tenantSettings) {
 		this.tenantSettings = tenantSettings;
 		this.usageService = usageService;
 		this.tokenUsage = tokenUsage;
+		this.usagePayer = usagePayer;
 		this.pageExtractionServices = pageExtractionServices;
 		this.chunkingService = chunkingService;
 		this.embeddingService = embeddingService;
@@ -87,10 +91,12 @@ public class IngestionServiceImpl implements IngestionService {
 		// A library document may be read by everyone but ingested only by an application admin. The rest runs in
 		// the document's tenant, which is where its status, chunks and embeddings live.
 		contentScope.requireWritable(document.getTenantId(), "Document " + documentId);
-		executionContext.runAs(document.getTenantId(), executionContext.userId(), () -> ingestClaimed(document));
+		// Who pays is decided before that switch: never the library itself (ADR022).
+		Optional<Long> payer = usagePayer.forDocument(document);
+		executionContext.runAs(document.getTenantId(), executionContext.userId(), () -> ingestClaimed(document, payer));
 	}
 
-	private void ingestClaimed(Document document) {
+	private void ingestClaimed(Document document, Optional<Long> payer) {
 		Long documentId = document.getId();
 
 		Long tenantId = document.getTenantId();
@@ -105,10 +111,10 @@ public class IngestionServiceImpl implements IngestionService {
 		}
 		log.info("       Ingesting document {} - Status updated from {} to {}", documentId, document.getStatus(), DocumentStatus.INGESTING);
 
-		// The monthly token limit (ADR019). FAILED rather than left UPLOADED, so the scheduled job does not pick the
+		// The monthly token limit of the tenant that pays (ADR019, ADR022). FAILED rather than left UPLOADED, so the scheduled job does not pick the
 		// same documents again and again; ingesting it later works.
 		try {
-			usageService.requireTokensLeft();
+			payer.ifPresent(usageService::requireTokensLeft);
 		} catch (TokenLimitReachedException ex) {
 			ingestionTransactionalService.markFailed(documentId, ex.getMessage());
 			throw ex;
@@ -138,7 +144,7 @@ public class IngestionServiceImpl implements IngestionService {
 			log.info("   Embedding model name = {}", embeddingService.modelName());
 			EmbeddingService.Embedded embedded = embeddingService
 					.embed(chunks.stream().map(chunk -> chunk.getChunkText()).toList());
-			tokenUsage.recordEmbedding(embeddingModel, embedded.tokens(), documentId, document.getCreatedBy());
+			tokenUsage.recordDocumentEmbedding(payer.orElse(null), embeddingModel, embedded.tokens(), document);
 			List<float[]> vectors = embedded.vectors();
 			log.info("   Ingesting document {} - {} chunks embedded", documentId, chunks.size());
 			

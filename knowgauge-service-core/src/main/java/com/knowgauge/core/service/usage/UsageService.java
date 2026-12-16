@@ -21,4 +21,12 @@ public interface UsageService {
 	 * @throws com.knowgauge.core.exception.TokenLimitReachedException when the tenant used its allowance
 	 */
 	void requireTokensLeft();
+
+	/**
+	 * The same check for the tenant that pays for the work, when that may be another than the current one
+	 * ({@link UsagePayer}).
+	 *
+	 * @throws com.knowgauge.core.exception.TokenLimitReachedException when the tenant used its allowance
+	 */
+	void requireTokensLeft(Long tenantId);
 }
