@@ -45,6 +45,13 @@ Every change to a user or tenant leaves a row in `audit_events` (KG-78): who did
 - Not recorded: invitations that nobody accepted (revoked ones are deleted for good, so the log would keep the email of
   someone who never joined), names and emails taken from Keycloak, preferences and system settings.
 
+**Reading**: paged, newest first, filtered by time, actor, action, object type and object.
+- `GET /api/admin/audit-events` (`ADMIN`): every tenant's events.
+- `GET /api/tenant/audit-events` (`TENANT_ADMIN` of an organization): only its own. Changed limits are left out (only an `ADMIN`
+  sets and sees them, ADR016). An actor from outside the organization is shown as "KnowGauge administrator", and another
+  workspace a user came from or went to is not named. An `ADMIN` reads the same view of any workspace with `X-KG-Tenant`.
+- The names come from native SQL, which still sees deleted users and tenants; they are marked as deleted.
+
 **Retention**: `AuditCleanupJob` deletes events older than `kg.audit.retention` (default 12 months) once a day.
 
 ## Context

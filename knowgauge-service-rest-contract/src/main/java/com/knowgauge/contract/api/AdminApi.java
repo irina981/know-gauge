@@ -1,9 +1,11 @@
 package com.knowgauge.contract.api;
 
+import java.time.Instant;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import com.knowgauge.contract.dto.AuditEventDto;
 import com.knowgauge.contract.dto.TenantSettingDto;
 import com.knowgauge.contract.dto.TenantSettingsInput;
 import com.knowgauge.contract.dto.TenantSummaryDto;
@@ -55,6 +58,19 @@ public interface AdminApi {
 			@RequestParam(required = false) Long tenantId, @RequestParam(required = false) String role,
 			@RequestParam(required = false) Boolean admin, @RequestParam(required = false) String status,
 			@PageableDefault(size = 20, sort = "name") Pageable pageable);
+
+	@GetMapping("/api/admin/audit-events")
+	@Operation(summary = "List audit events (filtered, paged)", description = "Who created, changed or deleted a user or workspace, newest first, for 12 months (ADR024). from (inclusive) and to (exclusive) are ISO 8601 instants; actor matches the name or email of who did it, object that of the user or the name of the workspace it was done to; action is CREATE, UPDATE or DELETE; objectType is USER or TENANT (a workspace); tenantId keeps the events of one workspace. Sort by occurredAt.")
+	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Events returned"),
+			@ApiResponse(responseCode = "400", description = "Unknown action, object type or sort property"),
+			@ApiResponse(responseCode = "401", description = "Not signed in"),
+			@ApiResponse(responseCode = "403", description = "Not an ADMIN") })
+	ResponseEntity<Page<AuditEventDto>> auditEvents(@RequestParam(required = false) Instant from,
+			@RequestParam(required = false) Instant to, @RequestParam(required = false) String actor,
+			@RequestParam(required = false) String action, @RequestParam(required = false) String objectType,
+			@RequestParam(required = false) String object,
+			@RequestParam(required = false) Long tenantId,
+			@PageableDefault(size = 20, sort = "occurredAt", direction = Sort.Direction.DESC) Pageable pageable);
 
 	@PostMapping("/api/admin/users/{userId}/deactivate")
 	@Operation(summary = "Deactivate the user of a personal workspace", description = "Takes the user's access away until they are reactivated (KG-73): their requests are refused at once, also with a token issued before, and their sign-in is disabled (not deleted) with their sessions ended. Their account, roles and content stay. Only for the user of a personal workspace: an organization's tenant admins manage its users. Not yourself and not an application admin.")

@@ -47,6 +47,7 @@ import org.springframework.web.method.HandlerMethod;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.knowgauge.core.model.ChunkEmbedding;
 import com.knowgauge.core.model.Tenant;
@@ -284,6 +285,30 @@ class TenantIsolationIT {
 		mvc.perform(get("/api/tests").header("X-KG-Tenant", anasTenant).with(user(BORIS)))
 				.andExpect(status().isForbidden());
 		mvc.perform(get("/api/admin/tenants").with(user(BORIS))).andExpect(status().isForbidden());
+	}
+
+	@Test
+	void borisSeesNoAuditEventsOfAnas() throws Exception {
+		mvc.perform(get("/api/admin/audit-events").with(user(BORIS))).andExpect(status().isForbidden());
+		mvc.perform(get("/api/tenant/audit-events").header("X-KG-Tenant", anasTenant).with(user(BORIS)))
+				.andExpect(status().isForbidden());
+
+		Tenant borisWorkspace = tenants.findById(borisTenant).orElseThrow();
+		TenantType type = borisWorkspace.getType();
+		borisWorkspace.setType(TenantType.ORGANIZATION);
+		tenants.save(borisWorkspace);
+		try {
+			JsonNode events = json.readTree(mvc.perform(get("/api/tenant/audit-events?size=100").with(user(BORIS)))
+					.andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("content");
+			assertThat(events).isNotEmpty()
+					.allSatisfy(event -> assertThat(event.get("tenantId").asLong()).isEqualTo(borisTenant));
+			// Asking for another tenant by parameter changes nothing.
+			mvc.perform(get("/api/tenant/audit-events?tenantId=" + anasTenant).with(user(BORIS)))
+					.andExpect(status().isOk()).andExpect(jsonPath("$.content[0].tenantId").value(borisTenant));
+		} finally {
+			borisWorkspace.setType(type);
+			tenants.save(borisWorkspace);
+		}
 	}
 
 	/** Deleting a workspace takes no resource id of a tenant's own (ADR021): only an ADMIN names one. */

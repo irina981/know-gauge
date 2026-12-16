@@ -54,6 +54,7 @@ import com.knowgauge.core.port.repository.AuditEventRepository;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.UserRepository;
 import com.knowgauge.core.port.storage.StorageService;
+import com.knowgauge.core.service.settings.ConfigKeys;
 import com.knowgauge.core.service.settings.TenantSettingsService;
 import com.knowgauge.core.service.tenant.TenantProvisioningService;
 
@@ -294,7 +295,117 @@ class AuditEventIT {
 		assertThat(of("TENANT", tenantOf(ana))).hasSize(1);
 	}
 
+	// ---------------- reading ----------------
+
+	@Test
+	void anAdminFiltersAndPagesEveryTenantsEvents() throws Exception {
+		signIn(ADMIN);
+		long organization = organization();
+		long ana = member("ana-" + run, organization, Role.TENANT_ADMIN);
+		long ben = member("ben-" + run, organization, Role.TENANT_USER);
+		Instant start = Instant.now();
+		changeRole("ana-" + run, ben, "TENANT_VIEWER").andExpect(status().isNoContent());
+		mvc.perform(delete("/api/tenant/users/" + ben).with(user("ana-" + run))).andExpect(status().isNoContent());
+		String all = "/api/admin/audit-events?tenantId=" + organization;
+
+		JsonNode newest = page(ADMIN, all + "&size=1");
+		assertThat(newest.at("/page/totalElements").asInt()).isEqualTo(2);
+		assertThat(newest.get("content")).singleElement().satisfies(e -> {
+			assertThat(e.get("action").asText()).isEqualTo("DELETE");
+			assertThat(e.get("actorType").asText()).isEqualTo("USER");
+			assertThat(e.get("actorUserId").asLong()).isEqualTo(ana);
+			assertThat(e.get("actorName").asText()).isEqualTo("ana-" + run);
+			// The deleted user keeps their last known name.
+			assertThat(e.get("objectName").asText()).isEqualTo("ben-" + run);
+			assertThat(e.get("objectDeleted").asBoolean()).isTrue();
+			assertThat(e.get("tenantName").asText()).startsWith("Org ");
+			assertThat(e.get("changes")).isEmpty();
+		});
+		assertThat(page(ADMIN, all + "&sort=occurredAt,asc").at("/content/0/changes")).singleElement()
+				.isEqualTo(json.readTree("{\"name\":\"role\",\"label\":null,\"from\":\"TENANT_USER\",\"to\":\"TENANT_VIEWER\"}"));
+
+		assertThat(total(ADMIN, all + "&action=UPDATE")).isEqualTo(1);
+		assertThat(total(ADMIN, all + "&actor=ANA-" + run)).isEqualTo(2);
+		assertThat(total(ADMIN, all + "&actor=ben-" + run)).isZero();
+		assertThat(total(ADMIN, all + "&objectType=USER&object=ben-" + run)).isEqualTo(2);
+		assertThat(total(ADMIN, all + "&objectType=TENANT")).isZero();
+		assertThat(total(ADMIN, all + "&from=" + start + "&to=" + Instant.now().plusSeconds(60))).isEqualTo(2);
+		assertThat(total(ADMIN, all + "&to=" + start)).isZero();
+		mvc.perform(get(all + "&action=RENAME").with(user(ADMIN))).andExpect(status().isBadRequest());
+		mvc.perform(get(all + "&sort=actor").with(user(ADMIN))).andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void anOrganizationSeesNeitherLimitsNorTheAdminNorOtherWorkspaces() throws Exception {
+		long admin = signIn(ADMIN);
+		long elsewhere = organization();
+		member("ben-" + run, elsewhere, Role.TENANT_USER);
+		long organization = executionContext.callAs(tenantOf(admin), OptionalLong.of(admin), () -> provisioning
+				.create(TenantType.ORGANIZATION, "Acme " + run, List.of("ben-" + run + "@example.com"), null)).tenant()
+				.tenantId();
+		member("ana-" + run, organization, Role.TENANT_ADMIN);
+		executionContext.runAs(organization, OptionalLong.of(admin), () -> {
+			tenantSettings.setAll(organization, Map.of(TenantLimits.QUESTIONS_PER_TEST, "15"));
+			tenantSettings.setAll(organization,
+					Map.of(TenantLimits.QUESTIONS_PER_TEST, "20", ConfigKeys.QUESTION_COUNT, "7"));
+		});
+		String token = jdbc.queryForObject("SELECT public_token FROM tenant_invitations WHERE tenant_id = ?",
+				String.class, organization);
+		mvc.perform(post("/api/me/tenant-invitations/" + token + "/accept").with(user("ben-" + run)))
+				.andExpect(status().isOk());
+
+		JsonNode log = page("ana-" + run, "/api/tenant/audit-events");
+
+		// The event with only a limit is left out, and counted out.
+		assertThat(log.at("/page/totalElements").asInt()).isEqualTo(3);
+		JsonNode joined = log.at("/content/0");
+		assertThat(joined.get("actorName").asText()).isEqualTo("ben-" + run);
+		assertThat(joined.get("changes").get(1)).isEqualTo(
+				json.readTree("{\"name\":\"tenant\",\"label\":null,\"from\":null,\"to\":\"Acme " + run + "\"}"));
+		JsonNode configured = log.at("/content/1");
+		assertThat(configured.get("actorType").asText()).isEqualTo("ADMINISTRATOR");
+		assertThat(configured.get("actorName").isNull()).isTrue();
+		assertThat(configured.get("actorUserId").isNull()).isTrue();
+		assertThat(configured.get("changes")).singleElement()
+				.satisfies(c -> assertThat(c.get("name").asText()).isEqualTo(ConfigKeys.QUESTION_COUNT));
+		assertThat(log.toString()).doesNotContain(ADMIN).doesNotContain(TenantLimits.QUESTIONS_PER_TEST);
+		// Nor can the filter be used to find out who it was.
+		assertThat(total("ana-" + run, "/api/tenant/audit-events?actor=" + ADMIN)).isZero();
+
+		assertThat(total(ADMIN, "/api/admin/audit-events?tenantId=" + organization + "&actor=" + ADMIN)).isEqualTo(3);
+		mvc.perform(get("/api/admin/audit-events").with(user("ana-" + run))).andExpect(status().isForbidden());
+
+		// The organization Ben left sees that he left, not where to, and still names him.
+		member("cleo-" + run, elsewhere, Role.TENANT_ADMIN);
+		assertThat(page("cleo-" + run, "/api/tenant/audit-events").get("content")).singleElement().satisfies(e -> {
+			assertThat(e.get("actorName").asText()).isEqualTo("ben-" + run);
+			assertThat(e.at("/changes/0/from").asText()).startsWith("Org ");
+			assertThat(e.at("/changes/0/to").isNull()).isTrue();
+			assertThat(e.toString()).doesNotContain("Acme");
+		});
+	}
+
+	@Test
+	void onlyTheAdminsOfAnOrganizationReadItsEvents() throws Exception {
+		long organization = organization();
+		member("ana-" + run, organization, Role.TENANT_USER);
+		signIn("owner-" + run);
+
+		mvc.perform(get("/api/tenant/audit-events").with(user("ana-" + run))).andExpect(status().isForbidden());
+		// A personal workspace has no log of its own.
+		mvc.perform(get("/api/tenant/audit-events").with(user("owner-" + run))).andExpect(status().isForbidden());
+	}
+
 	// ---------------- helpers ----------------
+
+	private JsonNode page(String caller, String path) throws Exception {
+		return json.readTree(mvc.perform(get(path).with(user(caller))).andExpect(status().isOk()).andReturn()
+				.getResponse().getContentAsString());
+	}
+
+	private int total(String caller, String path) throws Exception {
+		return page(caller, path).at("/page/totalElements").asInt();
+	}
 
 	private List<Event> of(String type, long id) {
 		return jdbc.query("SELECT * FROM audit_events WHERE object_type = ? AND object_id = ? ORDER BY occurred_at, id",

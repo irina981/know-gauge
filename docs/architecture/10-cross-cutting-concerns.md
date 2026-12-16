@@ -124,6 +124,9 @@ and new values.
 - **A new service method that changes a user, a tenant or a tenant's settings needs `@Audited`.** It must be called through its
   bean, not from the same class. Another kind of object implements `AuditedObject` and needs an `AuditObjectType` and a
   migration for the CHECK of `audit_events`.
+- Read through `AuditLogService`: `GET /api/admin/audit-events` (all) and `GET /api/tenant/audit-events` (the own
+  organization, without limits, without naming application admins or other workspaces). A new audited value is hidden from
+  organizations until it is added to `SHOWN_TO_TENANT` in `AuditLogServiceImpl`.
 - `AuditCleanupJob` deletes events older than `kg.audit.retention` every day.
 
 ## Exceptions

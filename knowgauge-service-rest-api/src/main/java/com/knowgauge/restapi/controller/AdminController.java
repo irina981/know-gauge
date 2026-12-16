@@ -1,5 +1,6 @@
 package com.knowgauge.restapi.controller;
 
+import java.time.Instant;
 import java.util.List;
 
 import org.springframework.beans.factory.ObjectProvider;
@@ -9,10 +10,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.knowgauge.contract.api.AdminApi;
+import com.knowgauge.contract.dto.AuditEventDto;
 import com.knowgauge.contract.dto.TenantSettingDto;
 import com.knowgauge.contract.dto.TenantSettingsInput;
 import com.knowgauge.contract.dto.TenantSummaryDto;
 import com.knowgauge.contract.dto.UserSummaryDto;
+import com.knowgauge.core.model.AuditSearch;
 import com.knowgauge.core.model.TenantSearch;
 import com.knowgauge.core.model.UserSearch;
 import com.knowgauge.core.model.enums.Role;
@@ -23,10 +26,12 @@ import com.knowgauge.core.service.admin.UserAdminService;
 import com.knowgauge.core.service.account.AdminRoleService;
 import com.knowgauge.core.service.account.UserActivationService;
 import com.knowgauge.core.service.account.UserActivationService.ChangedUser;
+import com.knowgauge.core.service.audit.AuditLogService;
 import com.knowgauge.core.service.settings.SettingDefinition;
 import com.knowgauge.core.service.settings.TenantSettingsService;
 import com.knowgauge.core.service.tenant.TenantDeletionService;
 import com.knowgauge.restapi.mapper.AdminMapper;
+import com.knowgauge.restapi.mapper.AuditMapper;
 import com.knowgauge.restapi.security.AccountResolver;
 import com.knowgauge.restapi.security.Roles;
 import com.knowgauge.restapi.util.EnumParser;
@@ -46,11 +51,16 @@ public class AdminController implements AdminApi {
 	private final UserActivationService activationService;
 	private final AdminRoleService adminRoleService;
 	private final ObjectProvider<AccountResolver> accountResolver;
+	private final AuditLogService auditLog;
+	private final AuditMapper auditMapper;
 
 	public AdminController(TenantAdminService tenantAdminService, UserAdminService userAdminService,
 			TenantSettingsService tenantSettingsService, AdminMapper adminMapper,
 			TenantDeletionService deletionService, UserActivationService activationService,
-			AdminRoleService adminRoleService, ObjectProvider<AccountResolver> accountResolver) {
+			AdminRoleService adminRoleService, ObjectProvider<AccountResolver> accountResolver,
+			AuditLogService auditLog, AuditMapper auditMapper) {
+		this.auditLog = auditLog;
+		this.auditMapper = auditMapper;
 		this.activationService = activationService;
 		this.adminRoleService = adminRoleService;
 		this.tenantAdminService = tenantAdminService;
@@ -85,6 +95,13 @@ public class AdminController implements AdminApi {
 		UserSearch filter = new UserSearch(search, tenantId, EnumParser.parse(Role.class, role), admin,
 				EnumParser.parse(UserStatus.class, status));
 		return ResponseEntity.ok(userAdminService.listUsers(filter, pageable).map(adminMapper::toDto));
+	}
+
+	@Override
+	public ResponseEntity<Page<AuditEventDto>> auditEvents(Instant from, Instant to, String actor, String action,
+			String objectType, String object, Long tenantId, Pageable pageable) {
+		AuditSearch search = auditMapper.toSearch(from, to, actor, action, objectType, object, tenantId);
+		return ResponseEntity.ok(auditLog.all(search, pageable).map(auditMapper::toDto));
 	}
 
 	@Override

@@ -5,11 +5,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.knowgauge.core.context.ExecutionContext;
 import com.knowgauge.core.context.TenantViewProvider;
 import com.knowgauge.core.exception.TenantAccessDeniedException;
+import com.knowgauge.core.model.AuditSearch;
 import com.knowgauge.core.model.Tenant;
 import com.knowgauge.core.model.User;
 import com.knowgauge.core.model.UserUsage;
@@ -19,6 +22,8 @@ import com.knowgauge.core.model.enums.SettingType;
 import com.knowgauge.core.model.enums.TenantType;
 import com.knowgauge.core.port.repository.TenantRepository;
 import com.knowgauge.core.port.repository.UserRepository;
+import com.knowgauge.core.service.audit.AuditEntry;
+import com.knowgauge.core.service.audit.AuditLogService;
 import com.knowgauge.core.service.settings.TenantSettingsService;
 import com.knowgauge.core.service.usage.UsageService;
 import com.knowgauge.core.service.settings.TenantSettingsService.TenantSettingValue;
@@ -41,10 +46,13 @@ public class OrganizationTenantServiceImpl implements OrganizationTenantService 
 	private final TenantSettingsService tenantSettings;
 	private final TenantProvisioningService tenantProvisioning;
 	private final UsageService usageService;
+	private final AuditLogService auditLog;
 
 	public OrganizationTenantServiceImpl(ExecutionContext executionContext, TenantViewProvider tenantView,
 			TenantRepository tenantRepository, UserRepository userRepository, TenantSettingsService tenantSettings,
-			TenantProvisioningService tenantProvisioning, UsageService usageService) {
+			TenantProvisioningService tenantProvisioning, UsageService usageService,
+			AuditLogService auditLog) {
+		this.auditLog = auditLog;
 		this.usageService = usageService;
 		this.executionContext = executionContext;
 		this.tenantView = tenantView;
@@ -70,8 +78,13 @@ public class OrganizationTenantServiceImpl implements OrganizationTenantService 
 		return tenantProvisioning.listInvitations(requireReadable());
 	}
 
+	@Override
+	public Page<AuditEntry> auditEvents(AuditSearch search, Pageable pageable) {
+		return auditLog.ofTenant(requireReadable(), search, pageable);
+	}
+
 	/**
-	 * The tenant whose users and invitations are read: the own organization, or any workspace an admin views
+	 * The tenant whose users, invitations and audit log are read: the own organization, or any workspace an admin views
 	 * (ADR013), a personal one included.
 	 */
 	private long requireReadable() {

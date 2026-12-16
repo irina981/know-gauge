@@ -1,20 +1,25 @@
 package com.knowgauge.restapi.controller;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.knowgauge.contract.api.TenantApi;
+import com.knowgauge.contract.dto.AuditEventDto;
 import com.knowgauge.contract.dto.TenantInvitationDto;
 import com.knowgauge.contract.dto.TenantInviteInput;
 import com.knowgauge.contract.dto.TenantRoleInput;
 import com.knowgauge.contract.dto.TenantSettingDto;
 import com.knowgauge.contract.dto.TenantSettingsInput;
 import com.knowgauge.contract.dto.TenantUserDto;
+import com.knowgauge.core.model.AuditSearch;
 import com.knowgauge.core.model.User;
 import com.knowgauge.core.model.UserUsage;
 import com.knowgauge.core.model.enums.Role;
@@ -28,6 +33,7 @@ import com.knowgauge.core.service.tenant.TenantMemberRemovalService.RemovedMembe
 import com.knowgauge.core.service.tenant.TenantMemberRoleService;
 import com.knowgauge.restapi.security.AccountResolver;
 import com.knowgauge.restapi.mapper.AccountMapper;
+import com.knowgauge.restapi.mapper.AuditMapper;
 import com.knowgauge.restapi.mapper.TenantInvitationMapper;
 import com.knowgauge.restapi.security.Roles;
 import com.knowgauge.restapi.util.EnumParser;
@@ -52,11 +58,14 @@ public class TenantController implements TenantApi {
 	private final TenantMemberRoleService roleService;
 	private final UserActivationService activationService;
 	private final ObjectProvider<AccountResolver> accountResolver;
+	private final AuditMapper auditMapper;
 
 	public TenantController(OrganizationTenantService tenantService, TenantInvitationMapper tenantInvitationMapper,
 			AccountMapper accountMapper, TenantDeletionService deletionService,
 			TenantMemberRemovalService removalService, TenantMemberRoleService roleService,
-			UserActivationService activationService, ObjectProvider<AccountResolver> accountResolver) {
+			UserActivationService activationService, ObjectProvider<AccountResolver> accountResolver,
+			AuditMapper auditMapper) {
+		this.auditMapper = auditMapper;
 		this.accountMapper = accountMapper;
 		this.activationService = activationService;
 		this.removalService = removalService;
@@ -88,6 +97,13 @@ public class TenantController implements TenantApi {
 				.map(user -> toDto(user, usage.getOrDefault(user.getId(), UserUsage.none(user.getId())),
 						withAttempts.contains(user.getId())))
 				.toList());
+	}
+
+	@Override
+	public ResponseEntity<Page<AuditEventDto>> tenantAuditEvents(Instant from, Instant to, String actor, String action,
+			String objectType, String object, Pageable pageable) {
+		AuditSearch search = auditMapper.toSearch(from, to, actor, action, objectType, object, null);
+		return ResponseEntity.ok(tenantService.auditEvents(search, pageable).map(auditMapper::toDto));
 	}
 
 	@Override

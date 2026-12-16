@@ -1,7 +1,12 @@
 package com.knowgauge.contract.api;
 
+import java.time.Instant;
 import java.util.List;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,7 +14,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
+import com.knowgauge.contract.dto.AuditEventDto;
 import com.knowgauge.contract.dto.TenantInvitationDto;
 import com.knowgauge.contract.dto.TenantInviteInput;
 import com.knowgauge.contract.dto.TenantRoleInput;
@@ -36,6 +43,18 @@ public interface TenantApi {
 			@ApiResponse(responseCode = "401", description = "Not signed in"),
 			@ApiResponse(responseCode = "403", description = "Not a TENANT_ADMIN, or not an organization workspace") })
 	ResponseEntity<List<TenantUserDto>> tenantUsers();
+
+	@GetMapping("/api/tenant/audit-events")
+	@Operation(summary = "List the workspace's audit events (filtered, paged)", description = "Who added, changed or removed a user of the current organization workspace, or changed its configuration, newest first, for 12 months (ADR024). Changed limits are left out, an application admin is not named (actorType ADMINISTRATOR), and neither is another workspace a user came from or went to. from (inclusive) and to (exclusive) are ISO 8601 instants; actor matches the name or email of who did it, object that of the user or the name of the workspace it was done to; action is CREATE, UPDATE or DELETE; objectType is USER or TENANT (a workspace). Sort by occurredAt. An ADMIN reads those of any workspace with X-KG-Tenant (ADR013).")
+	@ApiResponses({ @ApiResponse(responseCode = "200", description = "Events returned"),
+			@ApiResponse(responseCode = "400", description = "Unknown action, object type or sort property"),
+			@ApiResponse(responseCode = "401", description = "Not signed in"),
+			@ApiResponse(responseCode = "403", description = "Not a TENANT_ADMIN, or not an organization workspace") })
+	ResponseEntity<Page<AuditEventDto>> tenantAuditEvents(@RequestParam(required = false) Instant from,
+			@RequestParam(required = false) Instant to, @RequestParam(required = false) String actor,
+			@RequestParam(required = false) String action, @RequestParam(required = false) String objectType,
+			@RequestParam(required = false) String object,
+			@PageableDefault(size = 20, sort = "occurredAt", direction = Sort.Direction.DESC) Pageable pageable);
 
 	@DeleteMapping("/api/tenant/users/{userId}")
 	@Operation(summary = "Remove a user from the workspace", description = "Deletes the user's account, including the sign-in, as when they leave (ADR021); their tokens are refused at once. Everything they created (topics, documents, tests) stays in the workspace. Not yourself, not the last TENANT_ADMIN, not an application admin, and not a user who created tests that have attempts (hasTestsWithAttempts).")

@@ -3,10 +3,15 @@ package com.knowgauge.core.service.tenant;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+
+import com.knowgauge.core.model.AuditSearch;
 import com.knowgauge.core.model.User;
 import com.knowgauge.core.model.UserUsage;
 import com.knowgauge.core.model.TenantInvitation;
 import com.knowgauge.core.model.enums.Role;
+import com.knowgauge.core.service.audit.AuditEntry;
 import com.knowgauge.core.service.settings.TenantSettingsService.TenantSettingValue;
 
 /**
@@ -40,6 +45,9 @@ public interface OrganizationTenantService {
 
 	/** Deletes an invitation nobody accepted yet; its link stops working. */
 	void revokeInvitation(Long invitationId);
+
+	/** The audit log of the workspace, without its limits and without naming an application admin (ADR024). */
+	Page<AuditEntry> auditEvents(AuditSearch search, Pageable pageable);
 
 	/** @return the workspace's configuration: the CONFIG settings it may have a value of its own for */
 	List<TenantSettingValue> settings();
