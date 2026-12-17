@@ -214,7 +214,7 @@ Correctness is always read from the answer key (`option.correct`); **verifier fl
 | `DEDUPE` | ✔ | ✔ | Key = normalized question + sorted normalized options (order-independent), within the batch |
 | `CORRECT_OPTIONS_CARDINALITY` | ✔ | ✔ | `SINGLE_CORRECT` → exactly 1 correct option. Otherwise ≥1 |
 | `DUPLICATE_SUGGESTIONS` |  | ✔ | Never rejects or changes anything. Logs a verifier suggestion that matches any option's text (its own included) or another suggestion. The suggestion stays visible, but `TestQuestionVersion.isFixApplicable` is false for such a question, so Accept fix is unavailable and the reviewer regenerates or edits |
-| `SHUFFLE_AND_REMAP` |  | ✔ | Shuffles the option **objects** randomly and reassigns their letters, so the answer key and flags move with the text |
+| `SHUFFLE_AND_REMAP` |  | ✔ | Shuffles the option **objects** randomly and reassigns their letters, so the answer key and flags move with the text. Option letters named in the explanation ("Option B", "B is also correct") change with them (`OptionLetterReferences`, English only) |
 | `POST_SHUFFLE_SANITY` |  | ✔ | Re-checks the structure, duplicates, bundling and count-revealing rules |
 | `MULTI_CORRECT_QUOTA` |  | ✔ | For `MULTIPLE_CORRECT`, the batch must contain at least `minMultipleCorrectQuestionsCount` questions with ≥2 correct options, **otherwise the whole batch is discarded** (counts as zero progress) |
 

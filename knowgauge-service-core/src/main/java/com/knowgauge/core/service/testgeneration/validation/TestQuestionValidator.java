@@ -502,7 +502,8 @@ public class TestQuestionValidator {
 
 	/**
 	 * Shuffles whole option objects and reassigns letters, so the answer key and
-	 * any flags move with their text. Skipped when an option is missing.
+	 * any flags move with their text, and the letters named in the explanation with
+	 * them. Skipped when an option is missing.
 	 */
 	private void shuffleOptions(TestQuestion question) {
 		OptionLetter[] letters = OptionLetter.values();
@@ -512,16 +513,20 @@ public class TestQuestionValidator {
 			if (opt == null || isBlank(opt.getText())) {
 				return;
 			}
+			opt.setLetter(letter);
 			options.add(opt);
 		}
 		Collections.shuffle(options, ThreadLocalRandom.current());
 		EnumMap<OptionLetter, TestQuestionOption> shuffled = new EnumMap<>(OptionLetter.class);
+		EnumMap<OptionLetter, OptionLetter> newLetters = new EnumMap<>(OptionLetter.class);
 		for (int i = 0; i < letters.length; i++) {
 			TestQuestionOption option = options.get(i);
+			newLetters.put(option.getLetter(), letters[i]);
 			option.setLetter(letters[i]);
 			shuffled.put(letters[i], option);
 		}
 		question.setOptions(shuffled);
+		question.setExplanation(OptionLetterReferences.remap(question.getExplanation(), newLetters));
 	}
 
 	private String optionText(TestQuestion q, OptionLetter letter) {

@@ -57,6 +57,20 @@ class TestQuestionValidatorTest {
 	}
 
 	@Test
+	void shuffleKeepsTheExplanationNamingTheSameOption() {
+		for (int i = 0; i < 20; i++) {
+			TestQuestion q = QuestionFixtures.draft(QuestionFixtures.defaultVersion());
+			q.setExplanation("Option B is also correct.");
+
+			validator.validateAndNormalize(List.of(q), singleCorrectTest, List.of(), 0,
+					TestQuestionValidator.postLlmStrategies());
+
+			OptionLetter named = OptionLetter.valueOf(q.getExplanation().substring("Option ".length(), 8));
+			assertThat(q.getOption(named).getText()).isEqualTo("HashMap");
+		}
+	}
+
+	@Test
 	void suggestionRepeatingAnExistingOptionIsKeptButFixIsNotApplicable() {
 		TestQuestionVersion v = QuestionFixtures.defaultVersion();
 		v.getOption(OptionLetter.B).flag(" treeset ", "r"); // C is "TreeSet"
