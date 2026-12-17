@@ -23,6 +23,10 @@ final class OptionLetterReferences {
 	private static final String LETTERS = LETTER + "(?:(?:\\s*,\\s*(?:and\\s+|or\\s+)?|\\s*[/&]\\s*|\\s+(?:and|or)\\s+)"
 			+ LETTER + ")*";
 
+	/** What only an option is said to be: "also correct", "another correct option", "the selected answer". */
+	private static final String VERDICT = "(?:(?:\\w+ly|also|not|both|too|the|an?|another|only|one)\\s+){0,4}"
+			+ "(?:correct|incorrect|right|wrong|true|false|valid|invalid|selected|marked|chosen|keyed|intended)\\b";
+
 	private static final Pattern REFERENCE = Pattern.compile(
 			// "Option B", "answers B and C"
 			"\\b(?i:options?|answers?|choices?|statements?|distractors?)\\s+" + LETTERS
@@ -33,8 +37,9 @@ final class OptionLetterReferences {
 					+ "|\\b(?i:marking|selecting|choosing|picking)\\s+" + LETTERS
 					// "so B is additionally correct", but not "Vitamin C is ..." or "C is a language"
 					+ "|(?:^|[.,;:(]\\s*|\\b(?i:so|and|but|or|that|because|since|while|although|only|both|if|then)\\s+)"
-					+ LETTERS + "(?=\\s+(?:is|are|was|were|would\\s+be)\\s+(?:(?:\\w+ly|also|not|both|the|too)\\s+){0,3}"
-					+ "(?:correct|incorrect|right|wrong|true|false|valid|invalid)\\b)");
+					+ LETTERS + "(?=\\s+(?:is|are|was|were|would\\s+be)\\s+" + VERDICT + ")"
+					// "making C another correct option"
+					+ "|\\b(?i:making|makes|make|leaving|leaves)\\s+" + LETTERS + "(?=\\s+(?:as\\s+)?" + VERDICT + ")");
 
 	private static final Pattern SINGLE_LETTER = Pattern.compile("\\b[A-D]\\b");
 
