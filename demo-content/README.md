@@ -10,6 +10,7 @@ Sources for the sample documents that the `local` profile uploads at startup (`D
 | `english-lessons/` | English Lessons (B1–B2) (12000) | 4 English lessons for intermediate learners with the same 4 sections each |
 | `brightline/` | *Organization Brightline Logistics* (`R__dev_workspaces.sql`, topics 2–4) | 3 procedures for **Brightline Logistics**, a fictional logistics company: the seeded organization workspace, not the shared library |
 | `java-guide/` | Programming › Java › Complete Java Guide (2500) | 12 long chapters (20 pages or more each) about Java 21, one per area; see "Complete Java Guide" below |
+| `english-course/` | English Lessons (B1–B2) › Complete English Course (12500) | 13 long chapters from VOA Learning English, one per area; see "Complete English Course" below |
 | `algorithms/` | *Not seeded for now* (was Programming › Algorithms for Coding Interviews, 5000) | 4 documents of interview algorithm patterns; every pattern has idea, when to use it, complexity, sample tasks. Sources only; see `TODO.md` 3.1 |
 | – | AI in Day-to-Day Work (11000) | 9 tutorials in 3 sub-topics, provided as PDFs only (no source folder); see "AI in Day-to-Day Work" below |
 | – | Programming › Java (2000) | 7 lessons provided as PDFs only (no source folder); see "Java" below |
@@ -236,3 +237,26 @@ chapter (checked with the embedding model).
 
 The guide belongs to the topic Java, so a test or focus on Java finds chunks of the lessons and of the guide. The counts in
 "Java" above are those of the lessons alone.
+
+## Complete English Course
+
+English Lessons (B1–B2) › Complete English Course (12500) has thirteen chapters with 368 pages, one per area. The
+text comes from the *Everyday Grammar* and *Ask a Teacher* articles of
+[VOA Learning English](https://learningenglish.voanews.com) (Voice of America). VOA's own texts are in the public domain, also
+for commercial use, and VOA asks to be named
+([terms](https://learningenglish.voanews.com/p/6861.html)). Every chapter names VOA and lists its articles at the end. Song
+lyrics, film quotes, texts of news agencies, exercises and references to the audio programmes were left out, because they
+are not VOA's or make no sense in a document.
+
+| Sub-topic | Chapters |
+|---|---|
+| Verbs (12510) | 01 Tenses, 02 Modal Verbs, 03 Conditionals and Wishes, 04 Passive and Reported Speech, 05 Gerunds and Infinitives, 06 Phrasal Verbs |
+| Words and Phrases (12520) | 07 Nouns, Articles and Quantifiers, 08 Pronouns and Agreement, 09 Adjectives and Adverbs, 10 Prepositions |
+| Sentences and Usage (12530) | 11 Clauses and Questions, 12 Confused Words, 13 Everyday Conversation |
+
+The focus suggestions of the topic follow the chapters, one each. Each one selects 25 to 40 chunks (checked
+with the embedding model), most of them mainly from their chapter. The ones on clauses and on confused words also find many
+chunks of other chapters.
+
+The course belongs to the topic English Lessons, so a test or focus on that topic finds chunks of the lessons and of the
+course. What "English Lessons" above says about the focus texts holds for the lessons alone.

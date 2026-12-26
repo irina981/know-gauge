@@ -169,7 +169,30 @@ public class DevDocumentSeeder {
 			new SeedDocument(12200L, "Lesson 2 – Work and Careers", "English Lessons - Lesson 2 Work.pdf"),
 			new SeedDocument(12300L, "Lesson 3 – Health and Lifestyle", "English Lessons - Lesson 3 Health.pdf"),
 			new SeedDocument(12400L, "Lesson 4 – Technology and the Internet",
-					"English Lessons - Lesson 4 Technology.pdf"));
+					"English Lessons - Lesson 4 Technology.pdf"),
+
+			// Complete English Course (sources in demo-content/english-course): one long chapter per area
+			new SeedDocument(12510L, "Present, Past and Future Tenses", "English Course - 01 Tenses.pdf"),
+			new SeedDocument(12510L, "Modal Verbs", "English Course - 02 Modal Verbs.pdf"),
+			new SeedDocument(12510L, "Conditionals, Wishes and the Subjunctive",
+					"English Course - 03 Conditionals and Wishes.pdf"),
+			new SeedDocument(12510L, "Passive Voice, Causatives and Reported Speech",
+					"English Course - 04 Passive and Reported Speech.pdf"),
+			new SeedDocument(12510L, "Gerunds, Infinitives and Participles",
+					"English Course - 05 Gerunds and Infinitives.pdf"),
+			new SeedDocument(12510L, "Phrasal Verbs", "English Course - 06 Phrasal Verbs.pdf"),
+			new SeedDocument(12520L, "Nouns, Articles and Quantifiers",
+					"English Course - 07 Nouns Articles Quantifiers.pdf"),
+			new SeedDocument(12520L, "Pronouns, Determiners and Subject-Verb Agreement",
+					"English Course - 08 Pronouns and Agreement.pdf"),
+			new SeedDocument(12520L, "Adjectives, Adverbs and Comparison",
+					"English Course - 09 Adjectives and Adverbs.pdf"),
+			new SeedDocument(12520L, "Prepositions", "English Course - 10 Prepositions.pdf"),
+			new SeedDocument(12530L, "Clauses, Questions and Sentence Structure",
+					"English Course - 11 Clauses and Questions.pdf"),
+			new SeedDocument(12530L, "Commonly Confused Words", "English Course - 12 Confused Words.pdf"),
+			new SeedDocument(12530L, "Everyday Conversation and Polite English",
+					"English Course - 13 Everyday Conversation.pdf"));
 
 	/** Documents of the seeded organization (sources in demo-content/brightline). */
 	private static final List<SeedDocument> ORGANIZATION_DOCUMENTS = List.of(

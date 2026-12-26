@@ -19,6 +19,8 @@
 --   (11010), Everyday AI Workflows (11020), Reliability and Governance (11030)
 -- English Lessons (B1–B2) (12000): Lesson 1 Travel (12100), Lesson 2 Work (12200), Lesson 3 Health (12300),
 --   Lesson 4 Technology (12400)
+-- └── Complete English Course (12500): thirteen long chapters, one per area, in three sub-topics: Verbs (12510), Words
+--     and Phrases (12520), Sentences and Usage (12530)
 --
 -- Every multi-document set uses the same sections in each document, so a balanced test covers all of them and a
 -- FOCUSED test on one section picks it from every document (see demo-content/README.md).
@@ -94,7 +96,12 @@ VALUES
   (12100, 12000, 1, 'Lesson 1 – Travel and Holidays', 'Travel vocabulary; present perfect and past simple', '/12000/12100', 1, 1, now(), now()),
   (12200, 12000, 1, 'Lesson 2 – Work and Careers', 'Work vocabulary; modal verbs for obligation and advice', '/12000/12200', 1, 1, now(), now()),
   (12300, 12000, 1, 'Lesson 3 – Health and Lifestyle', 'Health vocabulary; first and second conditional', '/12000/12300', 1, 1, now(), now()),
-  (12400, 12000, 1, 'Lesson 4 – Technology and the Internet', 'Technology vocabulary; the passive voice', '/12000/12400', 1, 1, now(), now())
+  (12400, 12000, 1, 'Lesson 4 – Technology and the Internet', 'Technology vocabulary; the passive voice', '/12000/12400', 1, 1, now(), now()),
+  -- Complete English Course: articles of VOA Learning English (public domain, sources in demo-content/english-course)
+  (12500, 12000, 1, 'Complete English Course', 'A complete course in thirteen chapters: English grammar, commonly confused words and everyday conversation', '/12000/12500', 1, 1, now(), now()),
+  (12510, 12500, 1, 'Verbs', 'Tenses, modal verbs, conditionals, passive and reported speech, gerunds and infinitives, phrasal verbs', '/12000/12500/12510', 1, 1, now(), now()),
+  (12520, 12500, 1, 'Words and Phrases', 'Nouns, articles and quantifiers, pronouns, adjectives and adverbs, prepositions', '/12000/12500/12520', 1, 1, now(), now()),
+  (12530, 12500, 1, 'Sentences and Usage', 'Clauses and questions, commonly confused words, everyday conversation', '/12000/12500/12530', 1, 1, now(), now())
 ON CONFLICT (id) DO UPDATE
 SET parent_id   = EXCLUDED.parent_id,
     name        = EXCLUDED.name,
@@ -103,7 +110,7 @@ SET parent_id   = EXCLUDED.parent_id,
     updated_by  = 1,
     updated_at  = now();
 
--- Display order of the root topics and of the sub-topics of Complete Java Guide. Other topics have no position and
+-- Display order of the root topics and of the sub-topics of the complete guides and courses. Other topics have no position and
 -- sort by name.
 UPDATE topics
 SET position = CASE id
@@ -116,8 +123,12 @@ SET position = CASE id
                  WHEN 2520 THEN 2   -- Collections and Functional Java
                  WHEN 2530 THEN 3   -- Concurrency and the JVM
                  WHEN 2540 THEN 4   -- Standard Library
+                 WHEN 12510 THEN 1  -- Verbs
+                 WHEN 12520 THEN 2  -- Words and Phrases
+                 WHEN 12530 THEN 3  -- Sentences and Usage
                END
-WHERE id IN (6000, 11000, 12000, 1100, 10000, 2510, 2520, 2530, 2540);
+WHERE id IN (6000, 11000, 12000, 1100, 10000, 2510, 2520, 2530, 2540,
+             12510, 12520, 12530);
 
 -- Re-parenting seed topics changes their paths. Rebuild the paths of all their descendants (including topics
 -- created by users under a seed topic) from parent_id, so path-prefix queries keep working.

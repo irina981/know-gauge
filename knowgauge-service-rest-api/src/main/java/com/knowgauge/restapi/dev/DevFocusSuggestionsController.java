@@ -74,7 +74,16 @@ public class DevFocusSuggestionsController implements DevFocusSuggestionsApi {
 			12000L, List.of("Common mistakes and their corrections", "Useful phrases for everyday situations",
 					"Present perfect and past simple",
 					"Modal verbs: must, have to, should, mustn't and don't have to",
-					"First and second conditional with if", "The passive voice"));
+					"First and second conditional with if", "The passive voice"),
+			// English Lessons › Complete English Course: one subject per chapter
+			12500L, List.of("Present, past, future and perfect tenses", "Modal verbs: can, could, should, must and would",
+					"Conditionals, wishes and the subjunctive", "Passive voice, causatives and reported speech",
+					"Gerunds, infinitives and participles", "Phrasal verbs and their meanings",
+					"Count and noncount nouns, articles and quantifiers", "Pronouns and subject-verb agreement",
+					"Adjectives, adverbs, comparatives and superlatives", "Prepositions of time, place and movement",
+					"Relative and adverb clauses, questions and word order",
+					"Commonly confused words and the difference between them",
+					"Polite requests, opinions and everyday conversation"));
 
 	@Override
 	public ResponseEntity<Map<Long, List<String>>> getFocusSuggestions() {
