@@ -9,6 +9,7 @@ Sources for the sample documents that the `local` profile uploads at startup (`D
 | `gradovi-srbije/` | Gradovi Srbije (10000) | 4 Serbian city guides (Latin script) with the same 4 sections each; real facts |
 | `english-lessons/` | English Lessons (B1–B2) (12000) | 4 English lessons for intermediate learners with the same 4 sections each |
 | `brightline/` | *Organization Brightline Logistics* (`R__dev_workspaces.sql`, topics 2–4) | 3 procedures for **Brightline Logistics**, a fictional logistics company: the seeded organization workspace, not the shared library |
+| `java-guide/` | Programming › Java › Complete Java Guide (2500) | 12 long chapters (20 pages or more each) about Java 21, one per area; see "Complete Java Guide" below |
 | `algorithms/` | *Not seeded for now* (was Programming › Algorithms for Coding Interviews, 5000) | 4 documents of interview algorithm patterns; every pattern has idea, when to use it, complexity, sample tasks. Sources only; see `TODO.md` 3.1 |
 | – | AI in Day-to-Day Work (11000) | 9 tutorials in 3 sub-topics, provided as PDFs only (no source folder); see "AI in Day-to-Day Work" below |
 | – | Programming › Java (2000) | 7 lessons provided as PDFs only (no source folder); see "Java" below |
@@ -16,7 +17,7 @@ Sources for the sample documents that the `local` profile uploads at startup (`D
 
 Both Corvane sets sit under the root topic **Corvane Systems (demo company)** (6000).
 
-All text is original and written for KnowGauge. Corvane Systems, its products, tools (TripDesk, ExpenseHub,
+All text is original and written for KnowGauge, unless its section below names another source. Corvane Systems, its products, tools (TripDesk, ExpenseHub,
 PeoplePortal, Corvane Vault and so on) and contacts are fictional. Email addresses use the reserved `.example` domain.
 Each PDF ends with a disclaimer saying so. The city guides are not about Corvane: they give general, real information,
 and their disclaimer says to check official sources.
@@ -28,7 +29,8 @@ header labels) and `disclaimer`.
 
 The documents are designed to produce good multiple-choice questions:
 
-- Keep each document short (about 3 pages), so ingestion and test generation stay fast and cheap.
+- Keep each document short (about 3 pages), so ingestion and test generation stay fast and cheap. The complete guides
+  and courses are the exception: they need enough text for many tests on the same area.
 - Prefer concrete, checkable facts: thresholds, deadlines, roles, numbered steps, do/don't lists and short examples.
 - Use values that are easy to confuse (1 hour vs 24 hours vs 72 hours, €50 vs €100 vs €150). They give the
   verifier realistic distractors to check.
@@ -53,7 +55,24 @@ appliesTo: All employees
 ```
 
 The body supports a small Markdown subset: `#`–`###` headings, paragraphs, `-` and `1.` lists, tables, `>` quotes,
-`**bold**` and `*italic*`.
+`**bold**`, `*italic*`, `` `code` `` and fenced code blocks. A block marked `output` is shown as the output of the example
+before it.
+
+### Checked Java examples
+
+Every fenced `java` block is a complete example that `CheckExamples.java` compiles as Java 21 and runs. The words after
+`java` say what must happen:
+
+| Block | Expected |
+|---|---|
+| ```` ```java ```` | Compiles and runs. An `output` block right after it must match exactly |
+| ```` ```java error ```` | Does not compile |
+| ```` ```java throws ```` | Compiles and ends with an exception |
+| ```` ```java compile ```` | Compiles, is not run |
+
+```bash
+java demo-content/CheckExamples.java demo-content/java-guide
+```
 
 ## Building the PDFs
 
@@ -64,8 +83,8 @@ Chrome (set `KG_PDF_BROWSER` or pass `--browser <path>` if neither is found in t
 node demo-content/build-pdfs.mjs
 ```
 
-Add `--set <folder>` to build only one folder, for example `--set office-guides`. The other PDFs are then left
-unchanged.
+Add `--set <folder>` to build only one folder, for example `--set office-guides`, and `--file <name.md>` for only one
+file of it. The other PDFs are then left unchanged. `--out <dir>` writes the PDFs to another folder, to look at them first.
 
 To add a document, create the Markdown file, build the PDFs and add a `SeedDocument` entry in `DevDocumentSeeder`.
 Never change the `originalFileName` of a document that is already seeded: it is the seeder's idempotency key.
@@ -198,3 +217,22 @@ Each focus text names a subject a whole test is realistically about, and selects
 | Quarkus and cloud-native Java | The Quarkus lesson (8 passages) |
 
 The generate form offers these as suggestions (`DevFocusSuggestionsController`, dev profile only).
+
+## Complete Java Guide
+
+Programming › Java › Complete Java Guide (2500) is a complete guide to Java 21, written for KnowGauge: twelve chapters
+with 282 pages, one per area, with checked examples (see "Checked Java examples"). It has enough text for many
+tests about the same area, and for learning paths with several areas.
+
+| Sub-topic | Chapters |
+|---|---|
+| Java Language (2510) | 01 Data Types and Operators, 02 Strings and Text, 03 Classes and Inheritance, 04 Interfaces, Enums and Records, 05 Exceptions |
+| Collections and Functional Java (2520) | 06 Generics, 07 Collections, 08 Lambdas and Streams |
+| Concurrency and the JVM (2530) | 09 Concurrency, 10 JVM and Memory |
+| Standard Library (2540) | 11 Date and Time, 12 Files and IO |
+
+The focus suggestions of the topic follow the chapters, one each. Each one selects 29 to 40 chunks, mostly from its
+chapter (checked with the embedding model).
+
+The guide belongs to the topic Java, so a test or focus on Java finds chunks of the lessons and of the guide. The counts in
+"Java" above are those of the lessons alone.

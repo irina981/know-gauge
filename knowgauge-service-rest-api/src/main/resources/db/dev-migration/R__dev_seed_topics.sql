@@ -6,6 +6,8 @@
 -- Five root topics (display order set by position, see the UPDATE below):
 -- Programming (1100)
 -- ├── Java (2000): seven lessons, from Java Language Fundamentals to Quarkus, directly in the topic
+-- │   └── Complete Java Guide (2500): twelve chapters of about 20 pages, one per area, in four sub-topics: Java Language
+-- │       (2510), Collections and Functional Java (2520), Concurrency and the JVM (2530), Standard Library (2540)
 -- └── System Design (3000): five lessons, from System Design Fundamentals to Reliability, Security, and
 --     Observability, directly in the topic
 -- Corvane Systems (demo company) (6000): all content about the invented company
@@ -43,6 +45,13 @@ VALUES
   (1100, NULL, 1, 'Programming', 'Software development languages and frameworks', '/1100', 1, 1, now(), now()),
   -- Java and System Design: tutorial series provided as PDFs only (no Markdown source), one document per lesson.
   (2000, 1100, 1, 'Java', 'A tutorial series in seven lessons: the language, modern Java, the JVM, concurrency, Spring, Spring Boot and Quarkus', '/1100/2000', 1, 1, now(), now()),
+  -- Complete Java Guide: much longer documents than the other sets (sources in demo-content/java-guide), so there is
+  -- enough text for many tests and for learning paths with several areas.
+  (2500, 2000, 1, 'Complete Java Guide', 'A complete guide to Java 21 in twelve chapters: the language, collections and streams, concurrency, the JVM and the standard library', '/1100/2000/2500', 1, 1, now(), now()),
+  (2510, 2500, 1, 'Java Language', 'Data types, strings, classes, interfaces, enums, records, sealed types and exceptions', '/1100/2000/2500/2510', 1, 1, now(), now()),
+  (2520, 2500, 1, 'Collections and Functional Java', 'Generics, collections, lambdas, streams and Optional', '/1100/2000/2500/2520', 1, 1, now(), now()),
+  (2530, 2500, 1, 'Concurrency and the JVM', 'Threads and concurrency, JVM memory and garbage collection', '/1100/2000/2500/2530', 1, 1, now(), now()),
+  (2540, 2500, 1, 'Standard Library', 'Date and time, files, input/output and serialization', '/1100/2000/2500/2540', 1, 1, now(), now()),
   (3000, 1100, 1, 'System Design', 'A practical tutorial series in five lessons, from fundamentals to reliability, security and observability', '/1100/3000', 1, 1, now(), now()),
 
   -- Corvane Systems (root): an invented software company. Everything below is fictional demo content.
@@ -94,7 +103,8 @@ SET parent_id   = EXCLUDED.parent_id,
     updated_by  = 1,
     updated_at  = now();
 
--- Display order of the root topics. Other topics have no position and sort by name.
+-- Display order of the root topics and of the sub-topics of Complete Java Guide. Other topics have no position and
+-- sort by name.
 UPDATE topics
 SET position = CASE id
                  WHEN 6000 THEN 1   -- Corvane Systems (demo company)
@@ -102,8 +112,12 @@ SET position = CASE id
                  WHEN 12000 THEN 3  -- English Lessons (B1–B2)
                  WHEN 1100 THEN 4   -- Programming
                  WHEN 10000 THEN 5  -- Gradovi Srbije
+                 WHEN 2510 THEN 1   -- Java Language
+                 WHEN 2520 THEN 2   -- Collections and Functional Java
+                 WHEN 2530 THEN 3   -- Concurrency and the JVM
+                 WHEN 2540 THEN 4   -- Standard Library
                END
-WHERE id IN (6000, 11000, 12000, 1100, 10000);
+WHERE id IN (6000, 11000, 12000, 1100, 10000, 2510, 2520, 2530, 2540);
 
 -- Re-parenting seed topics changes their paths. Rebuild the paths of all their descendants (including topics
 -- created by users under a seed topic) from parent_id, so path-prefix queries keep working.

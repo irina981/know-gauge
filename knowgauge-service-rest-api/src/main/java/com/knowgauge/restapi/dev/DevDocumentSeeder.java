@@ -83,6 +83,23 @@ public class DevDocumentSeeder {
 			new SeedDocument(2000L, "Quarkus Fundamentals and Architecture",
 					"Java - 07 Quarkus Fundamentals and Architecture.pdf"),
 
+			// Complete Java Guide (sources in demo-content/java-guide): one long chapter per area, in chapter order
+			new SeedDocument(2510L, "Data Types, Variables and Operators",
+					"Java Guide - 01 Data Types and Operators.pdf"),
+			new SeedDocument(2510L, "Strings, Text and Regular Expressions", "Java Guide - 02 Strings and Text.pdf"),
+			new SeedDocument(2510L, "Classes, Objects and Inheritance",
+					"Java Guide - 03 Classes and Inheritance.pdf"),
+			new SeedDocument(2510L, "Interfaces, Enums, Records and Sealed Types",
+					"Java Guide - 04 Interfaces Enums Records.pdf"),
+			new SeedDocument(2510L, "Exceptions and Error Handling", "Java Guide - 05 Exceptions.pdf"),
+			new SeedDocument(2520L, "Generics", "Java Guide - 06 Generics.pdf"),
+			new SeedDocument(2520L, "Collections", "Java Guide - 07 Collections.pdf"),
+			new SeedDocument(2520L, "Lambdas, Streams and Optional", "Java Guide - 08 Lambdas and Streams.pdf"),
+			new SeedDocument(2530L, "Threads and Concurrency", "Java Guide - 09 Concurrency.pdf"),
+			new SeedDocument(2530L, "The JVM, Memory and Garbage Collection", "Java Guide - 10 JVM and Memory.pdf"),
+			new SeedDocument(2540L, "Date and Time", "Java Guide - 11 Date and Time.pdf"),
+			new SeedDocument(2540L, "Files, Input/Output and Serialization", "Java Guide - 12 Files and IO.pdf"),
+
 			new SeedDocument(3000L, "System Design Fundamentals", "System Design - 01 System Design Fundamentals.pdf"),
 			new SeedDocument(3000L, "Scalability and Performance", "System Design - 02 Scalability and Performance.pdf"),
 			new SeedDocument(3000L, "Data Storage and Consistency",

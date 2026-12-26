@@ -31,6 +31,15 @@ public class DevFocusSuggestionsController implements DevFocusSuggestionsApi {
 					"Dependency injection and beans in Spring", "Transactions and database access",
 					"Web applications and REST endpoints",
 					"Monitoring, health checks and observability of Java services", "Quarkus and cloud-native Java"),
+			// Programming › Java › Complete Java Guide: one subject per chapter
+			2500L, List.of("Primitive types, operators, casting and numeric overflow",
+					"Strings, StringBuilder, text blocks and regular expressions",
+					"Classes, constructors, inheritance and polymorphism", "Interfaces, enums, records and sealed types",
+					"Exceptions, try-with-resources and error handling", "Generics, wildcards and type erasure",
+					"Collections: List, Set, Map and their implementations", "Functional programming with lambdas and streams",
+					"Threads, locks, executors and CompletableFuture",
+					"JVM memory, class loading and garbage collection", "Dates, times and time zones with java.time",
+					"Serialization and file input and output"),
 			// Programming › System Design: the same, 11-22 passages each
 			3000L, List.of("Scalability and performance", "Caching and load balancing",
 					"Databases: storage, replication, sharding and consistency", "Data consistency and transactions",

@@ -51,10 +51,10 @@ and the dev seed fills it again. Remove the old ones with
 The database and MinIO credentials come from `POSTGRES_*`, `KEYCLOAK_DB_*` and `MINIO_ROOT_*` (defaults
 above). The app also needs `OPENAI_API_KEY` for embeddings and test generation.
 
-With the `local` profile the app seeds a fixed topic tree (two root topics, "Programming"
-and "Employee Onboarding & Compliance"), creates the MinIO bucket and uploads the sample PDFs from
-`knowgauge-service-rest-api/src/main/resources/devdocs/` at startup. The uploads are not ingested automatically; call
-the ingestion endpoint for each document before generating tests. The onboarding policy PDFs are generated from
+With the `local` profile the app seeds a fixed topic tree, creates the MinIO bucket and uploads the sample PDFs from
+`knowgauge-service-rest-api/src/main/resources/devdocs/` at startup. `ScheduledIngestionJob` then ingests them in the
+background, a batch every few minutes (`kg.ingestion.job.*`), so on a new database it takes a while until every document is
+`INGESTED`. What the sample documents contain and how their PDFs are built is described in
 [`demo-content/`](../demo-content/README.md).
 
 ## Option 1: backing services only (run the app from the IDE)
