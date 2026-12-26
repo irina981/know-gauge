@@ -17,6 +17,8 @@
 --   Kragujevac (10400); real, well-known facts
 -- AI in Day-to-Day Work (11000): nine tutorials from basics to advanced practice in three sub-topics, AI Foundations
 --   (11010), Everyday AI Workflows (11020), Reliability and Governance (11030)
+-- └── Complete AI Course (11500): fourteen long chapters, one per area, in three sub-topics: How AI Works (11510),
+--     Building with AI (11520), Responsible AI (11530)
 -- English Lessons (B1–B2) (12000): Lesson 1 Travel (12100), Lesson 2 Work (12200), Lesson 3 Health (12300),
 --   Lesson 4 Technology (12400)
 -- └── Complete English Course (12500): thirteen long chapters, one per area, in three sub-topics: Verbs (12510), Words
@@ -90,6 +92,13 @@ VALUES
   (11020, 11000, 1, 'Everyday AI Workflows', 'Emails, meeting notes and status updates; research and learning; coding, debugging and code reviews', '/11000/11020', 1, 1, now(), now()),
   (11030, 11000, 1, 'Reliability and Governance', 'Privacy and safe use, grounding and RAG, automation, evaluation and human review', '/11000/11030', 1, 1, now(), now()),
 
+  -- Complete AI Course: UK government guidance (Open Government Licence) and Microsoft's Generative AI for Beginners (MIT),
+  -- sources in demo-content/ai-course
+  (11500, 11000, 1, 'Complete AI Course', 'A complete course in fourteen chapters: how AI works, building with AI and using it responsibly', '/11000/11500', 1, 1, now(), now()),
+  (11510, 11500, 1, 'How AI Works', 'Fields of AI, generative AI, large language models, choosing and fine-tuning models', '/11000/11500/11510', 1, 1, now(), now()),
+  (11520, 11500, 1, 'Building with AI', 'Prompt engineering, search and RAG, agents, applications, projects and case studies', '/11000/11500/11520', 1, 1, now(), now()),
+  (11530, 11500, 1, 'Responsible AI', 'Security, ethics, fairness, privacy and law, governance and assurance', '/11000/11500/11530', 1, 1, now(), now()),
+
   -- English Lessons (root; B1-B2 learners). Every lesson has the same four sections: vocabulary, grammar (one point
   -- per lesson), common mistakes, useful phrases.
   (12000, NULL, 1, 'English Lessons (B1–B2)', 'English lessons for intermediate learners: vocabulary, grammar, common mistakes and useful phrases', '/12000', 1, 1, now(), now()),
@@ -123,12 +132,15 @@ SET position = CASE id
                  WHEN 2520 THEN 2   -- Collections and Functional Java
                  WHEN 2530 THEN 3   -- Concurrency and the JVM
                  WHEN 2540 THEN 4   -- Standard Library
+                 WHEN 11510 THEN 1  -- How AI Works
+                 WHEN 11520 THEN 2  -- Building with AI
+                 WHEN 11530 THEN 3  -- Responsible AI
                  WHEN 12510 THEN 1  -- Verbs
                  WHEN 12520 THEN 2  -- Words and Phrases
                  WHEN 12530 THEN 3  -- Sentences and Usage
                END
 WHERE id IN (6000, 11000, 12000, 1100, 10000, 2510, 2520, 2530, 2540,
-             12510, 12520, 12530);
+             11510, 11520, 11530, 12510, 12520, 12530);
 
 -- Re-parenting seed topics changes their paths. Rebuild the paths of all their descendants (including topics
 -- created by users under a seed topic) from parent_id, so path-prefix queries keep working.

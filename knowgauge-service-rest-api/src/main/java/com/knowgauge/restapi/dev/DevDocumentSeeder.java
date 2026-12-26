@@ -164,6 +164,28 @@ public class DevDocumentSeeder {
 			new SeedDocument(11030L, "Reliable AI Automation and Quality Evaluation",
 					"AI at Work - 09 Automation Evaluation and Human Review.pdf"),
 
+			// Complete AI Course (sources in demo-content/ai-course): one long chapter per area, in chapter order
+			new SeedDocument(11510L, "AI Foundations", "AI Course - 01 AI Foundations.pdf"),
+			new SeedDocument(11510L, "How Generative AI and Large Language Models Work",
+					"AI Course - 02 Generative AI and LLMs.pdf"),
+			new SeedDocument(11510L, "Choosing, Fine-Tuning and Distilling Models",
+					"AI Course - 03 Models and Fine-Tuning.pdf"),
+			new SeedDocument(11520L, "Prompt Engineering", "AI Course - 04 Prompt Engineering.pdf"),
+			new SeedDocument(11520L, "Embeddings, Search and Retrieval Augmented Generation",
+					"AI Course - 05 Search and RAG.pdf"),
+			new SeedDocument(11520L, "AI Agents and Agentic Workflows", "AI Course - 06 AI Agents.pdf"),
+			new SeedDocument(11520L, "Building Generative AI Applications",
+					"AI Course - 07 Building AI Applications.pdf"),
+			new SeedDocument(11530L, "AI Security", "AI Course - 08 AI Security.pdf"),
+			new SeedDocument(11530L, "AI Ethics: Transparency, Accountability and Safety",
+					"AI Course - 09 AI Ethics.pdf"),
+			new SeedDocument(11530L, "Fairness, Bias and the Impact of AI on Society",
+					"AI Course - 10 Fairness and Society.pdf"),
+			new SeedDocument(11530L, "Data Protection, Privacy and Law for AI", "AI Course - 11 Privacy and Law.pdf"),
+			new SeedDocument(11530L, "AI Governance and Assurance", "AI Course - 12 Governance and Assurance.pdf"),
+			new SeedDocument(11520L, "Planning, Staffing and Buying AI Projects", "AI Course - 13 AI Projects.pdf"),
+			new SeedDocument(11520L, "AI in Practice: Case Studies", "AI Course - 14 AI Case Studies.pdf"),
+
 			// English Lessons (sources in demo-content/english-lessons): same four sections per lesson
 			new SeedDocument(12100L, "Lesson 1 – Travel and Holidays", "English Lessons - Lesson 1 Travel.pdf"),
 			new SeedDocument(12200L, "Lesson 2 – Work and Careers", "English Lessons - Lesson 2 Work.pdf"),

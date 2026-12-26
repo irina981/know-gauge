@@ -70,6 +70,17 @@ public class DevFocusSuggestionsController implements DevFocusSuggestionsApi {
 					"Sensitive data, privacy and prompt injection",
 					"RAG and grounding: retrieval, chunking and evaluating retrieved evidence",
 					"Evaluating AI quality: test datasets, metrics and monitoring"),
+			// AI in Day-to-Day Work › Complete AI Course: one subject per chapter
+			11500L, List.of("Fields of AI: machine learning, deep learning, computer vision and speech recognition",
+					"How language models work: tokens, encoder, decoder and output",
+					"Choosing, fine-tuning and distilling models", "Prompt engineering techniques",
+					"Embeddings, semantic search and RAG", "AI agents, their benefits and risks",
+					"Building chat and text generation applications",
+					"Security threats: prompt injection, data poisoning and data leakage",
+					"Transparency, accountability and human oversight", "Bias and fairness in AI systems",
+					"Data protection, privacy and lawful use of AI", "AI governance and assurance",
+					"Planning, staffing and buying AI projects",
+					"GOV.UK Chat, NHS and other AI projects: problem, technology and results"),
 			// English Lessons (B1–B2)
 			12000L, List.of("Common mistakes and their corrections", "Useful phrases for everyday situations",
 					"Present perfect and past simple",

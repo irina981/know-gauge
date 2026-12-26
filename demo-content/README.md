@@ -11,6 +11,7 @@ Sources for the sample documents that the `local` profile uploads at startup (`D
 | `brightline/` | *Organization Brightline Logistics* (`R__dev_workspaces.sql`, topics 2–4) | 3 procedures for **Brightline Logistics**, a fictional logistics company: the seeded organization workspace, not the shared library |
 | `java-guide/` | Programming › Java › Complete Java Guide (2500) | 12 long chapters (20 pages or more each) about Java 21, one per area; see "Complete Java Guide" below |
 | `english-course/` | English Lessons (B1–B2) › Complete English Course (12500) | 13 long chapters from VOA Learning English, one per area; see "Complete English Course" below |
+| `ai-course/` | AI in Day-to-Day Work › Complete AI Course (11500) | 14 long chapters from UK government guidance and Microsoft's course, one per area; see "Complete AI Course" below |
 | `algorithms/` | *Not seeded for now* (was Programming › Algorithms for Coding Interviews, 5000) | 4 documents of interview algorithm patterns; every pattern has idea, when to use it, complexity, sample tasks. Sources only; see `TODO.md` 3.1 |
 | – | AI in Day-to-Day Work (11000) | 9 tutorials in 3 sub-topics, provided as PDFs only (no source folder); see "AI in Day-to-Day Work" below |
 | – | Programming › Java (2000) | 7 lessons provided as PDFs only (no source folder); see "Java" below |
@@ -260,3 +261,29 @@ chunks of other chapters.
 
 The course belongs to the topic English Lessons, so a test or focus on that topic finds chunks of the lessons and of the
 course. What "English Lessons" above says about the focus texts holds for the lessons alone.
+
+## Complete AI Course
+
+AI in Day-to-Day Work › Complete AI Course (11500) has fourteen chapters with 266 pages, one per area. The text is
+selected and shortened from official sources that allow reuse, also commercially, when they are named. Every chapter names its
+license and lists its sources at the end:
+
+| Source | License |
+|---|---|
+| UK government: [AI Playbook](https://www.gov.uk/government/publications/ai-playbook-for-the-uk-government), [AI Insights](https://www.gov.uk/government/publications/ai-insights), [Data and AI Ethics Framework](https://www.gov.uk/government/publications/data-ethics-framework), [Introduction to AI assurance](https://www.gov.uk/government/publications/introduction-to-ai-assurance), [Guidelines for AI procurement](https://www.gov.uk/government/publications/guidelines-for-ai-procurement) and [guidance to civil servants](https://www.gov.uk/government/publications/guidance-to-civil-servants-on-use-of-generative-ai) | [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/), © Crown copyright |
+| Microsoft: [Generative AI for Beginners](https://github.com/microsoft/generative-ai-for-beginners) | [MIT](https://github.com/microsoft/generative-ai-for-beginners/blob/main/LICENSE), Copyright (c) Microsoft Corporation |
+
+Setup steps, exercises, long code and images of the originals were left out.
+
+| Sub-topic | Chapters |
+|---|---|
+| How AI Works (11510) | 01 AI Foundations, 02 Generative AI and LLMs, 03 Models and Fine-Tuning |
+| Building with AI (11520) | 04 Prompt Engineering, 05 Search and RAG, 06 AI Agents, 07 Building AI Applications, 13 AI Projects, 14 AI Case Studies |
+| Responsible AI (11530) | 08 AI Security, 09 AI Ethics, 10 Fairness and Society, 11 Privacy and Law, 12 Governance and Assurance |
+
+The focus suggestions of the topic follow the chapters, one each. Each one selects 23 to 40 chunks (checked
+with the embedding model). The chapters share themes, so the broad ones, e.g. on the fields of AI, find more chunks of other
+chapters than of their own.
+
+The course belongs to the topic AI in Day-to-Day Work, so a test or focus on that topic finds chunks of the tutorials and
+of the course. The counts in "AI in Day-to-Day Work" above are those of the tutorials alone.
