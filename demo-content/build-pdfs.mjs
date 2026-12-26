@@ -1,20 +1,29 @@
 // Renders the Markdown demo documents to PDF with a headless Chromium browser (Edge or Chrome).
 //
-// Usage:  node demo-content/build-pdfs.mjs [--set <folder>] [--browser "<path to msedge/chrome>"]
+// Usage:  node demo-content/build-pdfs.mjs [--set <folder>] [--file <name.md>] [--out <dir>]
+//                                          [--browser "<path to msedge/chrome>"]
 //
 // Every *.md file in a sub-folder of demo-content/ is converted. The front matter `pdf` field is the output
 // file name; PDFs are written to knowgauge-service-rest-api/src/main/resources/devdocs/.
-// Only a small Markdown subset is supported: headings, paragraphs, lists, tables, blockquotes, bold and italics.
+// Only a small Markdown subset is supported: headings, paragraphs, lists, tables, blockquotes, bold, italics,
+// `inline code` and fenced code blocks (a block marked "output" is shown as the output of the example before it).
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..');
-const outDir = join(repoRoot, 'knowgauge-service-rest-api', 'src', 'main', 'resources', 'devdocs');
+
+function option(name) {
+	const idx = process.argv.indexOf(name);
+	return idx > -1 ? process.argv[idx + 1] : undefined;
+}
+
+const outDir = option('--out') ? resolve(option('--out'))
+	: join(repoRoot, 'knowgauge-service-rest-api', 'src', 'main', 'resources', 'devdocs');
 
 const browserCandidates = [
 	process.env.KG_PDF_BROWSER,
@@ -26,8 +35,7 @@ const browserCandidates = [
 ].filter(Boolean);
 
 function findBrowser() {
-	const idx = process.argv.indexOf('--browser');
-	if (idx > -1 && process.argv[idx + 1]) return process.argv[idx + 1];
+	if (option('--browser')) return option('--browser');
 	const found = browserCandidates.find((p) => existsSync(p));
 	if (!found) throw new Error('No Chromium-based browser found. Pass --browser <path> or set KG_PDF_BROWSER.');
 	return found;
@@ -37,7 +45,18 @@ function escapeHtml(s) {
 	return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+/** Inline markup. Text in backticks is code: no other markup applies inside it, but it can be part of bold text. */
 function inline(s) {
+	const codes = [];
+	const text = s.replace(/`([^`]+)`/g, (_, code) => `\u0000${codes.push(code) - 1}\u0000`);
+	return emphasis(text).replace(/\u0000(\d+)\u0000/g, (_, n) => {
+		// a short flag such as -XX:+UseZGC stays on one line; the browser would break it after the hyphen
+		const flag = /^-\S{1,45}$/.test(codes[n]);
+		return `<code${flag ? ' class="flag"' : ''}>${escapeHtml(codes[n])}</code>`;
+	});
+}
+
+function emphasis(s) {
 	return escapeHtml(s)
 		.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
 		.replace(/(^|[^*])\*(?!\s)(.+?)\*/g, '$1<em>$2</em>');
@@ -61,6 +80,16 @@ function markdownToHtml(md) {
 	while (i < lines.length) {
 		const line = lines[i];
 		if (!line.trim()) { i++; continue; }
+
+		if (line.startsWith('```')) {
+			const code = [];
+			i++;
+			while (i < lines.length && !lines[i].startsWith('```')) { code.push(lines[i]); i++; }
+			i++;
+			const isOutput = line.slice(3).trim() === 'output';
+			out.push(`${isOutput ? '<p class="output">Output:</p>' : ''}<pre>${escapeHtml(code.join('\n'))}</pre>`);
+			continue;
+		}
 
 		const h = line.match(/^(#{1,3})\s+(.*)$/);
 		if (h) { out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); i++; continue; }
@@ -102,7 +131,7 @@ function markdownToHtml(md) {
 		}
 
 		const para = [];
-		while (i < lines.length && lines[i].trim() && !/^(#|>|\||\s*[-*]\s|\s*\d+\.\s)/.test(lines[i])) {
+		while (i < lines.length && lines[i].trim() && !/^(#|>|\||```|\s*[-*]\s|\s*\d+\.\s)/.test(lines[i])) {
 			para.push(lines[i].trim());
 			i++;
 		}
@@ -133,7 +162,7 @@ function page(meta, bodyHtml) {
 	return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><title>${escapeHtml(meta.title)}</title>
 <style>${css}</style></head><body>
 <div class="brand">${escapeHtml(meta.brand || 'Corvane Systems')}</div>
-<table class="meta">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${escapeHtml(v)}</td></tr>`).join('')}</table>
+${rows.length === 0 ? '' : `<table class="meta">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${escapeHtml(v)}</td></tr>`).join('')}</table>`}
 ${bodyHtml}
 <p class="disclaimer">${escapeHtml(meta.disclaimer || CORVANE_DISCLAIMER)}</p>
 </body></html>`;
@@ -141,9 +170,7 @@ ${bodyHtml}
 
 const browser = findBrowser();
 mkdirSync(outDir, { recursive: true });
-const workDir = join(tmpdir(), 'kg-demo-pdfs');
-rmSync(workDir, { recursive: true, force: true });
-mkdirSync(workDir, { recursive: true });
+const workDir = mkdtempSync(join(tmpdir(), 'kg-demo-pdfs-'));
 
 /** Waits until the file exists and its size stops changing, or the timeout passes. */
 function waitForFile(path, timeoutMs) {
@@ -157,16 +184,18 @@ function waitForFile(path, timeoutMs) {
 	}
 }
 
-// --set <folder> builds only that folder, so the PDFs of the other folders stay byte-for-byte unchanged.
-const setIdx = process.argv.indexOf('--set');
-const onlySet = setIdx > -1 ? process.argv[setIdx + 1] : undefined;
+// --set <folder> builds only that folder, and --file <name.md> only that file, so the other PDFs stay byte-for-byte
+// unchanged.
+const onlySet = option('--set');
+const onlyFile = option('--file');
 const sets = readdirSync(here).filter(
 	(d) => statSync(join(here, d)).isDirectory() && (!onlySet || d === onlySet),
 );
 if (onlySet && sets.length === 0) throw new Error(`No folder named '${onlySet}' in demo-content/.`);
 let count = 0;
 for (const set of sets) {
-	for (const file of readdirSync(join(here, set)).filter((f) => f.endsWith('.md')).sort()) {
+	for (const file of readdirSync(join(here, set)).filter((f) => f.endsWith('.md')
+		&& (!onlyFile || f === onlyFile)).sort()) {
 		const { meta, body } = parseFrontMatter(readFileSync(join(here, set, file), 'utf8'));
 		if (!meta.pdf) { console.warn(`skip ${set}/${file}: no 'pdf' in front matter`); continue; }
 		const htmlPath = join(workDir, file.replace(/\.md$/, '.html'));
@@ -185,5 +214,10 @@ for (const set of sets) {
 		console.log(`${set}/${file} -> ${meta.pdf}`);
 		count++;
 	}
+}
+try {
+	rmSync(workDir, { recursive: true, force: true });
+} catch {
+	// a browser process may still hold its profile; the system cleans its temp folder
 }
 console.log(`Rendered ${count} PDF(s) into ${outDir}`);
