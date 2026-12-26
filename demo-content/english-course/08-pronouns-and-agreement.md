@@ -1,7 +1,7 @@
 ---
 title: Pronouns, Determiners and Subject-Verb Agreement
-pdf: English Course - 08 Pronouns and Agreement.pdf
-brand: Complete English Course
+pdf: English Grammar - 08 Pronouns and Agreement.pdf
+brand: English Grammar and Usage
 disclaimer: Text by VOA Learning English (learningenglish.voanews.com), Voice of America, in the public domain. Selected, shortened and grouped by subject for the KnowGauge sample library.
 ---
 

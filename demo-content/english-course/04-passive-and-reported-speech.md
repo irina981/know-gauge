@@ -1,7 +1,7 @@
 ---
 title: Passive Voice, Causatives and Reported Speech
-pdf: English Course - 04 Passive and Reported Speech.pdf
-brand: Complete English Course
+pdf: English Grammar - 04 Passive and Reported Speech.pdf
+brand: English Grammar and Usage
 disclaimer: Text by VOA Learning English (learningenglish.voanews.com), Voice of America, in the public domain. Selected, shortened and grouped by subject for the KnowGauge sample library.
 ---
 

@@ -1,7 +1,7 @@
 ---
 title: Collections
-pdf: Java Guide - 07 Collections.pdf
-brand: Complete Java Guide
+pdf: Core Java - 07 Collections.pdf
+brand: Core Java
 disclaimer: Written for the KnowGauge sample library. The examples were checked with Java 21.
 ---
 

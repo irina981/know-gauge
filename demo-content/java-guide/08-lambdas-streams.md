@@ -1,7 +1,7 @@
 ---
 title: Lambdas, Streams and Optional
-pdf: Java Guide - 08 Lambdas and Streams.pdf
-brand: Complete Java Guide
+pdf: Core Java - 08 Lambdas and Streams.pdf
+brand: Core Java
 disclaimer: Written for the KnowGauge sample library. The examples were checked with Java 21.
 ---
 

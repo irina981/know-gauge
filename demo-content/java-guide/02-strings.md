@@ -1,7 +1,7 @@
 ---
 title: Strings, Text and Regular Expressions
-pdf: Java Guide - 02 Strings and Text.pdf
-brand: Complete Java Guide
+pdf: Core Java - 02 Strings and Text.pdf
+brand: Core Java
 disclaimer: Written for the KnowGauge sample library. The examples were checked with Java 21.
 ---
 

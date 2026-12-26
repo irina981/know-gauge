@@ -1,7 +1,7 @@
 ---
 title: Generics
-pdf: Java Guide - 06 Generics.pdf
-brand: Complete Java Guide
+pdf: Core Java - 06 Generics.pdf
+brand: Core Java
 disclaimer: Written for the KnowGauge sample library. The examples were checked with Java 21.
 ---
 

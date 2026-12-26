@@ -1,7 +1,7 @@
 ---
 title: Interfaces, Enums, Records and Sealed Types
-pdf: Java Guide - 04 Interfaces Enums Records.pdf
-brand: Complete Java Guide
+pdf: Core Java - 04 Interfaces Enums Records.pdf
+brand: Core Java
 disclaimer: Written for the KnowGauge sample library. The examples were checked with Java 21.
 ---
 

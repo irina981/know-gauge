@@ -1,7 +1,7 @@
 ---
 title: Nouns, Articles and Quantifiers
-pdf: English Course - 07 Nouns Articles Quantifiers.pdf
-brand: Complete English Course
+pdf: English Grammar - 07 Nouns Articles Quantifiers.pdf
+brand: English Grammar and Usage
 disclaimer: Text by VOA Learning English (learningenglish.voanews.com), Voice of America, in the public domain. Selected, shortened and grouped by subject for the KnowGauge sample library.
 ---
 

@@ -1,7 +1,7 @@
 ---
 title: Present, Past and Future Tenses
-pdf: English Course - 01 Tenses.pdf
-brand: Complete English Course
+pdf: English Grammar - 01 Tenses.pdf
+brand: English Grammar and Usage
 disclaimer: Text by VOA Learning English (learningenglish.voanews.com), Voice of America, in the public domain. Selected, shortened and grouped by subject for the KnowGauge sample library.
 ---
 

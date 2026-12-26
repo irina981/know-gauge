@@ -1,7 +1,7 @@
 ---
 title: The JVM, Memory and Garbage Collection
-pdf: Java Guide - 10 JVM and Memory.pdf
-brand: Complete Java Guide
+pdf: Core Java - 10 JVM and Memory.pdf
+brand: Core Java
 disclaimer: Written for the KnowGauge sample library. The examples were checked with Java 21.
 ---
 

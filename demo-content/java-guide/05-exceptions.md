@@ -1,7 +1,7 @@
 ---
 title: Exceptions and Error Handling
-pdf: Java Guide - 05 Exceptions.pdf
-brand: Complete Java Guide
+pdf: Core Java - 05 Exceptions.pdf
+brand: Core Java
 disclaimer: Written for the KnowGauge sample library. The examples were checked with Java 21.
 ---
 

@@ -1,7 +1,7 @@
 ---
 title: Threads and Concurrency
-pdf: Java Guide - 09 Concurrency.pdf
-brand: Complete Java Guide
+pdf: Core Java - 09 Concurrency.pdf
+brand: Core Java
 disclaimer: Written for the KnowGauge sample library. The examples were checked with Java 21.
 ---
 

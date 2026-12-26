@@ -1,7 +1,7 @@
 ---
 title: Modal Verbs
-pdf: English Course - 02 Modal Verbs.pdf
-brand: Complete English Course
+pdf: English Grammar - 02 Modal Verbs.pdf
+brand: English Grammar and Usage
 disclaimer: Text by VOA Learning English (learningenglish.voanews.com), Voice of America, in the public domain. Selected, shortened and grouped by subject for the KnowGauge sample library.
 ---
 

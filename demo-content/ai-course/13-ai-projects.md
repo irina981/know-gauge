@@ -1,7 +1,7 @@
 ---
 title: Planning, Staffing and Buying AI Projects
-pdf: AI Course - 13 AI Projects.pdf
-brand: Complete AI Course
+pdf: Generative AI - 13 AI Projects.pdf
+brand: Generative and Responsible AI
 disclaimer: Selected and shortened for the KnowGauge sample library. Contains public sector information licensed under the Open Government Licence v3.0 (nationalarchives.gov.uk/doc/open-government-licence/version/3), © Crown copyright.
 ---
 

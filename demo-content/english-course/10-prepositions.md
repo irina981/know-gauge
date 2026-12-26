@@ -1,7 +1,7 @@
 ---
 title: Prepositions
-pdf: English Course - 10 Prepositions.pdf
-brand: Complete English Course
+pdf: English Grammar - 10 Prepositions.pdf
+brand: English Grammar and Usage
 disclaimer: Text by VOA Learning English (learningenglish.voanews.com), Voice of America, in the public domain. Selected, shortened and grouped by subject for the KnowGauge sample library.
 ---
 

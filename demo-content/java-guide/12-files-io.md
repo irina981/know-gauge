@@ -1,7 +1,7 @@
 ---
 title: Files, Input/Output and Serialization
-pdf: Java Guide - 12 Files and IO.pdf
-brand: Complete Java Guide
+pdf: Core Java - 12 Files and IO.pdf
+brand: Core Java
 disclaimer: Written for the KnowGauge sample library. The examples were checked with Java 21.
 ---
 

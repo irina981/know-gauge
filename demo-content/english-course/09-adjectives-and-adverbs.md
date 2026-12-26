@@ -1,7 +1,7 @@
 ---
 title: Adjectives, Adverbs and Comparison
-pdf: English Course - 09 Adjectives and Adverbs.pdf
-brand: Complete English Course
+pdf: English Grammar - 09 Adjectives and Adverbs.pdf
+brand: English Grammar and Usage
 disclaimer: Text by VOA Learning English (learningenglish.voanews.com), Voice of America, in the public domain. Selected, shortened and grouped by subject for the KnowGauge sample library.
 ---
 

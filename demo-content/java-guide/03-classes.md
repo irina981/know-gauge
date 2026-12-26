@@ -1,7 +1,7 @@
 ---
 title: Classes, Objects and Inheritance
-pdf: Java Guide - 03 Classes and Inheritance.pdf
-brand: Complete Java Guide
+pdf: Core Java - 03 Classes and Inheritance.pdf
+brand: Core Java
 disclaimer: Written for the KnowGauge sample library. The examples were checked with Java 21.
 ---
 

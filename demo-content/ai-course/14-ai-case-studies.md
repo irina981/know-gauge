@@ -1,7 +1,7 @@
 ---
 title: AI in Practice: Case Studies
-pdf: AI Course - 14 AI Case Studies.pdf
-brand: Complete AI Course
+pdf: Generative AI - 14 AI Case Studies.pdf
+brand: Generative and Responsible AI
 disclaimer: Selected and shortened for the KnowGauge sample library. Contains public sector information licensed under the Open Government Licence v3.0 (nationalarchives.gov.uk/doc/open-government-licence/version/3), © Crown copyright.
 ---
 

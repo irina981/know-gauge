@@ -1,7 +1,7 @@
 ---
 title: Date and Time
-pdf: Java Guide - 11 Date and Time.pdf
-brand: Complete Java Guide
+pdf: Core Java - 11 Date and Time.pdf
+brand: Core Java
 disclaimer: Written for the KnowGauge sample library. The examples were checked with Java 21.
 ---
 

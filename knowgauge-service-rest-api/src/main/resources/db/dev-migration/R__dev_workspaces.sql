@@ -4,7 +4,7 @@
 -- local-development/keycloak/knowgauge-users-0.json.
 --
 -- Ids are sequential: tenants 2-4 (after the library, 1), users 1-5 (after the system user, 0), topics 1-8 (below the
--- library's, 1100 up). The sequences are moved past them at the end, so rows created later (sign-in, the UI) come
+-- library's, 2500 up). The sequences are moved past them at the end, so rows created later (sign-in, the UI) come
 -- after. They assume a fresh database: reset the local one after changing them.
 INSERT INTO tenants (id, type, name, owner_user_id)
 VALUES (2, 'ORGANIZATION', 'Brightline Logistics', NULL),

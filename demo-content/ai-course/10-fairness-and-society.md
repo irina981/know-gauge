@@ -1,7 +1,7 @@
 ---
 title: Fairness, Bias and the Impact of AI on Society
-pdf: AI Course - 10 Fairness and Society.pdf
-brand: Complete AI Course
+pdf: Generative AI - 10 Fairness and Society.pdf
+brand: Generative and Responsible AI
 disclaimer: Selected and shortened for the KnowGauge sample library. Contains public sector information licensed under the Open Government Licence v3.0 (nationalarchives.gov.uk/doc/open-government-licence/version/3), © Crown copyright.
 ---
 

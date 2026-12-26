@@ -69,45 +69,22 @@ public class DevDocumentSeeder {
 	}
 
 	private static final List<SeedDocument> SEED_DOCUMENTS = List.of(
-			// Programming › Java and › System Design: tutorial series provided as PDFs (no Markdown source), the
-			// lessons directly in the topic. Listed in lesson order, which is also the order they are shown in.
-			new SeedDocument(2000L, "Java Language Fundamentals", "Java - 01 Java Language Fundamentals.pdf"),
-			new SeedDocument(2000L, "Modern Java: Streams, Records, Optionals",
-					"Java - 02 Modern Java Streams Records Optionals.pdf"),
-			new SeedDocument(2000L, "JVM Memory and Garbage Collection",
-					"Java - 03 JVM Memory and Garbage Collection.pdf"),
-			new SeedDocument(2000L, "Processes, Threads, and Java Concurrency",
-					"Java - 04 Processes Threads and Java Concurrency.pdf"),
-			new SeedDocument(2000L, "Spring Framework Fundamentals", "Java - 05 Spring Framework Fundamentals.pdf"),
-			new SeedDocument(2000L, "Spring Boot Practical Guide", "Java - 06 Spring Boot Practical Guide.pdf"),
-			new SeedDocument(2000L, "Quarkus Fundamentals and Architecture",
-					"Java - 07 Quarkus Fundamentals and Architecture.pdf"),
-
-			// Complete Java Guide (sources in demo-content/java-guide): one long chapter per area, in chapter order
+			// Core Java (sources in demo-content/java-guide): one long chapter per area, in chapter order
 			new SeedDocument(2510L, "Data Types, Variables and Operators",
-					"Java Guide - 01 Data Types and Operators.pdf"),
-			new SeedDocument(2510L, "Strings, Text and Regular Expressions", "Java Guide - 02 Strings and Text.pdf"),
+					"Core Java - 01 Data Types and Operators.pdf"),
+			new SeedDocument(2510L, "Strings, Text and Regular Expressions", "Core Java - 02 Strings and Text.pdf"),
 			new SeedDocument(2510L, "Classes, Objects and Inheritance",
-					"Java Guide - 03 Classes and Inheritance.pdf"),
+					"Core Java - 03 Classes and Inheritance.pdf"),
 			new SeedDocument(2510L, "Interfaces, Enums, Records and Sealed Types",
-					"Java Guide - 04 Interfaces Enums Records.pdf"),
-			new SeedDocument(2510L, "Exceptions and Error Handling", "Java Guide - 05 Exceptions.pdf"),
-			new SeedDocument(2520L, "Generics", "Java Guide - 06 Generics.pdf"),
-			new SeedDocument(2520L, "Collections", "Java Guide - 07 Collections.pdf"),
-			new SeedDocument(2520L, "Lambdas, Streams and Optional", "Java Guide - 08 Lambdas and Streams.pdf"),
-			new SeedDocument(2530L, "Threads and Concurrency", "Java Guide - 09 Concurrency.pdf"),
-			new SeedDocument(2530L, "The JVM, Memory and Garbage Collection", "Java Guide - 10 JVM and Memory.pdf"),
-			new SeedDocument(2540L, "Date and Time", "Java Guide - 11 Date and Time.pdf"),
-			new SeedDocument(2540L, "Files, Input/Output and Serialization", "Java Guide - 12 Files and IO.pdf"),
-
-			new SeedDocument(3000L, "System Design Fundamentals", "System Design - 01 System Design Fundamentals.pdf"),
-			new SeedDocument(3000L, "Scalability and Performance", "System Design - 02 Scalability and Performance.pdf"),
-			new SeedDocument(3000L, "Data Storage and Consistency",
-					"System Design - 03 Data Storage and Consistency.pdf"),
-			new SeedDocument(3000L, "Distributed Systems and Messaging",
-					"System Design - 04 Distributed Systems and Messaging.pdf"),
-			new SeedDocument(3000L, "Reliability, Security, and Observability",
-					"System Design - 05 Reliability Security and Observability.pdf"),
+					"Core Java - 04 Interfaces Enums Records.pdf"),
+			new SeedDocument(2510L, "Exceptions and Error Handling", "Core Java - 05 Exceptions.pdf"),
+			new SeedDocument(2520L, "Generics", "Core Java - 06 Generics.pdf"),
+			new SeedDocument(2520L, "Collections", "Core Java - 07 Collections.pdf"),
+			new SeedDocument(2520L, "Lambdas, Streams and Optional", "Core Java - 08 Lambdas and Streams.pdf"),
+			new SeedDocument(2530L, "Threads and Concurrency", "Core Java - 09 Concurrency.pdf"),
+			new SeedDocument(2530L, "The JVM, Memory and Garbage Collection", "Core Java - 10 JVM and Memory.pdf"),
+			new SeedDocument(2540L, "Date and Time", "Core Java - 11 Date and Time.pdf"),
+			new SeedDocument(2540L, "Files, Input/Output and Serialization", "Core Java - 12 Files and IO.pdf"),
 
 			// Employee Onboarding & Compliance (fictional company; sources in demo-content/employee-onboarding)
 			new SeedDocument(7100L, "Code of Conduct", "Corvane - Code of Conduct.pdf"),
@@ -139,82 +116,50 @@ public class DevDocumentSeeder {
 			new SeedDocument(9200L, "Lisbon Office Guide", "Corvane - Lisbon Office Guide.pdf"),
 			new SeedDocument(9300L, "Kraków Office Guide", "Corvane - Krakow Office Guide.pdf"),
 
-			// Gradovi Srbije (Serbian, sources in demo-content/gradovi-srbije): same four sections per city
-			new SeedDocument(10100L, "Beograd – vodič kroz grad", "Gradovi Srbije - Beograd.pdf"),
-			new SeedDocument(10200L, "Novi Sad – vodič kroz grad", "Gradovi Srbije - Novi Sad.pdf"),
-			new SeedDocument(10300L, "Niš – vodič kroz grad", "Gradovi Srbije - Nis.pdf"),
-			new SeedDocument(10400L, "Kragujevac – vodič kroz grad", "Gradovi Srbije - Kragujevac.pdf"),
-
-			// AI in Day-to-Day Work: nine tutorials provided as PDFs (no Markdown source), three per sub-topic, in order
-			new SeedDocument(11010L, "AI at Work: Capabilities and Limits", "AI at Work - 01 What AI Can and Cannot Do.pdf"),
-			new SeedDocument(11010L, "Prompting: From Vague Requests to Useful Outputs",
-					"AI at Work - 02 Prompting for Useful Results.pdf"),
-			new SeedDocument(11010L, "AI Tools, Context, and Human Oversight",
-					"AI at Work - 03 AI Tools and Workflow Selection.pdf"),
-			new SeedDocument(11020L, "AI for Emails, Meetings, and Status Updates",
-					"AI at Work - 04 Writing Email and Meeting Notes.pdf"),
-			new SeedDocument(11020L, "AI for Research, Learning, and Comparing Options",
-					"AI at Work - 05 Research Learning and Synthesis.pdf"),
-			new SeedDocument(11020L, "AI for Coding, Debugging, and Code Reviews",
-					"AI at Work - 06 AI for Developer Productivity.pdf"),
-			new SeedDocument(11030L, "Privacy, Security, and Safe AI Usage",
-					"AI at Work - 07 Data Privacy and AI Safety.pdf"),
-			new SeedDocument(11030L, "Grounded AI, Search, and Retrieval-Augmented Generation",
-					"AI at Work - 08 Grounding and RAG in Workflows.pdf"),
-			new SeedDocument(11030L, "Reliable AI Automation and Quality Evaluation",
-					"AI at Work - 09 Automation Evaluation and Human Review.pdf"),
-
-			// Complete AI Course (sources in demo-content/ai-course): one long chapter per area, in chapter order
-			new SeedDocument(11510L, "AI Foundations", "AI Course - 01 AI Foundations.pdf"),
+			// Generative and Responsible AI (sources in demo-content/ai-course): one long chapter per area, in chapter order
+			new SeedDocument(11510L, "AI Foundations", "Generative AI - 01 AI Foundations.pdf"),
 			new SeedDocument(11510L, "How Generative AI and Large Language Models Work",
-					"AI Course - 02 Generative AI and LLMs.pdf"),
+					"Generative AI - 02 Generative AI and LLMs.pdf"),
 			new SeedDocument(11510L, "Choosing, Fine-Tuning and Distilling Models",
-					"AI Course - 03 Models and Fine-Tuning.pdf"),
-			new SeedDocument(11520L, "Prompt Engineering", "AI Course - 04 Prompt Engineering.pdf"),
+					"Generative AI - 03 Models and Fine-Tuning.pdf"),
+			new SeedDocument(11520L, "Prompt Engineering", "Generative AI - 04 Prompt Engineering.pdf"),
 			new SeedDocument(11520L, "Embeddings, Search and Retrieval Augmented Generation",
-					"AI Course - 05 Search and RAG.pdf"),
-			new SeedDocument(11520L, "AI Agents and Agentic Workflows", "AI Course - 06 AI Agents.pdf"),
+					"Generative AI - 05 Search and RAG.pdf"),
+			new SeedDocument(11520L, "AI Agents and Agentic Workflows", "Generative AI - 06 AI Agents.pdf"),
 			new SeedDocument(11520L, "Building Generative AI Applications",
-					"AI Course - 07 Building AI Applications.pdf"),
-			new SeedDocument(11530L, "AI Security", "AI Course - 08 AI Security.pdf"),
+					"Generative AI - 07 Building AI Applications.pdf"),
+			new SeedDocument(11530L, "AI Security", "Generative AI - 08 AI Security.pdf"),
 			new SeedDocument(11530L, "AI Ethics: Transparency, Accountability and Safety",
-					"AI Course - 09 AI Ethics.pdf"),
+					"Generative AI - 09 AI Ethics.pdf"),
 			new SeedDocument(11530L, "Fairness, Bias and the Impact of AI on Society",
-					"AI Course - 10 Fairness and Society.pdf"),
-			new SeedDocument(11530L, "Data Protection, Privacy and Law for AI", "AI Course - 11 Privacy and Law.pdf"),
-			new SeedDocument(11530L, "AI Governance and Assurance", "AI Course - 12 Governance and Assurance.pdf"),
-			new SeedDocument(11520L, "Planning, Staffing and Buying AI Projects", "AI Course - 13 AI Projects.pdf"),
-			new SeedDocument(11520L, "AI in Practice: Case Studies", "AI Course - 14 AI Case Studies.pdf"),
+					"Generative AI - 10 Fairness and Society.pdf"),
+			new SeedDocument(11530L, "Data Protection, Privacy and Law for AI", "Generative AI - 11 Privacy and Law.pdf"),
+			new SeedDocument(11530L, "AI Governance and Assurance", "Generative AI - 12 Governance and Assurance.pdf"),
+			new SeedDocument(11520L, "Planning, Staffing and Buying AI Projects", "Generative AI - 13 AI Projects.pdf"),
+			new SeedDocument(11520L, "AI in Practice: Case Studies", "Generative AI - 14 AI Case Studies.pdf"),
 
-			// English Lessons (sources in demo-content/english-lessons): same four sections per lesson
-			new SeedDocument(12100L, "Lesson 1 – Travel and Holidays", "English Lessons - Lesson 1 Travel.pdf"),
-			new SeedDocument(12200L, "Lesson 2 – Work and Careers", "English Lessons - Lesson 2 Work.pdf"),
-			new SeedDocument(12300L, "Lesson 3 – Health and Lifestyle", "English Lessons - Lesson 3 Health.pdf"),
-			new SeedDocument(12400L, "Lesson 4 – Technology and the Internet",
-					"English Lessons - Lesson 4 Technology.pdf"),
-
-			// Complete English Course (sources in demo-content/english-course): one long chapter per area
-			new SeedDocument(12510L, "Present, Past and Future Tenses", "English Course - 01 Tenses.pdf"),
-			new SeedDocument(12510L, "Modal Verbs", "English Course - 02 Modal Verbs.pdf"),
+			// English Grammar and Usage (sources in demo-content/english-course): one long chapter per area
+			new SeedDocument(12510L, "Present, Past and Future Tenses", "English Grammar - 01 Tenses.pdf"),
+			new SeedDocument(12510L, "Modal Verbs", "English Grammar - 02 Modal Verbs.pdf"),
 			new SeedDocument(12510L, "Conditionals, Wishes and the Subjunctive",
-					"English Course - 03 Conditionals and Wishes.pdf"),
+					"English Grammar - 03 Conditionals and Wishes.pdf"),
 			new SeedDocument(12510L, "Passive Voice, Causatives and Reported Speech",
-					"English Course - 04 Passive and Reported Speech.pdf"),
+					"English Grammar - 04 Passive and Reported Speech.pdf"),
 			new SeedDocument(12510L, "Gerunds, Infinitives and Participles",
-					"English Course - 05 Gerunds and Infinitives.pdf"),
-			new SeedDocument(12510L, "Phrasal Verbs", "English Course - 06 Phrasal Verbs.pdf"),
+					"English Grammar - 05 Gerunds and Infinitives.pdf"),
+			new SeedDocument(12510L, "Phrasal Verbs", "English Grammar - 06 Phrasal Verbs.pdf"),
 			new SeedDocument(12520L, "Nouns, Articles and Quantifiers",
-					"English Course - 07 Nouns Articles Quantifiers.pdf"),
+					"English Grammar - 07 Nouns Articles Quantifiers.pdf"),
 			new SeedDocument(12520L, "Pronouns, Determiners and Subject-Verb Agreement",
-					"English Course - 08 Pronouns and Agreement.pdf"),
+					"English Grammar - 08 Pronouns and Agreement.pdf"),
 			new SeedDocument(12520L, "Adjectives, Adverbs and Comparison",
-					"English Course - 09 Adjectives and Adverbs.pdf"),
-			new SeedDocument(12520L, "Prepositions", "English Course - 10 Prepositions.pdf"),
+					"English Grammar - 09 Adjectives and Adverbs.pdf"),
+			new SeedDocument(12520L, "Prepositions", "English Grammar - 10 Prepositions.pdf"),
 			new SeedDocument(12530L, "Clauses, Questions and Sentence Structure",
-					"English Course - 11 Clauses and Questions.pdf"),
-			new SeedDocument(12530L, "Commonly Confused Words", "English Course - 12 Confused Words.pdf"),
+					"English Grammar - 11 Clauses and Questions.pdf"),
+			new SeedDocument(12530L, "Commonly Confused Words", "English Grammar - 12 Confused Words.pdf"),
 			new SeedDocument(12530L, "Everyday Conversation and Polite English",
-					"English Course - 13 Everyday Conversation.pdf"));
+					"English Grammar - 13 Everyday Conversation.pdf"));
 
 	/** Documents of the seeded organization (sources in demo-content/brightline). */
 	private static final List<SeedDocument> ORGANIZATION_DOCUMENTS = List.of(
@@ -222,14 +167,17 @@ public class DevDocumentSeeder {
 			new SeedDocument(3L, "Packing and Shipping Guide", "Brightline - Packing and Shipping Guide.pdf"),
 			new SeedDocument(4L, "Claims and Returns Procedure", "Brightline - Claims and Returns Procedure.pdf"));
 
-	/** Documents of Petra's personal workspace: copies of two library documents. */
+	/** Documents of Petra's personal workspace (PDFs only). */
 	private static final List<SeedDocument> PERSONAL_DOCUMENTS = List.of(
 			new SeedDocument(5L, "Modern Java: Streams, Records, Optionals",
 					"Java - 02 Modern Java Streams Records Optionals.pdf"),
 			new SeedDocument(6L, "Prompting: From Vague Requests to Useful Outputs",
 					"AI at Work - 02 Prompting for Useful Results.pdf"));
 
-	/** Documents of Nina's personal workspace: copies of two library documents. */
+	/**
+	 * Documents of Nina's personal workspace: a System Design lesson (PDF only) and an English lesson
+	 * (source in demo-content/english-lessons).
+	 */
 	private static final List<SeedDocument> SECOND_PERSONAL_DOCUMENTS = List.of(
 			new SeedDocument(7L, "System Design Fundamentals", "System Design - 01 System Design Fundamentals.pdf"),
 			new SeedDocument(8L, "Lesson 2 – Work and Careers", "English Lessons - Lesson 2 Work.pdf"));

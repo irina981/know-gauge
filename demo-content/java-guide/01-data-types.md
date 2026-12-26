@@ -1,7 +1,7 @@
 ---
 title: Data Types, Variables and Operators
-pdf: Java Guide - 01 Data Types and Operators.pdf
-brand: Complete Java Guide
+pdf: Core Java - 01 Data Types and Operators.pdf
+brand: Core Java
 disclaimer: Written for the KnowGauge sample library. The examples were checked with Java 21.
 ---
 
