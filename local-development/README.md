@@ -160,6 +160,10 @@ container (option 2). The `local` profile logs plain text. To see the JSON forma
 `LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs` under `knowgauge-service` in `docker-compose.yml`: Dozzle then shows each
 line as fields, including `documentId` during ingestion and `testId` during test generation.
 
+To log every SQL statement, set `logging.level.org.hibernate.SQL=DEBUG` in `application-local.properties`, rebuild the app and
+search for `org.hibernate.SQL`. The values show as `?`. For a test with "Avoid repeats", the line `Avoid repeats: … used
+chunks` lists the ids of the used chunks, also without the SQL log.
+
 ## Common commands
 
 You can also run these from inside this folder and drop the `-f` flag.

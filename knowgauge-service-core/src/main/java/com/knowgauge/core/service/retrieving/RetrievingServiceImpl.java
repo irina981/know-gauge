@@ -24,6 +24,8 @@ import lombok.extern.slf4j.Slf4j;
 @Service
 @Slf4j
 public class RetrievingServiceImpl implements RetrievingService {
+	private static final int MAX_LOGGED_CHUNK_IDS = 50;
+
 	private final VectorStore vectorStore;
 	private final EmbeddingService embeddingService;
 	private final FocusedRetrievalProperties focused;
@@ -55,6 +57,8 @@ public class RetrievingServiceImpl implements RetrievingService {
 		if (documentIds == null || documentIds.isEmpty()) {
 			return List.of();
 		}
+
+		logUsedChunks(usedChunks.keySet());
 
 		// =========================
 		// Step 1: FOCUSED is a similarity search, not balanced sampling
@@ -282,6 +286,15 @@ public class RetrievingServiceImpl implements RetrievingService {
 			if (e.getChunkChecksum() == null || seenChecksums.add(e.getChunkChecksum())) {
 				result.add(e);
 			}
+		}
+	}
+
+	/** The SQL log shows only ? for the ids. */
+	private static void logUsedChunks(Collection<Long> chunkIds) {
+		if (log.isDebugEnabled() && !chunkIds.isEmpty()) {
+			log.debug("Avoid repeats: {} used chunks{}: {}", chunkIds.size(),
+					chunkIds.size() > MAX_LOGGED_CHUNK_IDS ? ", the first " + MAX_LOGGED_CHUNK_IDS : "",
+					chunkIds.stream().sorted().limit(MAX_LOGGED_CHUNK_IDS).toList());
 		}
 	}
 
