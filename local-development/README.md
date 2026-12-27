@@ -69,7 +69,7 @@ A plain `up` starts only these backing services and Dozzle. The app sits in the 
 docker compose -f local-development/docker-compose.yml up -d
 ```
 
-Distractor verification uses OpenAI `gpt-4.1`. To try the local Ollama verifier instead (it judged distractors
+Distractor verification uses OpenAI `gpt-6.1-sol`. To try the local Ollama verifier instead (it judged distractors
 unreliably, see [ADR003](../docs/adr/ADR003-grounded-reason-first-verification.md)), add `--profile ollama` and set
 `kg.testgen.verification.provider=ollama`. If Ollama already runs natively on port 11434, run
 `ollama pull qwen2.5:7b-instruct` once instead.

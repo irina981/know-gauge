@@ -219,7 +219,7 @@ Personal links by email (ADR009): one per address, usable for one attempt, sent 
   "promptTemplateId": "mcq-default",
   "generationParams": {
     "temperature": 0.2, "maxOutputTokens": 1200,
-    "verificationModel": "gpt-4.1", "verificationTemperature": 0, "verificationMaxOutputTokens": 2000
+    "verificationModel": "gpt-6.1-sol", "verificationTemperature": 0, "verificationMaxOutputTokens": 2000
   }
 }
 ```

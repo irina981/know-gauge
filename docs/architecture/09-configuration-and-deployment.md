@@ -39,7 +39,7 @@ the storage endpoint, so the application **does not start without a profile**. T
 | `KG_OIDC_ISSUER_URI` | with `oidc` | `kg.security.oidc.issuer-uri`: the token's `iss`, e.g. `https://auth.example.com/realms/knowgauge` |
 | `KG_OIDC_JWK_SET_URI` | no (issuer + `/protocol/openid-connect/certs`) | `kg.security.oidc.jwk-set-uri`, when the app reaches Keycloak at another address than the browser |
 | `KG_OIDC_AUDIENCE` | no (`knowgauge-api`) | `kg.security.oidc.audience`: required in the token's `aud` |
-| `KG_GENERATION_MODEL`, `KG_VERIFICATION_MODEL` | no (`gpt-5.6-luna`, `gpt-4.1`) | `kg.testgen.defaults.generation-model`, `kg.testgen.verification.chat-model.openai.model` |
+| `KG_GENERATION_MODEL`, `KG_VERIFICATION_MODEL` | no (`gpt-5.6-luna`, `gpt-6.1-sol`) | `kg.testgen.defaults.generation-model`, `kg.testgen.verification.chat-model.openai.model` |
 | `KG_VERIFICATION_PROVIDER`, `KG_OLLAMA_BASE_URL` | no (`openai`, `http://localhost:11434`) | `kg.testgen.verification.provider`, `chat-model.ollama.base-url` |
 | `KG_INGESTION_JOB_ENABLED`, `KG_INGESTION_JOB_CRON`, `KG_INGESTION_JOB_BATCH_SIZE` | no (`true`, `0 */5 * * * *`, `5`) | `kg.ingestion.job.*` (see [04](04-document-ingestion.md#scheduled-ingestion-job)) |
 | `KG_LOG_LEVEL` | no (`INFO`) | `logging.level.com.knowgauge` |
@@ -135,7 +135,7 @@ an optional override file; `local-development/.env.example` is its template:
 
 The `local` profile has local credentials hard-coded (`knowgauge_user/knowgauge_pass`, `minio/minio12345`), but
 `OPENAI_API_KEY` must still be set in the environment. The OpenAI verification model inherits the chat model's API
-key. All profiles verify distractors with OpenAI `gpt-4.1`. Setting `kg.testgen.verification.provider=ollama` moves
+key. All profiles verify distractors with OpenAI `gpt-6.1-sol`. Setting `kg.testgen.verification.provider=ollama` moves
 that pass to the local Ollama model, which needs no API key but judged distractors unreliably (ADR003).
 
 ## Docker Compose

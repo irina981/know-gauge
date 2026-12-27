@@ -24,7 +24,7 @@ public class OpenAiReasoningModels {
 	private final Integer maxCompletionTokens;
 
 	public OpenAiReasoningModels(
-			@Value("${kg.testgen.chat-model.openai.reasoning-model-prefixes:gpt-5}") List<String> prefixes,
+			@Value("${kg.testgen.chat-model.openai.reasoning-model-prefixes:gpt-5,gpt-6}") List<String> prefixes,
 			@Value("${kg.testgen.chat-model.openai.reasoning-effort:low}") String reasoningEffort,
 			@Value("${kg.testgen.chat-model.openai.reasoning-max-completion-tokens:8000}") Integer maxCompletionTokens) {
 		this.prefixes = prefixes != null ? prefixes : List.of();

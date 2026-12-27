@@ -177,11 +177,11 @@ flowchart LR
   → `kg.testgen.verification.chat-model.openai.*` → main chat-model properties. The Ollama verifier uses the same
   `generationParams` overrides, then `kg.testgen.verification.chat-model.ollama.*`.
 - **Structured output** is turned on when the model name starts with one of
-  `kg.testgen.chat-model.openai.structured-output-model-prefixes` (`gpt-4.1,gpt-4o,gpt-5,o1,o3,o4`). Then
+  `kg.testgen.chat-model.openai.structured-output-model-prefixes` (`gpt-4.1,gpt-4o,gpt-5,gpt-6,o1,o3,o4`). Then
   `strictJsonSchema(true)` is set and the `responseFormat` is attached. In every case the prompt gets the suffix
   "Return ONLY a valid JSON …".
 - **Reasoning models** (name starts with one of `kg.testgen.chat-model.openai.reasoning-model-prefixes`, default
-  `gpt-5`) reject a custom temperature and `max_tokens`. For them `OpenAiReasoningModels` sends no temperature,
+  `gpt-5,gpt-6`) reject a custom temperature and `max_tokens`. For them `OpenAiReasoningModels` sends no temperature,
   `max_completion_tokens` from `reasoning-max-completion-tokens` (default 8000, which also covers the hidden reasoning
   tokens) and `reasoning-effort` (default `low`), for generation and verification alike. The recorded
   `requestParams` show these instead of temperature and max output tokens. Other models are unchanged.
@@ -276,6 +276,6 @@ A flagged question passes validation unchanged (flags don't affect correctness),
 | `kg.testgen.defaults.generation-model` | `gpt-5.6-luna` | Generation model (a reasoning model, see `OpenAiReasoningModels`) |
 | `kg.testgen.chat-model.openai.temperature` / `max-output-tokens` / `timeout-seconds` | 0.2 / 1200 / 60 | Generation call |
 | `kg.testgen.verification.provider` | `openai` (all profiles; `ollama` is opt-in) | Verifier adapter |
-| `kg.testgen.verification.chat-model.openai.model` / `temperature` / `max-output-tokens` / `timeout-seconds` | `gpt-4.1` / 0 / 2000 / 60 | Verification call (OpenAI) |
+| `kg.testgen.verification.chat-model.openai.model` / `temperature` / `max-output-tokens` / `timeout-seconds` | `gpt-6.1-sol` / 0 / 2000 / 60 | Verification call (OpenAI). As a reasoning model it ignores temperature and max output tokens |
 | `kg.testgen.verification.chat-model.ollama.base-url` / `model` / `temperature` / `max-output-tokens` / `timeout-seconds` | `http://localhost:11434` / `qwen2.5:7b-instruct` / 0 / 2000 / 600 | Verification call (Ollama, no retries; CPU-only Ollama writes about 7 tokens/s) |
 | `kg.testgen.verification.chat-model.ollama.context-length` | 8192 | Ollama `num_ctx` (prompt + reply). Ollama's own default of 4096 can silently cut the start of a prompt with sources |

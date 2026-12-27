@@ -21,7 +21,7 @@ tenants, authentication (see [11](11-known-issues-and-roadmap.md)).
 flowchart TB
     User([User / API client])
     KG[KnowGauge Service<br/>Spring Boot 3.5, Java 21]
-    OpenAI[[OpenAI<br/>text-embedding-3-small<br/>gpt-4.1 chat]]
+    OpenAI[[OpenAI<br/>text-embedding-3-small<br/>gpt-5.6-luna, gpt-6.1-sol]]
     PG[(schema knowgauge<br/>PostgreSQL 15)]
     PGV[(schema vectors<br/>same database, pgvector)]
     S3[(MinIO bucket<br/>knowgauge-content)]
