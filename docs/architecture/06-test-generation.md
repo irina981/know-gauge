@@ -91,7 +91,9 @@ otherwise:        0
    size, one per planned batch. Extra batches after a short one cycle through the slices again. The slice's chunk
    IDs are also the only citations the validators accept for that batch.
 3. The prompt lists the questions the test already has and tells the model not to repeat or paraphrase them
-   (the same instruction regeneration uses).
+   (the same instruction regeneration uses). When `avoidRepeats` had to reuse chunks, it also lists the questions
+   earlier tests asked from the chunks of this slice. This is an instruction only: a question similar to one of
+   another test is not dropped.
 4. Generation, pre-validation, verification and post-validation run.
 5. Questions that still duplicate an earlier question of the test (`TestQuestionValidator.isDuplicateOfAny`: same
    normalized text, or same text and option set) are dropped with a warning. The rest are renumbered, so indexes

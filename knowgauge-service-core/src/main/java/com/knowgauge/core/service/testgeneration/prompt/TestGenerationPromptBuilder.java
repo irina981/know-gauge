@@ -38,7 +38,7 @@ public class TestGenerationPromptBuilder {
 
 	/**
 	 * Builds the generation prompt. When {@code avoidQuestionTexts} is non-empty
-	 * (regeneration), an instruction listing existing questions to avoid is
+	 * (later batches, regeneration, reused chunks), an instruction listing existing questions to avoid is
 	 * appended.
 	 */
 	public String buildPrompt(Test test, List<DocumentChunk> chunks, List<String> avoidQuestionTexts) {
@@ -51,7 +51,7 @@ public class TestGenerationPromptBuilder {
 		if (avoidList.isEmpty()) {
 			return prompt;
 		}
-		return prompt + "\n\nThe test already contains the questions below. Do NOT repeat or paraphrase any of them;"
+		return prompt + "\n\nThe questions below already exist. Do NOT repeat or paraphrase any of them;"
 				+ " ask about a different fact from the context:\n" + avoidList;
 	}
 

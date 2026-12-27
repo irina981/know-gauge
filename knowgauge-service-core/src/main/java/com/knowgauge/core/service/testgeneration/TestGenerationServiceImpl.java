@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
@@ -164,7 +165,7 @@ public class TestGenerationServiceImpl implements TestGenerationService {
 			ChunksContext ctx = retrieveAndLoadChunks(tenantId, sourceTenantIds, test, documentIds, usedChunks);
 
 			// 3) Generate, validate and verify questions in batches
-			List<TestQuestion> questions = generateAllBatches(test, ctx, own);
+			List<TestQuestion> questions = generateAllBatches(test, ctx, usedChunks, own);
 
 			// 4) Persist all questions (slots + version 1), their history and the new status at once
 			Test ready = tx.finishGeneration(tenantId, test.getId(), questions, ctx.chunkIds());
@@ -253,10 +254,12 @@ public class TestGenerationServiceImpl implements TestGenerationService {
 	 *
 	 * <p>
 	 * Each planned batch gets its own slice of the chunks, and every batch is told
-	 * which questions the test already has. Questions that still duplicate an
-	 * earlier one are dropped.
+	 * which questions the test already has, and which ones earlier tests asked from
+	 * its {@code usedChunks}. Questions that still duplicate an earlier one of this
+	 * test are dropped.
 	 */
-	private List<TestQuestion> generateAllBatches(Test test, ChunksContext ctx, Map<String, String> own) {
+	private List<TestQuestion> generateAllBatches(Test test, ChunksContext ctx, Map<Long, List<String>> usedChunks,
+			Map<String, String> own) {
 		int batchSize = own.containsKey(ConfigKeys.QUESTIONS_PER_CALL)
 				? Integer.parseInt(own.get(ConfigKeys.QUESTIONS_PER_CALL))
 				: defaults.getQuestionGenerationBatchSize();
@@ -273,7 +276,9 @@ public class TestGenerationServiceImpl implements TestGenerationService {
 			int size = Math.min(batchSize, totalQuestions - all.size());
 			// Extra batches (after a short one) cycle through the slices again
 			ChunksContext slice = slices.get(batchIndex % slices.size());
-			List<String> avoidTexts = all.stream().map(TestQuestion::getQuestionText).toList();
+			List<String> avoidTexts = Stream.concat(all.stream().map(TestQuestion::getQuestionText),
+					slice.chunkIds().stream().flatMap(id -> usedChunks.getOrDefault(id, List.of()).stream())).distinct()
+					.toList();
 			List<TestQuestion> generated = batchGenerator.generateBatch(new BatchRequest(test, slice.chunks(),
 					slice.chunkIds(), size, null, all.size(), ++batchIndex, GenerationRunPurpose.TEST_GENERATION, null,
 					avoidTexts));
