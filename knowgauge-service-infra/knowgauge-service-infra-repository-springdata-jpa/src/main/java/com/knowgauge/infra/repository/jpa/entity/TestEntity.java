@@ -82,7 +82,7 @@ public class TestEntity extends AuditableEntity {
 
 	@Builder.Default
 	@Column(name = "avoid_repeats", nullable = false)
-	private boolean avoidRepeats = true;
+	private boolean avoidRepeats = false;
 
 	@Builder.Default
 	@Enumerated(EnumType.STRING)

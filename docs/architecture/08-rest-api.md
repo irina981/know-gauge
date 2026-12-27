@@ -210,7 +210,7 @@ Personal links by email (ADR009): one per address, usable for one attempt, sent 
   "topicIds": [2000],
   "documentIds": [1],
   "difficulty": "MEDIUM",
-  "avoidRepeats": true,
+  "avoidRepeats": false,
   "coverageMode": "BALANCED_PER_DOC_CHUNKS",
   "questionCount": 10,
   "answerCardinality": "MULTIPLE_CORRECT",
