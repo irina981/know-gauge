@@ -184,11 +184,10 @@ class TestGenerationServiceImplTest {
 	}
 
 	@Test
-	void eachBatchAlsoAvoidsTheEarlierQuestionsOfItsReusedChunks() {
-		givenChunks(15); // batch 1 gets the chunks 101 to 107, batch 2 the others
+	void withAvoidRepeatsUsedChunksArePassedToTheRetrievalButNotTheirQuestionsToTheAi() {
+		givenChunks(15);
 		givenBatches(bi -> "Question " + bi[0] + "." + bi[1]);
-		Map<Long, List<String>> used = Map.of(101L, List.of("Earlier 1", "Earlier 2"), 102L, List.of("Earlier 2"), 115L,
-				List.of("Earlier 3"));
+		Map<Long, List<String>> used = Map.of(101L, List.of("Earlier 1", "Earlier 2"), 115L, List.of("Earlier 3"));
 		when(questionRepository.findQuestionTextsByUsedChunk(TENANT, List.of(3L, 4L))).thenReturn(used);
 		com.knowgauge.core.model.Test test = draft(10);
 		test.setAvoidRepeats(true);
@@ -199,8 +198,8 @@ class TestGenerationServiceImplTest {
 				TestCoverageMode.BALANCED_PER_DOC_CHUNKS, null, used, 10);
 		ArgumentCaptor<BatchRequest> req = ArgumentCaptor.forClass(BatchRequest.class);
 		verify(batchGenerator, times(2)).generateBatch(req.capture());
-		assertThat(req.getAllValues().get(0).avoidQuestionTexts()).containsExactly("Earlier 1", "Earlier 2");
-		assertThat(req.getAllValues().get(1).avoidQuestionTexts()).hasSize(6).endsWith("Earlier 3");
+		assertThat(req.getAllValues()).flatExtracting(BatchRequest::avoidQuestionTexts).isNotEmpty()
+				.noneMatch(text -> text.toString().startsWith("Earlier"));
 	}
 
 	@Test
