@@ -7,9 +7,9 @@
         {
           "option": "A",
           "originalAnswer": "",
+          "explanation": "",
           "verdict": true,
-          "replacementAnswer": "",
-          "explanation": ""
+          "replacementAnswer": ""
         }
       ]
     }

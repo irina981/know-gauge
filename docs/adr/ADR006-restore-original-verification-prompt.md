@@ -1,6 +1,7 @@
 # ADR006 - Restore the Original Verification Prompt
 * Date: Nov 12, 2026
-* Status: [ACCEPTED]
+* Status: [ACCEPTED] (the field order of the output template and the model were changed by
+  [ADR025](ADR025-verifier-explains-first-on-gpt-6-1-sol.md); the prompt text stays)
 * Author: Irina Mijatovic (drafted with Claude Code)
 
 ## Decision

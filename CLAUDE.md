@@ -66,7 +66,8 @@ production setup (prod profile, UI, Dozzle with login) is [`deploy/`](deploy/REA
     `keycloak/knowgauge-realm.json`, the template shared with `deploy/` (`${VAR:default}` placeholders
     filled from the compose environment; users in `<env>/keycloak/knowgauge-users-0.json`). Its users and their passwords are in the
     [local-development README](local-development/README.md#sign-in-keycloak).
-- Distractor verification runs on OpenAI `gpt-4.1` in every profile (`kg.testgen.verification.provider=openai`).
+- Distractor verification runs on OpenAI `gpt-6.1-sol` in every profile (`kg.testgen.verification.provider=openai`), and explains
+  before it gives its verdict ([ADR025](docs/adr/ADR025-verifier-explains-first-on-gpt-6-1-sol.md)).
   A local Ollama adapter exists (`provider=ollama`, `qwen2.5:7b-instruct` on port 11434, compose
   `--profile ollama`) but judged distractors unreliably ([ADR002](docs/adr/ADR002-local-verification-model.md), [ADR003](docs/adr/ADR003-grounded-reason-first-verification.md)).
 - `OPENAI_API_KEY` must be set in the environment (or in `local-development/.env` for compose). Compose is for

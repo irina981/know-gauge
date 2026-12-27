@@ -139,7 +139,9 @@ The `context` block joins the chunks with `\n\n---\n\n`. Each chunk gets a heade
 **Output schemas** are example JSON documents, not JSON Schema:
 
 - `mcq-output-template.json` → `{questions:[{question, options{A..D}, correctOptions[], explanation, sources[]}]}`
-- `verification-output-template.json` → `{results:[{questionIndex, questionText, evaluatedAnswers[{option, originalAnswer, verdict, replacementAnswer, explanation}]}]}`
+- `verification-output-template.json` → `{results:[{questionIndex, questionText, evaluatedAnswers[{option, originalAnswer, explanation, verdict, replacementAnswer}]}]}`.
+  `explanation` comes before `verdict`, so the model reasons before it decides
+  ([ADR025](../adr/ADR025-verifier-explains-first-on-gpt-6-1-sol.md))
 
 `SchemaProvidersConfig` exposes them as two qualified `SchemaProvider` beans
 (`testGenerationOutputSchemaProvider`, `verificationOutputSchemaProvider`). The schema is used twice: it is
