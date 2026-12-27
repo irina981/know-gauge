@@ -41,8 +41,14 @@ public interface TestQuestionJpaRepository extends JpaRepository<TestQuestionEnt
 			@Param("status") QuestionStatus status, @Param("actor") Long actor, @Param("now") Instant now);
 
 	/**
-	 * Rows of (chunk id, question id, question text): the chunks of the given documents with the same text (checksum) as
-	 * a chunk a question was written from.
+	 * Avoid repeats: the used chunks of the given documents, as rows of (chunk id, question id, question text). A chunk
+	 * with several questions has several rows.
+	 * <ol>
+	 * <li>Takes the current version of every question in the tenant's finished tests.
+	 * <li>Reads the ids of the chunks it was written from ({@code source_chunk_ids_json}, one row per id).
+	 * <li>Looks up those chunks ({@code used}), and with them every chunk with the same text ({@code c}, same checksum), so
+	 * that a copy in another document counts as used too.
+	 * </ol>
 	 */
 	@Query(value = """
 			select distinct c.id, q.id as question_id, v.question_text

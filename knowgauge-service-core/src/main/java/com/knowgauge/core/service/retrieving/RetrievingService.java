@@ -15,7 +15,8 @@ public interface RetrievingService {
 	 * @param tenantIds    tenants whose content may be used: the test's own tenant and the library
 	 * @param coverageMode balanced random sampling, or FOCUSED similarity search
 	 * @param focusQuery   text to search for; required for FOCUSED, ignored otherwise
-	 * @param usedChunks   chunks to avoid (id and the questions earlier tests wrote from it), empty to avoid none
+	 * @param usedChunks   avoid repeats: the used chunks, each with the questions earlier tests wrote from it. Unused
+	 *                     chunks are preferred to them. Empty when the option is off
 	 * @param minimum      when fewer unused chunks are found, the least used ones are added up to this number
 	 */
 	public List<ChunkEmbedding> retrieveTop(Collection<Long> tenantIds, Collection<Long> documentIds, int limit,

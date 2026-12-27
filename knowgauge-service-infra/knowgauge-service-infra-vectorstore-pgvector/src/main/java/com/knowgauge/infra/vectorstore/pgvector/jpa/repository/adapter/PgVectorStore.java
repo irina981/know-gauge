@@ -143,7 +143,15 @@ public class PgVectorStore implements VectorStore {
 			LIMIT :limit
 			""";
 
-	/** Numbers the unused and the used chunks separately, so that one query returns the closest ones of both. */
+	/**
+	 * Avoid repeats: returns the closest unused and the closest used chunks in one query, up to {@code :limit} of each.
+	 * <ol>
+	 * <li>{@code nearest}: the distance of every chunk in scope to the focus.
+	 * <li>{@code ranked}: splits them into two groups, used ({@code chunk_id IN (:usedChunkIds)}) and unused, and numbers
+	 * each group from its closest chunk on ({@code rn}).
+	 * <li>Keeps the first {@code :limit} of each group and returns all of them together, the closest first.
+	 * </ol>
+	 */
 	private static final String NEAREST_UNUSED_AND_USED_SQL = """
 			SELECT ranked.id, ranked.tenant_id, ranked.topic_id, ranked.document_id, ranked.document_version,
 			       ranked.section_id, ranked.chunk_id, ranked.chunk_checksum, ranked.embedding_model, ranked.embedding,
@@ -256,7 +264,10 @@ public class PgVectorStore implements VectorStore {
 		return out;
 	}
 
-	/** Left out when there is nothing to exclude, because an empty {@code NOT IN ()} is not valid SQL. */
+	/**
+	 * Avoid repeats: leaves the used chunks out of the balanced queries. The condition itself is left out when there is
+	 * nothing to exclude, because an empty {@code NOT IN ()} is not valid SQL.
+	 */
 	private static String exclusion(Collection<Long> excludedChunkIds) {
 		return excludedChunkIds.isEmpty() ? "" : "AND ce.chunk_id NOT IN (:excludedChunkIds)";
 	}

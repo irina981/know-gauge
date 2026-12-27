@@ -66,8 +66,10 @@ public class RetrievingServiceImpl implements RetrievingService {
 		if (coverageMode == TestCoverageMode.FOCUSED) {
 			return retrieveFocused(tenantIds, documentIds, limit, focusQuery, usedChunks, minimum);
 		}
+		// Avoid repeats: first sample as if the used chunks did not exist (the SQL leaves them out) ...
 		List<ChunkEmbedding> unused = retrieveBalanced(tenantIds, documentIds, limit, coverageMode,
 				usedChunks.keySet());
+		// ... and add used ones only when that gives fewer chunks than the test needs.
 		if (unused.size() >= minimum || usedChunks.isEmpty()) {
 			return unused;
 		}
@@ -224,6 +226,7 @@ public class RetrievingServiceImpl implements RetrievingService {
 			if (distance > cutOff) {
 				break;
 			}
+			// Avoid repeats: put used chunks aside, they are only needed if there are too few unused ones
 			if (usedChunks.containsKey(e.getChunkId())) {
 				used.add(e);
 				continue;
@@ -241,6 +244,8 @@ public class RetrievingServiceImpl implements RetrievingService {
 		log.info("Focused retrieval: {} chunks within cosine distance {} (closest {}, at most {}): [{}]",
 				result.size(), String.format(java.util.Locale.ROOT, "%.3f", cutOff),
 				String.format(java.util.Locale.ROOT, "%.3f", best), wanted, String.join(", ", distances));
+		// Avoid repeats: too few unused chunks, so add used ones up to the minimum, the ones with the fewest questions
+		// first. All of them are within the cut-off, because the loop above stopped there.
 		if (result.size() < minimum && !used.isEmpty()) {
 			int unused = result.size();
 			used.sort(Comparator.comparingInt(e -> usedChunks.get(e.getChunkId()).size())); // stable: closest first
@@ -256,6 +261,7 @@ public class RetrievingServiceImpl implements RetrievingService {
 	 */
 	private List<ChunkEmbedding> addLeastUsed(List<ChunkEmbedding> unused, Collection<Long> tenantIds,
 			Map<Long, List<String>> usedChunks, int minimum) {
+		// Shuffle, then sort by the number of questions: the sort keeps the random order of chunks with the same number
 		List<Long> leastUsed = new ArrayList<>(usedChunks.keySet());
 		Collections.shuffle(leastUsed);
 		leastUsed.sort(Comparator.comparingInt(id -> usedChunks.get(id).size()));
@@ -268,6 +274,7 @@ public class RetrievingServiceImpl implements RetrievingService {
 				used.addAll(vectorStore.findByTenantIdAndChunkIdInAndEmbeddingModel(tenantId, portion,
 						embeddingService.modelName()));
 			}
+			// The store returns them in any order: back to least used first
 			used.sort(Comparator.comparingInt(e -> portion.indexOf(e.getChunkId())));
 			addUpTo(minimum, result, used);
 		}

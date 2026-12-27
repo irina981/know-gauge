@@ -157,7 +157,11 @@ public class TestGenerationServiceImpl implements TestGenerationService {
 		log.info("    Test generation {} - Test persisted", test.getId());
 
 		try {
-			// 2) Retrieve and load chunks; to avoid repeats, prefer those no earlier test has used
+			// 2) Retrieve and load chunks.
+			// Avoid repeats: find the chunks that questions of the tenant's earlier tests were written from, with those
+			// questions. The retrieval takes unused chunks first and adds used ones only when there are too few. It needs
+			// the questions only to count them (the fewer, the less used a chunk is).
+			// With the option off the map is empty, so no chunk counts as used.
 			Map<Long, List<String>> usedChunks = Boolean.TRUE.equals(test.getAvoidRepeats())
 					? testQuestionRepository.findQuestionTextsByUsedChunk(tenantId, documentIds)
 					: Map.of();
@@ -273,6 +277,8 @@ public class TestGenerationServiceImpl implements TestGenerationService {
 			int size = Math.min(batchSize, totalQuestions - all.size());
 			// Extra batches (after a short one) cycle through the slices again
 			ChunksContext slice = slices.get(batchIndex % slices.size());
+			// Only the questions this test already has, with or without avoid repeats. The AI is not told what earlier
+			// tests asked, not even when their chunks are used again.
 			List<String> avoidTexts = all.stream().map(TestQuestion::getQuestionText).toList();
 			List<TestQuestion> generated = batchGenerator.generateBatch(new BatchRequest(test, slice.chunks(),
 					slice.chunkIds(), size, null, all.size(), ++batchIndex, GenerationRunPurpose.TEST_GENERATION, null,
