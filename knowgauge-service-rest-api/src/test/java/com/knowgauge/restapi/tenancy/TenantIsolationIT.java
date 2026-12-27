@@ -89,6 +89,7 @@ class TenantIsolationIT {
 	private static final String ANA = "ana-subject";
 	private static final String BORIS = "boris-subject";
 	private static final String MODEL = "test-embedding-model";
+	private static final String NEAREST_MODEL = "nearest-test"; // its own, so other tests don't see these vectors
 
 	/** Started before the Spring context reads its port; removed by Testcontainers after the run. */
 	private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(
@@ -343,6 +344,55 @@ class TenantIsolationIT {
 		}
 	}
 
+	/** Avoid repeats (KG-98): which chunks count as used, by their text, and only for the workspace's own tests. */
+	@Test
+	void usedChunksAreThoseOfTheWorkspacesOwnTests() throws Exception {
+		when(storage.put(anyString(), any(), anyLong(), any()))
+				.thenAnswer(inv -> new StoredObject(inv.getArgument(0), "etag", null, inv.getArgument(2), "application/pdf"));
+		long copyDocument = id(multipart("/api/content/documents")
+				.file(new MockMultipartFile("file", "copy.pdf", "application/pdf", "A copy".getBytes()))
+				.file(meta("{\"topicId\":" + topic + ",\"title\":\"A copy\"}")));
+		long used = saveChunk(document, 0, "same text");
+		long copy = saveChunk(copyDocument, 0, "same text");
+		long replaced = saveChunk(document, 1, "cited by an old version");
+		long failed = saveChunk(document, 2, "cited by a failed test");
+		List<Long> documents = List.of(document, copyDocument);
+		long readyTest = saveTest("Ana's ready test", TestStatus.REQUIRES_REVIEW).getId();
+		long failedTest = saveTest("Ana's failed test", TestStatus.FAILED).getId();
+		try {
+			TestQuestion ready = saveQuestion(anasTenant, readyTest, List.of(replaced));
+			TestQuestionVersion next = ready.getCurrentVersion();
+			next.setId(null);
+			next.setVersionNo(2);
+			next.setSourceChunkIds(List.of(used));
+			new TransactionTemplate(transactionManager).executeWithoutResult(tx -> questions.switchCurrentVersion(
+					anasTenant, ready.getId(), ready.getCurrentVersionId(), questions.insertVersion(next).getId(),
+					QuestionStatus.OK));
+			saveQuestion(anasTenant, failedTest, List.of(failed));
+
+			List<String> text = List.of("Which answer is Ana's?");
+			assertThat(questions.findQuestionTextsByUsedChunk(anasTenant, documents))
+					.isEqualTo(Map.of(used, text, copy, text));
+			assertThat(questions.findQuestionTextsByUsedChunk(anasTenant, List.of(copyDocument)))
+					.isEqualTo(Map.of(copy, text));
+			assertThat(questions.findQuestionTextsByUsedChunk(borisTenant, documents)).isEmpty();
+
+			tests.deleteByTenantIdAndId(anasTenant, readyTest);
+			assertThat(questions.findQuestionTextsByUsedChunk(anasTenant, documents)).isEmpty();
+		} finally {
+			tests.deleteByTenantIdAndId(anasTenant, readyTest);
+			tests.deleteByTenantIdAndId(anasTenant, failedTest);
+			new TransactionTemplate(transactionManager).executeWithoutResult(tx -> documents.forEach(
+					d -> chunks.deleteByTenantIdAndDocumentIdAndDocumentVersion(anasTenant, d, 1)));
+			mvc.perform(request(HttpMethod.DELETE, "/api/content/documents/" + copyDocument).with(user(ANA)));
+		}
+	}
+
+	private long saveChunk(long documentId, int ordinal, String text) {
+		return chunks.save(DocumentChunk.builder().tenantId(anasTenant).topicId(topic).documentId(documentId)
+				.documentVersion(1).ordinal(ordinal).chunkText(text).checksum(text).build()).getId();
+	}
+
 	/** Deleting a workspace takes no resource id of a tenant's own (ADR021): only an ADMIN names one. */
 	@Test
 	void borisCannotDeleteAnasWorkspace() throws Exception {
@@ -432,18 +482,44 @@ class TenantIsolationIT {
 				.documentVersion(1).chunkId(chunk).chunkChecksum("c").embedding(vector).embeddingModel(MODEL).build());
 		List<Long> documents = List.of(document);
 
-		assertThat(vectorStore.findNearest(List.of(anasTenant), documents, vector, MODEL, 5)).hasSize(1);
-		assertThat(vectorStore.findCandidates(List.of(anasTenant), documents, 5, MODEL, false)).hasSize(1);
-		assertThat(vectorStore.loadDocChunkCounts(List.of(anasTenant), MODEL, documents)).hasSize(1);
+		assertThat(vectorStore.findNearest(List.of(anasTenant), documents, vector, MODEL, 5, List.of())).hasSize(1);
+		assertThat(vectorStore.findCandidates(List.of(anasTenant), documents, 5, MODEL, List.of())).hasSize(1);
+		assertThat(vectorStore.loadDocChunkCounts(List.of(anasTenant), MODEL, documents, List.of())).hasSize(1);
+		// Chunks to avoid (KG-98)
+		assertThat(vectorStore.findCandidates(List.of(anasTenant), documents, 5, MODEL, List.of(chunk))).isEmpty();
+		assertThat(vectorStore.loadDocChunkCounts(List.of(anasTenant), MODEL, documents, List.of(chunk))).isEmpty();
 
 		List<Long> boris = List.of(borisTenant);
-		assertThat(vectorStore.findNearest(boris, documents, vector, MODEL, 5)).isEmpty();
-		assertThat(vectorStore.findCandidates(boris, documents, 5, MODEL, false)).isEmpty();
-		assertThat(vectorStore.loadDocChunkCounts(boris, MODEL, documents)).isEmpty();
+		assertThat(vectorStore.findNearest(boris, documents, vector, MODEL, 5, List.of())).isEmpty();
+		assertThat(vectorStore.findNearest(boris, documents, vector, MODEL, 5, List.of(chunk))).isEmpty();
+		assertThat(vectorStore.findCandidates(boris, documents, 5, MODEL, List.of())).isEmpty();
+		assertThat(vectorStore.loadDocChunkCounts(boris, MODEL, documents, List.of())).isEmpty();
 		assertThat(vectorStore.findByTenantIdAndChunkIdAndEmbeddingModel(borisTenant, chunk, MODEL)).isEmpty();
 		Long deleted = new TransactionTemplate(vectorTransactionManager)
 				.execute(tx -> vectorStore.deleteByTenantIdAndChunkId(borisTenant, chunk));
 		assertThat(deleted).isZero();
+	}
+
+	/** Avoid repeats (KG-98): the limit holds for the unused and for the used chunks, and the nearest comes first. */
+	@Test
+	void theNearestUnusedAndUsedChunksComeFromOneQuery() {
+		List<Long> documents = List.of(document);
+		for (int i = 1; i <= 6; i++) { // chunk 101 is the closest, 106 the farthest
+			float[] vector = new float[1536];
+			vector[0] = 1f;
+			vector[1] = i / 10f;
+			vectorStore.save(ChunkEmbedding.builder().tenantId(anasTenant).topicId(topic).documentId(document)
+					.documentVersion(1).chunkId(100L + i).chunkChecksum("n" + i).embedding(vector)
+					.embeddingModel(NEAREST_MODEL).build());
+		}
+		float[] query = new float[1536];
+		query[0] = 1f;
+
+		assertThat(vectorStore.findNearest(List.of(anasTenant), documents, query, NEAREST_MODEL, 2, List.of()))
+				.extracting(ChunkEmbedding::getChunkId).containsExactly(101L, 102L);
+		assertThat(vectorStore.findNearest(List.of(anasTenant), documents, query, NEAREST_MODEL, 2,
+				List.of(101L, 102L, 104L))).extracting(ChunkEmbedding::getChunkId)
+				.containsExactly(101L, 102L, 103L, 105L);
 	}
 
 	@Test

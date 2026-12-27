@@ -15,7 +15,7 @@ public record TestDto(
 		@Schema(description = "Topics used for generation", example = "[101, 102]") List<Long> topicIds,
 		@Schema(description = "Documents used for generation", example = "[2001, 2002]") List<Long> documentIds,
 		@Schema(description = "Configured difficulty", example = "MEDIUM") String difficulty,
-		@Schema(description = "Whether repeats were avoided", example = "true") boolean avoidRepeats,
+		@Schema(description = "Whether chunks that earlier tests haven't used were preferred", example = "false") boolean avoidRepeats,
 		@Schema(description = "Coverage strategy", example = "BALANCED_PER_DOC_CHUNKS") String coverageMode,
 		@Schema(description = "Text the chunks were matched against, for FOCUSED coverage", example = "Thread pools and how to shut down an ExecutorService") String focusQuery,
 		@Schema(description = "Requested number of questions", example = "10") Integer questionCount,

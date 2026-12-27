@@ -2,6 +2,7 @@ package com.knowgauge.infra.repository.jpa.repository.adapter;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -112,5 +113,16 @@ public class TestQuestionJpaRepositoryAdapter implements TestQuestionRepository 
 	@Transactional(readOnly = true)
 	public int findMaxVersionNo(Long tenantId, Long questionId) {
 		return versionRepo.findMaxVersionNo(tenantId, questionId);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Map<Long, List<String>> findQuestionTextsByUsedChunk(Long tenantId, Collection<Long> documentIds) {
+		if (documentIds.isEmpty()) {
+			return Map.of();
+		}
+		return questionRepo.findUsedChunks(tenantId, documentIds).stream()
+				.collect(Collectors.groupingBy(row -> ((Number) row[0]).longValue(),
+						Collectors.mapping(row -> (String) row[2], Collectors.toList())));
 	}
 }

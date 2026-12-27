@@ -1,6 +1,8 @@
 package com.knowgauge.core.port.repository;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import com.knowgauge.core.model.TestQuestion;
@@ -51,4 +53,13 @@ public interface TestQuestionRepository {
 	 * @return highest version number of the question, 0 if none
 	 */
 	int findMaxVersionNo(Long tenantId, Long questionId);
+
+	/**
+	 * The chunks of the given documents that the tenant's tests have already used: a chunk counts when the current
+	 * version of a question was written from it, or from a chunk with the same text (checksum) in any document. Failed
+	 * tests and tests still being generated don't count.
+	 *
+	 * @return the texts of the questions written from each used chunk, by chunk id
+	 */
+	Map<Long, List<String>> findQuestionTextsByUsedChunk(Long tenantId, Collection<Long> documentIds);
 }

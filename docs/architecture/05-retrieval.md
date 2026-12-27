@@ -14,7 +14,8 @@ There are two kinds of retrieval:
 
 ```java
 List<ChunkEmbedding> retrieveTop(Collection<Long> tenantIds, Collection<Long> documentIds, int limit,
-                                 TestCoverageMode coverageMode, String focusQuery, boolean avoidRepeats)
+                                 TestCoverageMode coverageMode, String focusQuery,
+                                 Map<Long, List<String>> usedChunks, int minimum)
 ```
 
 - `tenantIds` are the tenants whose content the test may use: the test's own tenant and the `LIBRARY` tenants
@@ -30,7 +31,8 @@ List<ChunkEmbedding> retrieveTop(Collection<Long> tenantIds, Collection<Long> do
   With the defaults (20, 4), a 10-question test asks for 40 chunks. This is a maximum: smaller documents return
   fewer. `TestGenerationServiceImpl` then requires at least `questionCount × kg.testgen.defaults.min-chunks-per-question`
   (default 1) chunks and fails with `InsufficientContextException` (422) otherwise.
-- `avoidRepeats` is passed through but **has no effect** yet (TODO in code and backlog).
+- `usedChunks` are the chunks to avoid, empty unless the test has `avoidRepeats` (see [Avoid repeats](#avoid-repeats)).
+  `minimum` is the number of chunks generation needs at least.
 
 ## Algorithm
 
@@ -131,9 +133,29 @@ Generation splits the chunks into one slice per batch of `question-generation-ba
 proportion to each batch's question count (for example 7 and 3 chunks for batches of 5 and 2 questions), so a
 small last batch does not take chunks that a full batch needs.
 
+## Avoid repeats
+
+With `avoidRepeats` (the author's choice, off by default) a test prefers chunks that earlier tests haven't used:
+
+1. `TestQuestionRepository.findQuestionTextsByUsedChunk` returns the used chunks of the documents in scope, each with the
+   questions written from it. A chunk is **used** when the current version of a question cites it
+   (`source_chunk_ids_json`), or cites a chunk with the same text (checksum) in any document. Being offered to the LLM
+   (`test_used_chunks`) doesn't count. All tests of the test's own tenant count, except `CREATED` and `FAILED`; a deleted
+   test frees its chunks.
+2. The balanced modes leave the used chunks out of both queries, so the quotas follow the unused chunks of each document.
+   The ids are passed as a parameter, because the used chunks are in the other schema.
+3. `FOCUSED` passes the ids to `findNearest`, which numbers the unused and the used chunks separately (`row_number()`) and
+   returns the closest `2 × limit + 5` of each in one query. So the number of rows doesn't grow with the number of used
+   chunks, and used ones don't take the place of unused ones. The used chunks are skipped, but `max-gap-to-best` is
+   measured from the closest chunk of all, so later tests don't drift away from the focus.
+4. When fewer than `minimum` unused chunks are found, the least used ones (fewest questions) are added up to `minimum`,
+   and the log says how many:
+   - balanced modes: random among chunks used equally often, loaded by id in small portions;
+   - `FOCUSED`: only within the distance limit, the closest first among chunks used equally often.
+
+Limits: re-ingesting a document gives its chunks new ids, so they count as unused again. Tests generated at the same
+moment don't see each other's chunks. Two different chunks can still state the same fact.
+
 ## Extension points
 
-- **Avoid repeats**: exclude chunk IDs found in `test_used_chunks` of earlier `GENERATED` tests. `test_used_chunks`
-  is in the `knowgauge` schema, so the excluded IDs have to be passed to the `vectors` query as a parameter. The two
-  schemas share a database, but they are separate persistence units, so the query cannot join them.
 - **Re-ranking**: an optional second stage after candidate retrieval.

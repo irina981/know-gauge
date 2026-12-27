@@ -44,7 +44,7 @@ operability, not effort.
 
 | Theme | Items |
 |---|---|
-| Retrieval | Done: `FOCUSED` similarity search (`focusQuery`). Next: a minimum similarity for FOCUSED. Avoid-repeats using `test_used_chunks`. Optional re-ranking |
+| Retrieval | Done: `FOCUSED` similarity search (`focusQuery`), avoid repeats. Next: a minimum similarity for FOCUSED. Optional re-ranking |
 | Generation | Resilience4j on the LLM adapters (retry, CB, bulkhead, timeouts). More question types (multi-select UX, short answer). Better difficulty and coverage control. A Spring AI adapter to compare with LangChain4j |
 | Review workflow | **Done** ([ADR001](../adr/ADR001-review-process.md)): versions, event log, accept fix / regenerate / manual replace, and keep as is ([ADR008](../adr/ADR008-keep-question-as-is.md)). Next: LLM second opinion on manual questions, real user identity in `actorUserId` |
 | Attempts | Done: start, submit and score attempts on `PUBLISHED` tests; participants take them through a shared link (name + email, no limit) or a personal email invitation (one attempt) under `/api/public` (ADR009). Next: protect the admin side and rate-limit `/api/public`, send invitations in the background, participant data retention, save answers while an attempt is running, time limits, block or archive deletes of tests with attempts, "clone to draft" to fix a published test that has attempts |

@@ -3,10 +3,10 @@ package com.knowgauge.core.service.testgeneration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -61,6 +61,7 @@ class TestGenerationServiceImplTest {
 
 	private RetrievingService retrievingService;
 	private DocumentChunkRepository chunkRepository;
+	private TestQuestionRepository questionRepository;
 	private QuestionBatchGenerator batchGenerator;
 	private TestGenerationTransactionalServiceImpl tx;
 	private TenantSettingsService tenantSettings;
@@ -74,6 +75,7 @@ class TestGenerationServiceImplTest {
 		when(tenantSettings.ownValues(TENANT)).thenReturn(Map.of());
 		retrievingService = mock(RetrievingService.class);
 		chunkRepository = mock(DocumentChunkRepository.class);
+		questionRepository = mock(TestQuestionRepository.class);
 		batchGenerator = mock(QuestionBatchGenerator.class);
 		tx = mock(TestGenerationTransactionalServiceImpl.class);
 		TestDraftValidator draftValidator = mock(TestDraftValidator.class);
@@ -105,7 +107,7 @@ class TestGenerationServiceImplTest {
 				.thenReturn(QuestionFixtures.test(AnswerCardinality.SINGLE_CORRECT, TestStatus.GENERATED));
 
 		service = new TestGenerationServiceImpl(retrievingService, batchGenerator, draftValidator, tx,
-				mock(TestRepository.class), mock(TestQuestionRepository.class), chunkRepository, ctx, defaults,
+				mock(TestRepository.class), questionRepository, chunkRepository, ctx, defaults,
 				new TestQuestionValidator(), ContentScopes.ownTenantOnly(ctx), mock(UsageService.class),
 				new GenerationSlots(TenantSettings.noLimits()), tenantSettings, com.knowgauge.core.support.Permissions.unrestricted());
 	}
@@ -124,7 +126,7 @@ class TestGenerationServiceImplTest {
 			embeddings.add(ChunkEmbedding.builder().chunkId(id).documentId(3L).build());
 			loaded.add(DocumentChunk.builder().id(id).chunkText("chunk " + id).build());
 		}
-		when(retrievingService.retrieveTop(eq(List.of(TENANT)), anyList(), anyInt(), any(), any(), anyBoolean()))
+		when(retrievingService.retrieveTop(eq(List.of(TENANT)), anyList(), anyInt(), any(), any(), anyMap(), anyInt()))
 				.thenReturn(embeddings);
 		java.util.Collections.reverse(loaded);
 		when(chunkRepository.findByTenantIdInAndIdIn(eq(List.of(TENANT)), anyList())).thenReturn(loaded);
@@ -179,6 +181,33 @@ class TestGenerationServiceImplTest {
 		assertThat(first.avoidQuestionTexts()).isEmpty();
 		assertThat(second.avoidQuestionTexts()).containsExactly("Question 1.0", "Question 1.1", "Question 1.2",
 				"Question 1.3", "Question 1.4");
+	}
+
+	@Test
+	void withAvoidRepeatsUsedChunksArePassedToTheRetrieval() {
+		givenChunks(15);
+		givenBatches(bi -> "Question " + bi[0] + "." + bi[1]);
+		Map<Long, List<String>> used = Map.of(101L, List.of("Earlier 1", "Earlier 2"), 115L, List.of("Earlier 3"));
+		when(questionRepository.findQuestionTextsByUsedChunk(TENANT, List.of(3L, 4L))).thenReturn(used);
+		com.knowgauge.core.model.Test test = draft(10);
+		test.setAvoidRepeats(true);
+
+		service.generate(test);
+
+		verify(retrievingService).retrieveTop(List.of(TENANT), List.of(3L, 4L), 40,
+				TestCoverageMode.BALANCED_PER_DOC_CHUNKS, null, used, 10);
+	}
+
+	@Test
+	void withoutAvoidRepeatsUsedChunksAreNotLookedUp() {
+		givenChunks(15);
+		givenBatches(bi -> "Question " + bi[0] + "." + bi[1]);
+
+		service.generate(draft(10));
+
+		verify(questionRepository, never()).findQuestionTextsByUsedChunk(any(), any());
+		verify(retrievingService).retrieveTop(List.of(TENANT), List.of(3L, 4L), 40,
+				TestCoverageMode.BALANCED_PER_DOC_CHUNKS, null, Map.of(), 10);
 	}
 
 	@Test

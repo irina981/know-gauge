@@ -12,7 +12,7 @@ public record TestInput(
 		@Schema(description = "Topics to scope retrieval and generation", example = "[101, 102]") List<Long> topicIds,
 		@Schema(description = "Optional explicit document scope", example = "[2001, 2002]") List<Long> documentIds,
 		@Schema(description = "Desired difficulty", example = "MEDIUM") String difficulty,
-		@Schema(description = "Avoid repeating already-used questions", example = "true") Boolean avoidRepeats,
+		@Schema(description = "Prefer chunks that no question of the workspace's earlier tests was written from; the least used ones are added when too few are left (default false)", example = "false") Boolean avoidRepeats,
 		@Schema(description = "Coverage strategy: BALANCED_PER_DOC_CHUNKS (default), BALANCED_PER_DOCS or FOCUSED", example = "BALANCED_PER_DOC_CHUNKS") String coverageMode,
 		@Schema(description = "Required for FOCUSED (max 2000 characters): what the questions should be about. The chunks most similar to it are used; ignored for the other modes", example = "Thread pools and how to shut down an ExecutorService") String focusQuery,
 		@Schema(description = "Requested number of questions", example = "10") Integer questionCount,

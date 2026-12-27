@@ -2,6 +2,7 @@ package com.knowgauge.core.service.retrieving;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 import com.knowgauge.core.model.ChunkEmbedding;
 import com.knowgauge.core.model.enums.TestCoverageMode;
@@ -14,7 +15,10 @@ public interface RetrievingService {
 	 * @param tenantIds    tenants whose content may be used: the test's own tenant and the library
 	 * @param coverageMode balanced random sampling, or FOCUSED similarity search
 	 * @param focusQuery   text to search for; required for FOCUSED, ignored otherwise
+	 * @param usedChunks   chunks to avoid (id and the questions earlier tests wrote from it), empty to avoid none
+	 * @param minimum      when fewer unused chunks are found, the least used ones are added up to this number
 	 */
 	public List<ChunkEmbedding> retrieveTop(Collection<Long> tenantIds, Collection<Long> documentIds, int limit,
-			TestCoverageMode coverageMode, String focusQuery, boolean avoidRepeats);
+			TestCoverageMode coverageMode, String focusQuery, Map<Long, List<String>> usedChunks,
+			int minimum);
 }

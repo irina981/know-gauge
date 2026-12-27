@@ -100,9 +100,9 @@ public class PgVectorStore implements VectorStore {
 
 	@Override
 	public List<ChunkEmbedding> findCandidates(Collection<Long> tenantIds, Collection<Long> documentIds, int maxChunksPerDoc,
-			String embeddingModel, boolean avoidRepeats) {
+			String embeddingModel, Collection<Long> excludedChunkIds) {
 
-		String sql = buildRankedCandidatesSql();
+		String sql = buildRankedCandidatesSql(excludedChunkIds);
 
 		@SuppressWarnings("unchecked")
 		NativeQuery<ChunkEmbeddingEntity> q = em.createNativeQuery(sql, ChunkEmbeddingEntity.class)
@@ -111,6 +111,9 @@ public class PgVectorStore implements VectorStore {
 
 		q.setParameterList("documentIds", documentIds);
 		q.setParameterList("tenantIds", tenantIds);
+		if (!excludedChunkIds.isEmpty()) {
+			q.setParameterList("excludedChunkIds", excludedChunkIds);
+		}
 
 		List<ChunkEmbeddingEntity> candidates = q.getResultList();
 		if (candidates.isEmpty()) {
@@ -128,25 +131,47 @@ public class PgVectorStore implements VectorStore {
 	 */
 	private static final int EXACT_SEARCH_PROBES = 100;
 
+	private static final String NEAREST_SQL = """
+			SELECT ce.id, ce.tenant_id, ce.topic_id, ce.document_id, ce.document_version, ce.section_id,
+			       ce.chunk_id, ce.chunk_checksum, ce.embedding_model, ce.embedding,
+			       ce.created_at, ce.created_by, ce.updated_at, ce.updated_by
+			FROM chunk_embeddings ce
+			WHERE ce.tenant_id IN (:tenantIds)
+			  AND ce.embedding_model = :embeddingModel
+			  AND ce.document_id IN (:documentIds)
+			ORDER BY ce.embedding <=> CAST(:query AS vector)
+			LIMIT :limit
+			""";
+
+	/** Numbers the unused and the used chunks separately, so that one query returns the closest ones of both. */
+	private static final String NEAREST_UNUSED_AND_USED_SQL = """
+			SELECT ranked.id, ranked.tenant_id, ranked.topic_id, ranked.document_id, ranked.document_version,
+			       ranked.section_id, ranked.chunk_id, ranked.chunk_checksum, ranked.embedding_model, ranked.embedding,
+			       ranked.created_at, ranked.created_by, ranked.updated_at, ranked.updated_by
+			FROM (
+			    SELECT nearest.*,
+			           row_number() OVER (PARTITION BY nearest.chunk_id IN (:usedChunkIds) ORDER BY nearest.distance) AS rn
+			    FROM (
+			        SELECT ce.*, ce.embedding <=> CAST(:query AS vector) AS distance
+			        FROM chunk_embeddings ce
+			        WHERE ce.tenant_id IN (:tenantIds)
+			          AND ce.embedding_model = :embeddingModel
+			          AND ce.document_id IN (:documentIds)
+			    ) nearest
+			) ranked
+			WHERE ranked.rn <= :limit
+			ORDER BY ranked.distance
+			""";
+
 	@Override
 	@Transactional(transactionManager = "vectorTransactionManager", readOnly = true)
 	public List<ChunkEmbedding> findNearest(Collection<Long> tenantIds, Collection<Long> documentIds, float[] queryEmbedding,
-			String embeddingModel, int limit) {
+			String embeddingModel, int limit, Collection<Long> usedChunkIds) {
 		// Only for this transaction (is_local = true), so other queries keep their settings.
 		em.createNativeQuery("SELECT set_config('ivfflat.probes', :probes, true)")
 				.setParameter("probes", String.valueOf(EXACT_SEARCH_PROBES)).getSingleResult();
 
-		String sql = """
-				SELECT ce.id, ce.tenant_id, ce.topic_id, ce.document_id, ce.document_version, ce.section_id,
-				       ce.chunk_id, ce.chunk_checksum, ce.embedding_model, ce.embedding,
-				       ce.created_at, ce.created_by, ce.updated_at, ce.updated_by
-				FROM chunk_embeddings ce
-				WHERE ce.tenant_id IN (:tenantIds)
-				  AND ce.embedding_model = :embeddingModel
-				  AND ce.document_id IN (:documentIds)
-				ORDER BY ce.embedding <=> CAST(:query AS vector)
-				LIMIT :limit
-				""";
+		String sql = usedChunkIds.isEmpty() ? NEAREST_SQL : NEAREST_UNUSED_AND_USED_SQL;
 
 		@SuppressWarnings("unchecked")
 		NativeQuery<ChunkEmbeddingEntity> q = em.createNativeQuery(sql, ChunkEmbeddingEntity.class)
@@ -155,6 +180,9 @@ public class PgVectorStore implements VectorStore {
 				.unwrap(NativeQuery.class);
 		q.setParameterList("documentIds", documentIds);
 		q.setParameterList("tenantIds", tenantIds);
+		if (!usedChunkIds.isEmpty()) {
+			q.setParameterList("usedChunkIds", usedChunkIds);
+		}
 
 		return q.getResultList().stream().map(mapper::toDomain).toList();
 	}
@@ -188,11 +216,14 @@ public class PgVectorStore implements VectorStore {
 	/**
 	 * Returns chunk counts per document within the active scope.
 	 *
-	 * Scope filters: - tenant_id IN (:tenantIds) - embedding_model - document_id IN (:documentIds)
+	 * Scope filters: - tenant_id IN (:tenantIds) - embedding_model - document_id IN (:documentIds) - chunk_id NOT IN
+	 * (:excludedChunkIds), if there are any
 	 *
 	 * This is used to calculate per-document quotas (balanced selection).
 	 */
-	public List<DocChunkCount> loadDocChunkCounts(Collection<Long> tenantIds, String embeddingModel, Collection<Long> documentIds) {
+	@Override
+	public List<DocChunkCount> loadDocChunkCounts(Collection<Long> tenantIds, String embeddingModel,
+			Collection<Long> documentIds, Collection<Long> excludedChunkIds) {
 
 		String sql = """
 				SELECT ce.document_id, count(*) AS cnt
@@ -200,14 +231,18 @@ public class PgVectorStore implements VectorStore {
 				WHERE ce.tenant_id IN (:tenantIds)
 				  AND ce.embedding_model = :embeddingModel
 				  AND ce.document_id IN (:documentIds)
+				  %s
 				GROUP BY ce.document_id
-				""";
+				""".formatted(exclusion(excludedChunkIds));
 
 		NativeQuery<?> q = em.createNativeQuery(sql)
 				.setParameter("embeddingModel", embeddingModel).unwrap(NativeQuery.class);
 
 		q.setParameterList("documentIds", documentIds);
 		q.setParameterList("tenantIds", tenantIds);
+		if (!excludedChunkIds.isEmpty()) {
+			q.setParameterList("excludedChunkIds", excludedChunkIds);
+		}
 
 		@SuppressWarnings("unchecked")
 		List<Object[]> rows = (List<Object[]>) q.getResultList();
@@ -221,6 +256,11 @@ public class PgVectorStore implements VectorStore {
 		return out;
 	}
 
+	/** Left out when there is nothing to exclude, because an empty {@code NOT IN ()} is not valid SQL. */
+	private static String exclusion(Collection<Long> excludedChunkIds) {
+		return excludedChunkIds.isEmpty() ? "" : "AND ce.chunk_id NOT IN (:excludedChunkIds)";
+	}
+
 	/**
 	 * SQL that returns up to :maxChunks random candidate rows per document, using a
 	 * window function.
@@ -231,9 +271,9 @@ public class PgVectorStore implements VectorStore {
 	 * This keeps DB work bounded and avoids pulling the entire embeddings table.
 	 *
 	 * IMPORTANT: - parameter names must match code: :tenantIds, :embeddingModel,
-	 * :documentIds, :maxChunks
+	 * :documentIds, :maxChunks and, if there are any, :excludedChunkIds
 	 */
-	private String buildRankedCandidatesSql() {
+	private String buildRankedCandidatesSql(Collection<Long> excludedChunkIds) {
 		return """
 				WITH ranked AS (
 				    SELECT ce.*,
@@ -242,6 +282,7 @@ public class PgVectorStore implements VectorStore {
 				    WHERE ce.tenant_id IN (:tenantIds)
 				      AND ce.embedding_model = :embeddingModel
 				      AND ce.document_id IN (:documentIds)
+				      %s
 				)
 				SELECT
 					ranked.id,
@@ -260,6 +301,6 @@ public class PgVectorStore implements VectorStore {
 					ranked.updated_by
 				FROM ranked
 				WHERE ranked.rn <= :maxChunks
-				""";
+				""".formatted(exclusion(excludedChunkIds));
 	}
 }

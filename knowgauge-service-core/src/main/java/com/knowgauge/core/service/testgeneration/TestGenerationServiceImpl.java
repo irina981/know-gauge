@@ -157,8 +157,11 @@ public class TestGenerationServiceImpl implements TestGenerationService {
 		log.info("    Test generation {} - Test persisted", test.getId());
 
 		try {
-			// 2) Retrieve and load chunks
-			ChunksContext ctx = retrieveAndLoadChunks(tenantId, sourceTenantIds, test, documentIds, topicIds);
+			// 2) Retrieve and load chunks; to avoid repeats, prefer those no earlier test has used
+			Map<Long, List<String>> usedChunks = Boolean.TRUE.equals(test.getAvoidRepeats())
+					? testQuestionRepository.findQuestionTextsByUsedChunk(tenantId, documentIds)
+					: Map.of();
+			ChunksContext ctx = retrieveAndLoadChunks(tenantId, sourceTenantIds, test, documentIds, usedChunks);
 
 			// 3) Generate, validate and verify questions in batches
 			List<TestQuestion> questions = generateAllBatches(test, ctx, own);
@@ -188,10 +191,11 @@ public class TestGenerationServiceImpl implements TestGenerationService {
 	record ChunksContext(List<DocumentChunk> chunks, List<Long> chunkIds) {
 	}
 
-	private ChunksContext retrieveAndLoadChunks(Long tenantId, List<Long> sourceTenantIds, Test test, List<Long> documentIds, List<Long> topicIds) {
+	private ChunksContext retrieveAndLoadChunks(Long tenantId, List<Long> sourceTenantIds, Test test, List<Long> documentIds,
+			Map<Long, List<String>> usedChunks) {
 		List<ChunkEmbedding> embeddings = retrievingService.retrieveTop(sourceTenantIds, documentIds,
 				recommendedChunkLimit(test), test.getCoverageMode(), test.getFocusQuery(),
-				Boolean.TRUE.equals(test.getAvoidRepeats()));
+				usedChunks, requiredChunks(test));
 		List<Long> chunkIds = embeddings == null ? List.of()
 				: embeddings.stream().map(ChunkEmbedding::getChunkId).distinct().toList();
 		log.info("    Test generation {} - Retrieved {} chunks: [{}]", test.getId(), chunkIds.size(), chunkIds);
@@ -221,23 +225,26 @@ public class TestGenerationServiceImpl implements TestGenerationService {
 	 * focus.
 	 */
 	private void requireEnoughChunks(Test test, int available) {
-		if (test.getCoverageMode() == TestCoverageMode.FOCUSED) {
-			double perQuestion = defaults.getFocusedMinChunksPerQuestion() != null
-					? defaults.getFocusedMinChunksPerQuestion()
-					: 0.5;
-			int required = Math.max(1, (int) Math.ceil(test.getQuestionCount() * perQuestion));
-			if (available < required) {
-				int maxQuestions = (int) Math.floor(available / perQuestion);
-				throw InsufficientContextException.forFocus(available, required, test.getQuestionCount(),
-						maxQuestions);
-			}
+		int required = requiredChunks(test);
+		if (available >= required) {
 			return;
 		}
-		int perQuestion = defaults.getMinChunksPerQuestion() != null ? defaults.getMinChunksPerQuestion() : 1;
-		int required = Math.max(1, test.getQuestionCount() * perQuestion);
-		if (available < required) {
-			throw new InsufficientContextException(available, required, test.getQuestionCount());
+		if (test.getCoverageMode() == TestCoverageMode.FOCUSED) {
+			int maxQuestions = (int) Math.floor(available / minChunksPerQuestion(test));
+			throw InsufficientContextException.forFocus(available, required, test.getQuestionCount(), maxQuestions);
 		}
+		throw new InsufficientContextException(available, required, test.getQuestionCount());
+	}
+
+	private int requiredChunks(Test test) {
+		return Math.max(1, (int) Math.ceil(test.getQuestionCount() * minChunksPerQuestion(test)));
+	}
+
+	private double minChunksPerQuestion(Test test) {
+		if (test.getCoverageMode() == TestCoverageMode.FOCUSED) {
+			return defaults.getFocusedMinChunksPerQuestion() != null ? defaults.getFocusedMinChunksPerQuestion() : 0.5;
+		}
+		return defaults.getMinChunksPerQuestion() != null ? defaults.getMinChunksPerQuestion() : 1;
 	}
 
 	/**

@@ -136,7 +136,7 @@ Represents generated tests with full audit trail and generation lifecycle.
 - `difficulty` (TestDifficulty) - EASY / MEDIUM / HARD
 - `coverageMode` (CoverageMode) - BALANCED_PER_DOCS / BALANCED_PER_DOC_CHUNKS / FOCUSED
 - `focusQuery` (String, nullable) - Required for FOCUSED: what the questions should be about; embedded and used for similarity search
-- `avoidRepeats` (Boolean, default: true) - Avoid using same chunks twice
+- `avoidRepeats` (Boolean, default: false) - Prefer chunks that the tenant's earlier tests haven't used
 - `questionCount` (Integer) - Number of questions to generate (must be > 0)
 - `answerCardinality` (AnswerCardinality) - SINGLE_CORRECT / MULTIPLE_CORRECT
 - `status` (TestStatus) - CREATED / GENERATED / REQUIRES_REVIEW / REVIEWED / FAILED / PUBLISHED

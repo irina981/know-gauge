@@ -3,6 +3,7 @@ package com.knowgauge.core.service.retrieving;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -38,7 +39,7 @@ public class RetrievingServiceImpl implements RetrievingService {
 
 	@Override
 	public List<ChunkEmbedding> retrieveTop(Collection<Long> tenantIds, Collection<Long> documentIds, int limit,
-			TestCoverageMode coverageMode, String focusQuery, boolean avoidRepeats) {
+			TestCoverageMode coverageMode, String focusQuery, Map<Long, List<String>> usedChunks, int minimum) {
 		// =========================
 		// Step 0: Validate inputs
 		// =========================
@@ -59,9 +60,18 @@ public class RetrievingServiceImpl implements RetrievingService {
 		// Step 1: FOCUSED is a similarity search, not balanced sampling
 		// =========================
 		if (coverageMode == TestCoverageMode.FOCUSED) {
-			return retrieveFocused(tenantIds, documentIds, limit, focusQuery);
+			return retrieveFocused(tenantIds, documentIds, limit, focusQuery, usedChunks, minimum);
 		}
+		List<ChunkEmbedding> unused = retrieveBalanced(tenantIds, documentIds, limit, coverageMode,
+				usedChunks.keySet());
+		if (unused.size() >= minimum || usedChunks.isEmpty()) {
+			return unused;
+		}
+		return addLeastUsed(unused, tenantIds, usedChunks, minimum);
+	}
 
+	private List<ChunkEmbedding> retrieveBalanced(Collection<Long> tenantIds, Collection<Long> documentIds, int limit,
+			TestCoverageMode coverageMode, Collection<Long> excludedChunkIds) {
 		// =========================
 		// Step 2: Determine embedding model used in the vector store
 		// =========================
@@ -80,7 +90,8 @@ public class RetrievingServiceImpl implements RetrievingService {
 		// Example: one 100-page doc + many 3-page docs:
 		// - PER_DOC may under-represent the big doc
 		// - PER_DOC_CHUNKS keeps proportional representation
-		List<DocChunkCount> docCounts = vectorStore.loadDocChunkCounts(tenantIds, embeddingModel, documentIds);
+		List<DocChunkCount> docCounts = vectorStore.loadDocChunkCounts(tenantIds, embeddingModel, documentIds,
+				excludedChunkIds);
 		if (docCounts.isEmpty()) {
 			return List.of();
 		}
@@ -113,7 +124,7 @@ public class RetrievingServiceImpl implements RetrievingService {
 		// This prevents pulling all embeddings for huge documents.
 		// Final per-document quotas are applied in memory.
 		List<ChunkEmbedding> candidates = vectorStore.findCandidates(tenantIds, documentIds, maxChunksPerDoc, embeddingModel,
-				avoidRepeats);
+				excludedChunkIds);
 
 		// =========================
 		// Step 6: Final selection in memory (apply quotas + dedupe + limit)
@@ -122,11 +133,6 @@ public class RetrievingServiceImpl implements RetrievingService {
 		// - enforce per-doc quota
 		// - dedupe by chunk_checksum (prevents identical content dominating)
 		// - stop at requested limit
-		//
-		// TODO: avoidRepeats
-		// - currently avoidRepeats has no effect
-		// - should exclude chunks already used in previous tests / sessions
-		// - requires an "excludedChunkIds" or retrieval context input
 		Map<Long, Integer> usedPerDoc = new HashMap<>();
 		Set<String> seenChecksums = new HashSet<>();
 		List<ChunkEmbedding> result = new ArrayList<>(limit);
@@ -178,10 +184,14 @@ public class RetrievingServiceImpl implements RetrievingService {
 	 * narrow focus yields few chunks instead of being padded with unrelated ones,
 	 * and a focus the material does not cover yields none. There is no
 	 * per-document balancing: the focus decides which documents contribute.
-	 * Identical content (same checksum) is taken once.
+	 * Identical content (same checksum) is taken once. Used chunks are skipped,
+	 * but the closest chunk is the closest of all, used or not, so that later tests
+	 * don't drift away from the focus. When fewer than {@code minimum} unused chunks
+	 * are found, the least used ones are added up to it, the closest first among those
+	 * used equally often.
 	 */
 	private List<ChunkEmbedding> retrieveFocused(Collection<Long> tenantIds, Collection<Long> documentIds, int limit,
-			String focusQuery) {
+			String focusQuery, Map<Long, List<String>> usedChunks, int minimum) {
 		if (focusQuery == null || focusQuery.isBlank()) {
 			throw new IllegalArgumentException("FOCUSED coverage needs a focus text to search for.");
 		}
@@ -191,9 +201,10 @@ public class RetrievingServiceImpl implements RetrievingService {
 		float[] queryEmbedding = embedded.vector();
 		int wanted = limit;
 
-		// A few extra rows make up for duplicates; the distance cut-off below decides the rest.
+		// A few extra rows make up for duplicates; the distance cut-off below decides the rest. Used chunks don't
+		// take the place of unused ones: the store returns up to this many of each.
 		List<ChunkEmbedding> nearest = vectorStore.findNearest(tenantIds, documentIds, queryEmbedding, embeddingModel,
-				wanted * 2 + 5);
+				wanted * 2 + 5, usedChunks.keySet());
 		if (nearest.isEmpty()) {
 			return List.of();
 		}
@@ -202,11 +213,19 @@ public class RetrievingServiceImpl implements RetrievingService {
 
 		Set<String> seenChecksums = new HashSet<>();
 		List<ChunkEmbedding> result = new ArrayList<>(wanted);
+		List<ChunkEmbedding> used = new ArrayList<>();
 		List<String> distances = new ArrayList<>();
 		for (ChunkEmbedding e : nearest) {
 			double distance = cosineDistance(queryEmbedding, e.getEmbedding());
-			if (result.size() >= wanted || distance > cutOff) {
+			if (distance > cutOff) {
 				break;
+			}
+			if (usedChunks.containsKey(e.getChunkId())) {
+				used.add(e);
+				continue;
+			}
+			if (result.size() >= wanted) {
+				continue;
 			}
 			String checksum = e.getChunkChecksum();
 			if (checksum != null && !seenChecksums.add(checksum)) {
@@ -218,7 +237,57 @@ public class RetrievingServiceImpl implements RetrievingService {
 		log.info("Focused retrieval: {} chunks within cosine distance {} (closest {}, at most {}): [{}]",
 				result.size(), String.format(java.util.Locale.ROOT, "%.3f", cutOff),
 				String.format(java.util.Locale.ROOT, "%.3f", best), wanted, String.join(", ", distances));
+		if (result.size() < minimum && !used.isEmpty()) {
+			int unused = result.size();
+			used.sort(Comparator.comparingInt(e -> usedChunks.get(e.getChunkId()).size())); // stable: closest first
+			addUpTo(minimum, result, used);
+			logLeastUsedAdded(unused, result.size(), minimum);
+		}
 		return result;
+	}
+
+	/**
+	 * Adds the used chunks that the fewest questions were written from, up to {@code minimum}. Those used equally
+	 * often come in random order. They are loaded in small portions, because there can be many more than needed.
+	 */
+	private List<ChunkEmbedding> addLeastUsed(List<ChunkEmbedding> unused, Collection<Long> tenantIds,
+			Map<Long, List<String>> usedChunks, int minimum) {
+		List<Long> leastUsed = new ArrayList<>(usedChunks.keySet());
+		Collections.shuffle(leastUsed);
+		leastUsed.sort(Comparator.comparingInt(id -> usedChunks.get(id).size()));
+
+		List<ChunkEmbedding> result = new ArrayList<>(unused);
+		for (int from = 0; from < leastUsed.size() && result.size() < minimum; from += minimum) {
+			List<Long> portion = leastUsed.subList(from, Math.min(from + minimum, leastUsed.size()));
+			List<ChunkEmbedding> used = new ArrayList<>();
+			for (Long tenantId : tenantIds) {
+				used.addAll(vectorStore.findByTenantIdAndChunkIdInAndEmbeddingModel(tenantId, portion,
+						embeddingService.modelName()));
+			}
+			used.sort(Comparator.comparingInt(e -> portion.indexOf(e.getChunkId())));
+			addUpTo(minimum, result, used);
+		}
+		logLeastUsedAdded(unused.size(), result.size(), minimum);
+		return result;
+	}
+
+	/** Adds chunks in the given order until there are {@code minimum}. Identical content is taken once. */
+	private static void addUpTo(int minimum, List<ChunkEmbedding> result, List<ChunkEmbedding> candidates) {
+		Set<String> seenChecksums = new HashSet<>();
+		result.forEach(e -> seenChecksums.add(e.getChunkChecksum()));
+		for (ChunkEmbedding e : candidates) {
+			if (result.size() >= minimum) {
+				return;
+			}
+			if (e.getChunkChecksum() == null || seenChecksums.add(e.getChunkChecksum())) {
+				result.add(e);
+			}
+		}
+	}
+
+	private static void logLeastUsedAdded(int unused, int total, int minimum) {
+		log.info("Avoid repeats: only {} unused chunks found, added the {} least used ones (at least {} needed)", unused,
+				total - unused, minimum);
 	}
 
 	/** 1 - cosine similarity, as pgvector's {@code <=>} operator. */

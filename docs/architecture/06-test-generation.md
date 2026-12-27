@@ -32,7 +32,7 @@ sequenceDiagram
     G->>G: applyDefaults (kg.testgen.defaults.*), tenantId from ExecutionContext
     G->>V: validateAndExpandTopicsAndDocuments
     G->>TX: persistTest → CREATED + event TEST_CREATED (actor = user)
-    G->>R: retrieveTop(tenant, docIds, limit, coverageMode, avoidRepeats)
+    G->>R: retrieveTop(tenant, docIds, limit, coverageMode, usedChunks, minimum)
     G->>G: fewer than questionCount × min-chunks-per-question chunks → InsufficientContextException (422)
     G->>CR: findByTenantIdAndIdIn(chunkIds)
     G->>TX: setUsedChunks(testId, chunkIds)
